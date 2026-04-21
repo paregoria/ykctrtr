@@ -43,26 +43,41 @@ CREATE TABLE board_messages (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Service Records (find_service)
+CREATE TABLE service_records (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  territory_id UUID REFERENCES territories(id) ON DELETE CASCADE,
+  visit_date DATE NOT NULL,
+  visitor_name TEXT,
+  result TEXT,
+  notes TEXT,
+  status TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- App Settings
 CREATE TABLE settings (
   key TEXT PRIMARY KEY,
   value JSONB NOT NULL
 );
 
--- RLS (Row Level Security) - Basic Setup
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE territories ENABLE ROW LEVEL SECURITY;
-ALTER TABLE visits ENABLE ROW LEVEL SECURITY;
-ALTER TABLE board_messages ENABLE ROW LEVEL SECURITY;
-ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
+-- RLS
+ALTER TABLE service_records ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Authenticated users can read all" ON service_records FOR SELECT USING (auth.role() = 'authenticated');
 
--- Allow authenticated users to read and write (Simplification for now)
-CREATE POLICY "Authenticated users can read all" ON profiles FOR SELECT USING (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated users can read all" ON territories FOR SELECT USING (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated users can read all" ON visits FOR SELECT USING (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated users can read all" ON board_messages FOR SELECT USING (auth.role() = 'authenticated');
-CREATE POLICY "Authenticated users can read all" ON settings FOR SELECT USING (auth.role() = 'authenticated');
+-- Statistics Function (for grouping by result)
+CREATE OR REPLACE FUNCTION get_service_stats(start_date DATE, end_date DATE)
+RETURNS TABLE (result_label TEXT, count BIGINT) AS $$
+BEGIN
+  RETURN QUERY
+  SELECT result, count(*)
+  FROM service_records
+  WHERE visit_date >= start_date AND visit_date <= end_date
+  GROUP BY result;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Realtime Setup
+ALTER PUBLICATION supabase_realtime ADD TABLE service_records;
 ALTER PUBLICATION supabase_realtime ADD TABLE territories;
 ALTER PUBLICATION supabase_realtime ADD TABLE board_messages;
