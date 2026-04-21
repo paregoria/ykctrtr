@@ -1,0 +1,341 @@
+
+<body>
+  <template id="brsb-BeforeLoad" data-bridge-load-script="true">
+  ##
+  var defaultLocale = 'ko';
+
+  window.ss = bridge.data.ss;
+  window.ls = bridge.data.ls;
+
+  window.triggerEvent = function(element, event) {
+     if (document.createEvent) {
+         // IE以外
+         var evt = document.createEvent("HTMLEvents");
+         evt.initEvent(event, true, true ); // event type, bubbling, cancelable
+         return element.dispatchEvent(evt);
+     } else {
+         // IE
+         var evt = document.createEventObject();
+         return element.fireEvent("on"+event, evt)
+     }
+  }
+
+  var commonConn = new bridge.Connector({url:"/bridge"});
+  window.conn = commonConn;
+  window.httpGetCache = {};
+  window.httpGet = function(parm, callback, errorCallback) {
+    var path = parm.path || parm;
+    var cache = httpGetCache[path];
+    if (cache) {
+      callback(cache);
+    } else {
+      commonConn.reqExecMethod('export', 'openDataByUrl', {parm: parm}).request(function(data) {
+        httpGetCache[path] = data.export;
+     	 	callback(data.export);
+    	});
+    }
+  };
+
+  window.wolUrl = {
+    _base: 'https://wol.jw.org',
+    _link_base: 'https://wol.jw.org',
+    _bible_editions: 'https://www.jw.org/ko/publications/bible/json',
+    _wol_editions: 'https://wol.jw.org/wol/li'
+  }
+  /*
+  http(wolUrl._bible_editions, function(data) {
+    ls.push('wol.bible_editions', data);
+  });
+  */
+
+  var wolReset = function() {
+    window.wol = {
+      appSetting: ls.get('wol.appSetting') || {},
+      wol_editions: ls.get('wol.wol_editions') ? ls.get('wol.wol_editions').items : null,
+      selectAbleLocale: ls.get('wol.selectAbleLocale') ? ls.get('wol.selectAbleLocale') : ['en', 'ko', 'ja'],
+      searchLocale: ls.get('wol.searchLocale') || defaultLocale,
+      userSettings: ls.get('wol.userSettings') || [{locale: defaultLocale, isSync: true}],
+      searchEditon: null,
+      userEditon: null,
+    };
+    return window.wol;
+  }
+
+  var wol = wolReset();
+
+  var wolFunc = window.wolFunc = {
+    resetEdition: function() {
+
+      if (!wol.wol_editions) {
+        return;
+      }
+
+      // bug fix. remove Nigerian Pidgin.
+      var pidginIndex = wol.wol_editions.findIndex(function(item) {
+        return item.mepsSymbol == 'NGP'
+      });
+      if (pidginIndex > -1) wol.wol_editions.splice(pidginIndex, 1);
+
+      wol.searchEditon = wol.wol_editions.find(function(item, index) {
+        return item.locale == wol.searchLocale;
+      });
+
+      var userSettings = wol.userSettings.map(function(setting) {
+        return setting.locale;
+      });
+
+      wol.userEditon = {};
+      wol.wol_editions.forEach(function(item) {
+        if (item.ietfLocales.some((locals) => userSettings.includes(locals))) {
+          wol.userEditon[item.locale] = item;
+        }
+      });
+      wolFunc.saveUserSettings();
+    },
+    saveUserSettings: function() {
+      ls.push('wol.userSettings', wol.userSettings);
+    }
+  }
+
+  wolFunc.resetEdition();
+
+  wolFunc.getPage = function(url, callback) {
+    httpGet(url, callback);
+  }
+
+  wolFunc.getPageElement = function(url, callback) {
+    var dumyElement = document.createElement('template');
+    wolFunc.getPage(url, function(text) {
+      dumyElement.innerHTML = text;
+      callback(dumyElement.content);
+    });
+  }
+
+  wolFunc.getJsonData = function(url, callback) {
+//http://wol.jw.org/wol/bc/r8/lp-ko/1102016275/31/0 - https://wol.jw.org/ko/wol/bc/r8/lp-ko/1102017004/50/0
+//console.log(1, url);
+    //var jsonurl = url.replace(wolUrl._base, '').replace(/^\/[\w-]*\//, "/");
+    var jsonurl = url.replace(wolUrl._base, '').replace(/^\/[\w-]*\/wol\//, "/wol/");
+//console.log(2, url.replace(wolUrl._base, ''), jsonurl);
+    var options = {
+      //host: 'https://wol.jw.org',
+      host: new URL(url).origin,
+      path: jsonurl,
+      method: 'GET',
+      headers: {
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Accept': 'application/json, text/javascript, */*; q=0.01',
+        //'Accept': 'application/json,text/javascript,text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        //'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3'
+      }
+    };
+
+    wolFunc.getPage(options, function(json) {
+      callback(json);
+    });
+  }
+
+  wolFunc.getJsonDataByUrl = function(url, callback) {
+    var options = {
+      path: url,
+      method: 'GET',
+      headers: {
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Accept': 'application/json, text/javascript, */*; q=0.01',
+      }
+    };
+
+    wolFunc.getPage(options, function(json) {
+      callback(json);
+    });
+  }
+
+  wolFunc.linkReplace = function(element, clickEvent, mode, modeValue) {
+    Array.prototype.forEach.call(element.querySelectorAll('img'), function(tag) {
+      var src = tag.getAttribute('src');
+      tag.src = wolUrl._link_base + '' + src;
+    });
+    Array.prototype.forEach.call(element.querySelectorAll('a'), function(tag) {
+      var href = tag.getAttribute('href');
+      if (!href) {
+        console.log('no href');
+      } else if (href.indexOf('http') > -1) {
+        // 外部リンク
+        tag.target = '_blank';
+      } else if (href.indexOf('datalink') > -1) {
+        tag.href = wolUrl._link_base + href;
+        tag.target = '_blank';
+      } else {
+        // 内部リンク
+        tag.href = href.match(/\/lv\//) || mode == 'clearHref' ? 'javascript:void(0);' : '#' + href;
+        if (mode == 'locale') tag.href = '#/' + modeValue + href;
+        if (clickEvent) {
+          tag.addEventListener('click', function(e) {
+            clickEvent.call(e.target, e, href);
+          }, false);
+        }
+      }
+    });
+
+    return element;
+  }
+
+  loadedCss = {};
+  wolFunc.loadCss = function(nodeList) {
+    //document.write('<base id="url-base" href="https://wol.jw.org/">');
+    Array.prototype.forEach.call(nodeList, function(node) {
+      var href = node.getAttribute('href');
+      if (loadedCss[href]) return;
+      if (href.indexOf('http') != 0) {
+        //node.href = wolUrl._link_base + href;
+      }
+      loadedCss[href] = node;
+      document.head.appendChild(node);
+    });
+    //document.getElementById('url-base').remove();
+  }
+  wolFunc.removeCss = function() {
+    Object.keys(loadedCss).forEach(function(key) {
+      document.head.removeChild(loadedCss[key]);
+      delete loadedCss[key];
+    });
+  }
+
+  loadedJs = {};
+  wolFunc.loadJs = function(nodeList) {
+
+    Array.prototype.forEach.call(nodeList, function(node) {
+      var src = node.getAttribute('src');
+      if (loadedJs[src]) return;
+      if (src.indexOf('http') != 0) {
+        //node.src = wolUrl._link_base + src;
+      }
+      var script = document.createElement('script');
+      script.src = src;
+      loadedJs[src] = script;
+      document.body.appendChild(script);
+    });
+  }
+  wolFunc.removeJs = function() {
+    Object.keys(loadedJs).forEach(function(key) {
+      document.head.removeChild(loadedJs[key]);
+      delete loadedJs[key];
+    });
+  }
+
+
+  /*
+  wol.wol_editions || httpGet(wolUrl._wol_editions, function(data) {
+    ls.push('wol.wol_editions', data);
+  });
+  */
+
+  wol.wol_editions || wolFunc.getJsonData(wolUrl._wol_editions, function(data) {
+    ls.push('wol.wol_editions', data);
+    wol.wol_editions = data.items;
+    wol = wolReset();
+    wolFunc.resetEdition();
+  });
+
+  ##
+</template>
+
+  <template id="brsb-Base">
+  ##
+  wolFunc.removeCss();
+  //location.hash = '';
+
+  if (location.hash.indexOf('#') > -1) {
+    var hash = location.hash;
+    setTimeout(() => {
+      document.getElementById('wol-button').click();
+      location.hash = hash;
+      window.onhashchange();
+    }, 100);
+  }
+  var mainNavBarItems = [
+    {label: 'Full', icon: 'fullscreen', event: function() {
+      var alink = this.querySelector('a');
+      var doc = window.document;
+      var docEl = doc.documentElement;
+      var requestFullScreen = docEl.requestFullscreen || docEl.mozRequestFullScreen || docEl.webkitRequestFullScreen;
+      var cancelFullScreen = doc.exitFullscreen || doc.mozCancelFullScreen || doc.webkitExitFullscreen;
+      if(!doc.fullscreenElement && !doc.mozFullScreenElement && !doc.webkitFullscreenElement) {
+        requestFullScreen.call(docEl);
+        alink.style.backgroundColor = '#2b88D8';
+        alink.style.color = 'white';
+      } else {
+        cancelFullScreen.call(doc);
+        alink.style.backgroundColor = null;
+        alink.style.color = null;
+      }
+    }},
+    {label: 'Home', icon: 'home', typeClass: '', event: function() {
+      //document.body.removeChild(document.getElementById('base'));
+      //document.body.appendChild(tmpl.brsb.Base({}).element);
+      //location.harf = location.href.replace(location.hash, '');
+      //location.reload();
+      location.hash = '';
+      location.reload();
+    }},
+  ];
+
+  var mainNavBar = null;
+  var wol = tmpl.ms.Persona({
+    $props: {id: 'wol-button'},
+    typeClass: 'lg',
+    class: 'ms-Persona--square shadow',
+    initialsText: 'WOL',
+    primaryText: 'Online Library',
+    event: function() {
+      var wolBase = tmpl.brsb.WolBase({}, document.getElementById('main'));
+      mainNavBar = mainNavBar.reflash({items: mainNavBarItems.concat(wolBase.navBarItems)});
+    }
+  });
+  ##
+  <div id="base">
+    <div>
+      ##%mainNavBar=tmpl.ms.NavBar({
+        fixedComponet: [
+          bridge.tmpl('brui-Viewport')({}),
+        ],
+        items: mainNavBarItems
+      })##
+    </div>
+    <div id="main">
+      <div style="padding: 20px;">
+        ##%wol##
+      </div>
+      <div style="padding: 20px;">
+        ##%tmpl.ms.Persona({
+          typeClass: 'lg',
+          class: 'ms-Persona--square shadow',
+          initialsText: 'NOTE',
+          initialsColor: 'green',
+          primaryText: 'Study Note',
+          event: function() {
+            var noteBase = tmpl.brsb.NoteBase({}, document.getElementById('main'));
+            mainNavBar = mainNavBar.reflash({items: mainNavBarItems.concat(noteBase.navBarItems)});
+          }
+        })##
+      </div>
+      <div style="padding: 20px;">
+        ##%tmpl.ms.Persona({
+          typeClass: 'sm',
+          class: 'ms-Persona--square shadow',
+          initialsColor: 'red',
+          initialsText: 'RESET APP',
+          primaryText: 'Clear cache.',
+          event: function() {
+            for (var key in localStorage){
+               if (key.startsWith('wol.')) ls.remove(key);
+            }
+            location.reload();
+          }
+        })##
+      </div>
+    </div>
+  </div>
+</template>
+
+</body>

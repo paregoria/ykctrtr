@@ -1,0 +1,1384 @@
+
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="theme-color" content="#ff7700" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <link rel="icon" sizes="192x192" href="favicon_trtr.png" />
+    <link rel="shortcut icon" href="/favicon_trtr.ico" type="image/vnd.microsoft.icon" />
+    <link rel="apple-touch-icon-precomposed" sizes="144x144" href="favicon_trtr.png" />
+
+    <meta name="viewport" content="width=device-width initial-scale=1.0 maximum-scale=1.0 user-scalable=yes" />
+
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <meta name="application-name" content="TERRITORY APP" />
+    <meta name="msapplication-TileColor" content="#ff7700" />
+    <meta name="msapplication-square70x70logo" content="/img/tile_trtr_small.png" />
+    <meta name="msapplication-square150x150logo" content="/img/tile_trtr_medium.png" />
+    <meta name="msapplication-wide310x150logo" content="/img/tile_trtr_wide.png" />
+    <meta name="msapplication-square310x310logo" content="/img/tile_trtr_large.png" />
+
+
+    <title>구역</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.4/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css" />
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jQuery.mmenu/4.7.5/css/jquery.mmenu.all.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jQuery.mmenu/4.7.5/js/jquery.mmenu.min.all.js"></script>
+    <script src="js/jquery.ex-table-filter.js"></script>
+    <script type="text/javascript" src="js/hammer.min.js"></script>
+    <script type="text/javascript" src="settings.js"></script>
+    <link type="text/css" rel="stylesheet" href="css/trtr.css" />
+    <script type="text/javascript">
+        var isRetina = window.devicePixelRatio > 1;
+        var map = null;
+        var opacity = 1;
+        var legacy = false;
+        var kmlLayer = null;
+        var trafficLayer = null;
+        var geocoder = null;
+        var markers = null; //表示マーカー格納用
+        //var countMarkers = null;
+        var currentInfoWindow = null; //InfoWindow共有用
+        var isGeoLoc = null; //GeoLocation可否フラグ
+        var watchId = null;
+        var presentLocation = null; //現在地
+        var presentMarker = null;
+        var presentMarker2 = null;
+        var presentCircle = null;
+        var presentArrow = null;
+        var centerCross = null;
+        var urlParam = null;
+        //UAチェック
+        var mobile = uaCheck();
+
+        function uaCheck() {
+            var ua = navigator.userAgent;
+            if (ua.indexOf('iPhone') > 0 || (ua.indexOf('Android') > 0) && (ua.indexOf('Mobile') > 0) || ua.indexOf('Windows Phone') > 0) {
+                return true;
+            } else {
+                return false;
+            }
+        }
+
+        function makeHelp() {
+            var help_contents = $("nav").find("#help_markers");
+            var str = help_contents.val();
+            var count = 0;
+            for (var key in icons) {
+                str += '<div class="inlineblock"><img src="';
+                str += setIcon("", icons[key][0], "");
+                str += '" width="19" height="33">&nbsp;' + key + '</div>';
+                count++;
+            }
+            help_contents.html(str);
+        }
+
+        function makeList(places) {
+            var list_contents = $("nav").find("#listview");
+            $("#listview *").unbind();
+            var address1 = null;
+            var str = '<h3>구역 목록</h3>';
+            str += '<table class="table table-striped" id="list_table">';
+            str += '<thead><tr><th class="center">#</th><th><div class="fleft">주소·비고</div><div class="fright">이름</div></th></tr>';
+            str += '<tbody>';
+            var name = null;
+            var tclass = '';
+            for (var i = 0; i < places.length; i++) {
+                var r = places[i];
+                for (var j = 0; j < r.length; j++) {
+                    var p = r[j];
+                    switch (p.class) {
+                    case '返却済':
+                    case '外国語':
+                    case '調査済':
+                        if (!legacy) {
+                            break;
+                        }
+                    default:
+                        name = (p.name) ? p.name : '(이름이 없음)';
+                        address1 = p.cityward + ' ' + p.town + ' ' + (p.chome - 0);
+                        address1 += (p.banchi) ? ('-' + (p.banchi - 0)) : '';
+                        address1 += (p.gou) ? ('-' + p.gou) : '';
+
+                        str += '<tr onclick="zoomAbs(' + p.lat + ',' + p.lng + ', 19)">';
+                        str += '<td class="middle">';
+                        str += '<div class="center clear narrow_vertical" style="font-weight:bold;color:#' + icons[p.class][0] + ';background-color:#' + icons[p.class][1] + '" title="' + p.class + '">';
+                        str += (p.class);
+                        str += '</div>';
+                        str += '<div class="center" style="font-weight:bold;background-color:#' + icons[p.class][0] + '" title="' + p.class + '">';
+                        str += (p.serial - 0) ? (p.serial) : ('&nbsp;');
+                        str += '</div></td><td>';
+                        str += '<div class="fleft">' + address1 + ' ' + p.address2 + '</div>';
+                        str += '<div class="name fright right">' + name + '</div>';
+                        str += '<div class="desc clear">' + p.description + '</div>';
+                        str += '<div class="notice clear">' + p.notice + '</div>';
+                        str += '</td></tr>';
+                        break;
+                    }
+                }
+            }
+            str += '</tbody></table>';
+            list_contents.html(str);
+            $('#list_table').exTableFilter({
+                filterFieldTemplate: '<div>검색 <input type="text"/></div>'
+            });
+        }
+
+        function zoomAbs(lat, lng, z) {
+            map.setZoom(z);
+            map.setCenter({
+                lat: lat,
+                lng: lng
+            });
+        }
+
+        function zoomRel(lat, lng, z) {
+            map.setZoom(map.getZoom() + z);
+            map.setCenter({
+                lat: lat,
+                lng: lng
+            });
+        }
+
+        function setCenter(lat, lng) {
+            map.setCenter({
+                lat: lat,
+                lng: lng
+            });
+        }
+
+        function setIcon(text, color, textcolor) {
+            //    return 'http://chart.apis.google.com/chart?chst=d_map_pin_letter&chld=' + text + '|' + color + '|' + textcolor;
+            //return 'http://chart.apis.google.com/chart?chst=d_map_spin&chld=2||' + color + '|45|_|' + text;
+            return 'https://chart.googleapis.com/chart?chst=d_map_spin&chld=2%7C0%7C' + color + '%7C45%7C_%7C' + text;
+        }
+
+        function log(text) {
+            $("#log").text(text);
+        }
+
+        function getURLParams() {
+            var query = location.search;
+            var result = {};
+            if (query) {
+                var parameters = query.replace(/^\?/, "").split('&');
+                for (var i = 0; i < parameters.length; i++) {
+                    var element = parameters[i].split('=');
+                    result[decodeURIComponent(element[0])] = decodeURIComponent(element[1]);
+                }
+            } else {
+                result = null;
+            }
+            return result;
+        }
+
+        function refreshStorage() {
+            log('UPDATING DATABASE...');
+            localStorage.clear();
+            //url から JSON を読み込み、filenoの値ごとに
+            var url = "export.json";
+            $.post(url, function (data) {
+                var filelist = [];
+                var tempArray = [];
+                var fileno = null;
+                $.each(data, function (key, fields) {
+                    if (fileno != fields.fileno) {
+                        if (fileno) {
+                            localStorage[Number(fileno)] = JSON.stringify(tempArray);
+                            filelist.push(Number(fileno));
+                        }
+                        fileno = fields.fileno;
+                        tempArray = [];
+                    }
+                    tempArray.push(fields);
+                });
+                localStorage['filelist'] = JSON.stringify(filelist);
+            }, 'json');
+            log('DATABASE UPDATED');
+            localStorage['session_data'] = JSON.stringify(['', 35.5399387, 139.644975, 19]);
+            $("nav#folder").find(".mm-footer").val("Database date: " + localStorage['exportdate']);
+        }
+
+        function geoLocationOK(position) {
+            presentLocation = new google.maps.LatLng(position.coords.latitude, position.coords.longitude);
+            presentMarker.setPosition(presentLocation);
+            presentMarker2.setPosition(presentLocation);
+            presentCircle.setCenter(presentLocation);
+            presentArrow.setPosition(presentLocation);
+            map.setCenter(presentLocation);
+            //    var now = new Date();
+            //    log( '@' + presentLocation.toString() + '[' + ("0"+now.getHours()).slice(-2) + ':' + ("0"+now.getMinutes()).slice(-2) + ':' + ("0"+now.getSeconds()).slice(-2) + ']' + position.coords.heading );
+        }
+
+        function geoLocationNG(e) {
+            switch (e.code) {
+            case 1:
+                log('GeoLocation Error> PERMISSION_DENIED');
+                break;
+            case 2:
+                log('GeoLocation Error> POSITION_UNAVAILABLE');
+                break;
+            case 3:
+                log('GeoLocation Error> TIMEOUT');
+                break;
+            }
+        }
+
+        function decimalToDMS(dec) {
+            var sign = (dec < 0) ? -1 : 1;
+            //小数点6桁以下を切り捨てる
+            var decAbs = Math.abs(Math.round(dec * 1000000)) / 1000000;
+            var intDec = Math.floor(decAbs);
+            var fracDec = decAbs - Math.floor(decAbs);
+            var min = Math.floor(fracDec * 60);
+            var deg = Math.floor(((fracDec * 60) - min) * 100000) * 60 / 100000;
+            return ((intDec * sign) + '°' + min + "\' " + deg + '"');
+        }
+
+        function filter(a) {
+            markers.forEach(function (m) {
+                m.setMap(null);
+            });
+            markers = [];
+            var places = [];
+            var filtered =[];
+            var files = null;
+
+            if (a) {
+                var sel_files = a;
+            } else {
+                var sel_files = $("nav#folder").find(".mm-selected").find('a:not(".mm-subopen")').attr('href').replace("#", "");
+            }
+
+            //プリントボタンのリンクを書き換える
+            var sel_str = sel_files;
+            if (isFinite(sel_str)) {
+                sel_str = ("00" + sel_str).slice(-3);
+            }
+            $("#print").attr('href', 'print.html#' + sel_str);
+
+            switch (sel_files) {
+            case 'ALL':
+            case 'ALL_SHOPS_LUNCH':
+            case 'ALL_SHOPS_DINNER':
+            case 'ALL_PERSONAL':
+                files = JSON.parse(localStorage['filelist']);
+                break;
+            case 'KWS':
+            case 'SWA':
+            case 'NKH':
+            case 'TKT':
+            case 'MYM':
+            case 'TAM':
+            case 'ASO':
+            case 'TRM':
+            case 'KHK':
+            case 'KNG':
+            case 'TDK':
+            case 'MDR':
+            case 'AOB':
+            case 'ASH':
+            case 'MNM1':
+            case 'MNM2':
+            case 'NAK1':
+            case 'NAK2':
+            case 'NIS':
+            case 'HDG':
+            case 'TTK':
+            case 'SHOPS':
+            case 'TELS':
+            case 'ZENKE':
+            case 'ZENKW':
+            case 'ZENYN':
+            case 'ZENYS':
+                files = fileset[sel_files];
+                break;
+            default:
+                files = [sel_files];
+                break;
+            }
+
+            for (var i = 0; i < files.length; i++) {
+                var data = JSON.parse(localStorage[files[i]]);
+                places.push(data);
+            }
+
+            if (places.length > 0) {
+                var listLat = [];
+                var listLng = [];
+                var place = {};
+                var isshow = true;
+                //countMarkers = 0;
+                for (var i = 0; i < places.length; i++) {
+                    var r = places[i];
+                    for (var j = 0; j < r.length; j++) {
+                        var p = r[j];
+                        //if (p.serial - 0) {
+                        //    countMarkers++
+                        //};
+                        //各フィールドをplaceオブジェクトのプロパティに設定
+                        place.id = p.id;
+                        place.fileno = p.fileno - 0;
+                        place.serial = (p.serial - 0) ? (p.serial - 0) : '';
+                        //place.legacy = p.legacy - 0;
+                        place.notice = p.notice;
+                        place.lastvisit = p.lastvisit;
+                        place.cls = p.class;
+                        place.lat = p.lat - 0;
+                        place.lng = p.lng - 0;
+                        place.cong = p.congregation;
+                        place.zipcode = p.zipcode;
+                        place.prefecture = p.prefecture;
+                        place.cityward = p.cityward;
+                        place.town = p.town;
+                        place.chome = p.chome;
+                        place.banchi = p.banchi;
+                        place.gou = p.gou;
+                        place.addr = place.cityward + ' ' + place.town + ' ' + place.chome;
+                        place.addr += (place.banchi) ? ('-' + place.banchi) : '';
+                        place.addr += (place.gou) ? ('-' + place.gou) : '';
+                        place.addr2 = p.address2;
+                        place.name = p.name;
+                        place.tel = p.tel;
+                        place.desc = p.description;
+
+                        place.infotext = place.fileno + place.serial + place.name + place.addr + place.addr2 + place.tel + place.notice + place.desc;
+                        place.info = '<div class="infowin">' + '<div class="fileno">No.' + place.fileno + ' - ' + place.serial + '（' + place.cls + '）</div> ' + '<div class="infotext">' + '<div class="id">' + place.id + '</div> ';
+                        place.info += (place.name) ? '<div class="name">' : '<div class="noname">';
+                        place.info += (place.name) ? place.name : '(이름이 없음)';
+                        place.info += '</div>' + '<div class="addr">' + place.addr + '</div>' + '<div class="addr2">' + place.addr2 + '</div>' + '<div class="tel">' + place.tel + '</div>' + '<div class="right notice">' + place.notice + '</div>' + '<div class="desc right">' + place.desc + '</div>' + '<div class="latLng">' + '<span class="originalLatLng">( ' + place.lat + ', ' + place.lng + ' )</span>' + '<span class="presentLatLng"></span>' + '</div>' + '<div class="link">';
+                        var imgurl = 'https://maps.googleapis.com/maps/api/staticmap?markers=color:blue%7C' + place.lat + ',' + place.lng + '&size=574x440&maptype=roadmap&language=ko&scale=2';
+                        place.info += '<a href="' + imgurl + '" target="_blank">IMG</a>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;' + '<a href="http://ykcform.herokuapp.com/findservice.html#_id/' + place.id + '" target="_blank">찾기 앱</a>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;'
+                            //                            + '<a href="https://chart.googleapis.com/chart?cht=qr&chs=256x256&chl=' + encodeURIComponent(imgurl) + '" target="_blank">QRCODE</a>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;'
+                            + '<a href="https://docs.google.com/forms/d/16GW10Zzt90Vs_cAnb2Ud_6FKTWxm0pl2FRBW6I6nMVE/viewform?' + 'entry_914839141=' + encodeURIComponent(place.addr) + '%20' + encodeURIComponent(place.addr2) + '&entry_2136660194=' + encodeURIComponent(place.name) + '&entry_1186272697=' + encodeURIComponent(place.tel) + '&entry_1966012863=' + encodeURIComponent(place.desc) + '&entry_1895162964=' + place.fileno + '&entry_1088159653=' + place.serial + '&entry_180980879=' + place.lat + '&entry_2015123091=' + place.lng + '&entry_444630599=' + encodeURIComponent(place.cong) + '&entry_2032391688=' + encodeURIComponent(place.cls) + '" target="_blank">FORM</a>' + '</div>' + '</div>'
+                            //ZoomControl
+                            + '<div class="zoomcontrol">' + '<a onClick="zoomRel(' + place.lat + ', ' + place.lng + ', -1' + ')">&lt;&lt;</a>' + '&nbsp;&nbsp;&nbsp;<a onClick="filter()">RESET</a>' + '&nbsp;<i class="fa fa-search-plus"></i>&nbsp;<a onClick="zoomAbs(' + place.lat + ', ' + place.lng + ', 19' + ')">FOCUS</a>' + '&nbsp;&nbsp;&nbsp;<a onClick="zoomRel(' + place.lat + ', ' + place.lng + ', 1' + ')">&gt;&gt;</a>' + '</div>'
+                            //Share link
+                            + '<div class="shareto link">アプリで開く' + '&nbsp;'
+                            //Google
+                            + '<span class="sharetoicon"><a href="http://maps.google.com/maps?q=' + place.lat + ',' + place.lng + '" target="_blank"><i class="fa fa-android" title="Android"></i></a></span>'
+                            //Yahoo
+                            //+ ' <span class="sharetoicon"><a href="http://map.yahoo.co.jp/maps?lat=' + place.lat + '&lon=' + place.lng + '" target="_blank"><span title="Yahoo!">Y!</span></a></span>'
+                            //iOS
+                            + '&nbsp;&nbsp;<span class="sharetoicon"><a href="comgooglemaps-x-callback://?q=' + place.lat + ',' + place.lng + '&zoom=17&x-success=' + location.href + '&fileno=' + place.fileno + '&x-source=Safari" target="_blank"><i class="fa fa-apple" title="iOS"></i></a></span>'
+                            //
+                            + '</div>' + '</div>';
+                        /*
+                                                listLat[j] = place.lat;
+                                                listLng[j] = place.lng;
+                        */
+                        if (legacy || place.cls != '返却済' && place.cls != '外国語' && place.cls != '調査済' || place.serial) {
+                            listLat.push(place.lat);
+                            listLng.push(place.lng);
+                        }
+//FILTER IMPLEMENT
+                        switch (sel_files) {
+                        case 'ALL_SHOPS_LUNCH':
+                            if (place.cls == '店舗:昼') {
+                                isshow = true;
+                            } else {
+                                isshow = false;
+                            }
+                            break;
+                        case 'ALL_SHOPS_DINNER':
+                            if (place.cls == '店舗:夜') {
+                                isshow = true;
+                            } else {
+                                isshow = false;
+                            }
+                            break;
+                        case 'ALL_PERSONAL':
+                            if (place.cls == '個人') {
+                                isshow = true;
+                            } else {
+                                isshow = false;
+                            }
+                            break;
+                        default:
+                            isshow = true;
+                            break;
+                        }
+                        var icon = null;
+                        /* マーカーのアイコンを設定 */
+                        switch (sel_files) {
+                        case 'ALL_SHOPS_LUNCH':
+                        case 'ALL_SHOPS_DINNER':
+                        case 'ALL_PERSONAL':
+                            var image = {
+                                path: google.maps.SymbolPath.CIRCLE,
+                                fillColor: "#f60",
+                                fillOpacity: 0.8,
+                                scale: 5,
+                                size: 10,
+                                strokeColor: "#fff",
+                                strokeOpacity: 1,
+                                strokeWeight: 0
+                            };
+                            break;
+                        case 'ALL':
+                        case 'KWS':
+                        case 'SWA':
+                        case 'NKH':
+                        case 'TKT':
+                        case 'MYM':
+                        case 'TAM':
+                        case 'ASO':
+                        case 'TRM':
+                        case 'KHK':
+                        case 'KNG':
+                        case 'TDK':
+                        case 'MDR':
+                        case 'AOB':
+                        case 'ASH':
+                        case 'MNM1':
+                        case 'MNM2':
+                        case 'NAK1':
+                        case 'NAK2':
+                        case 'NIS':
+                        case 'HDG':
+                        case 'TTK':
+                        case 'SHOPS':
+                        case 'TELS':
+                        case 'ZENYN':
+                        case 'ZENYS':
+                        case 'ZENKE':
+                        case 'ZENKW':
+                            //全件表示時はマーカーの数字として区域番号を設定
+                            icon = setIcon(place.fileno, icons[place.cls][0], icons[place.cls][1]);
+                            var image = {
+                                url: icon,
+                                scaledSize: new google.maps.Size(19, 33)
+                            };
+                            break;
+                        default:
+                            //番号指定時はマーカーの数字としてシリアルを設定
+                            icon = setIcon(place.serial, icons[place.cls][0], icons[place.cls][1]);
+                            var image = {
+                                url: icon,
+                                scaledSize: new google.maps.Size(19, 33)
+                            };
+                            break;
+                        }
+                        switch (place.cls) {
+                        case '返却済':
+                        case '外国語':
+                        case '調査済':
+                        case '移動処理':
+                            var image = {
+                                path: google.maps.SymbolPath.CIRCLE,
+                                fillColor: "#f0f",
+                                fillOpacity: 0.3,
+                                scale: 5,
+                                size: 10,
+                                strokeColor: "#fff",
+                                strokeOpacity: 1,
+                                strokeWeight: 0
+                            };
+                            break;
+                        }
+                        if (legacy || place.cls != '返却済' && place.cls != '外国語' && place.cls != '調査済' || place.serial) {
+                            (function () {
+                                var marker = new google.maps.Marker({
+                                    position: new google.maps.LatLng(place.lat, place.lng),
+                                    draggable: true,
+                                    //                        icon: icon,
+                                    icon: image,
+                                    opacity: opacity,
+                                    //                        title: "No." + place.fileno + " - " + place.serial + "(" + place.cls + ")",
+                                    title: place.addr + ' | ' + place.name,
+                                    zIndex: place.serial - 0,
+                                    map: map
+                                });
+                                // マーカー登録
+                                markers.push(marker);
+                                var infowindow = new google.maps.InfoWindow({
+                                    content: place.info
+                                });
+                                //マーカークリックイベント
+                                google.maps.event.addListener(marker, 'click', function () {
+                                    if (currentInfoWindow) {
+                                        currentInfoWindow.close();
+                                    }
+                                    infowindow.open(map, marker);
+                                    currentInfoWindow = infowindow;
+                                    //                    log( '>' + marker.getPosition() );
+                                    log('>' + decimalToDMS(marker.getPosition().lat()) + ', ' + decimalToDMS(marker.getPosition().lng()));
+                                });
+                                //マーカー右クリックイベント
+                                google.maps.event.addListener(marker, 'rightclick', function () {
+                                    if (currentInfoWindow) {
+                                        currentInfoWindow.close();
+                                    }
+                                });
+                                //マーカードラッグイベント
+                                google.maps.event.addListener(marker, 'dragstart', function () {
+                                    if (currentInfoWindow) {
+                                        currentInfoWindow.close();
+                                    }
+                                });
+                                google.maps.event.addListener(marker, 'dragend', function (m) {
+                                    //infowindow書き換え
+                                    var content = infowindow.getContent();
+                                    var originalLatLng = content.replace(/.*?<span class=\"originalLatLng\">(.*?)<\/span>.*/g, "$1");
+                                    content = content.replace(/(<span class=\"presentLatLng\">).*?(<\/span>)/g, "$1&gt;" + m.latLng + "$2");
+                                    content = content.replace(/(docs\.google\.com\/forms\/.*?entry_180980879=).*?(&.*?entry_2015123091=).*?(&.*?entry_2032391688=)(.*)\"/g, "$1" + m.latLng.lat() + "$2" + m.latLng.lng() + "$3" + encodeURIComponent("変更前座標" + originalLatLng + "\n") + "$4\"");
+                                    content = content.replace(/(maps\.googleapis\.com.*?markers.*?)((%|%25)7C).*?(,|%2C).*?(&|%26)/g, "$1$2" + m.latLng.lat() + "$4" + m.latLng.lng() + "$5");
+                                    infowindow.setContent(content);
+                                    geocoder = new google.maps.Geocoder();
+                                    geocoder.geocode({
+                                        latLng: m.latLng
+                                    }, function (results, status) {
+                                        if (status == google.maps.GeocoderStatus.OK) {
+                                            if (results[1]) {
+                                                log('->' + m.latLng + '[' + results[1].formatted_address + ']');
+                                            } else {
+                                                log('-> ' + m.latLng);
+                                            }
+                                        } else {
+                                            log('GEOCODER FAILED');
+                                        }
+                                    });
+                                });
+                            })();
+                        }
+                    }
+                }
+                makeList(places);
+                //複数マーカーの中心位置を地図のセンターにする
+                var sw = new google.maps.LatLng(Math.min.apply({}, listLat), Math.min.apply({}, listLng));
+                var ne = new google.maps.LatLng(Math.max.apply({}, listLat), Math.max.apply({}, listLng));
+                var bounds = new google.maps.LatLngBounds(sw, ne);
+                map.fitBounds(bounds);
+
+                localStorage['session_data'] = JSON.stringify([sel_files, map.getCenter().lat(), map.getCenter().lng(), map.getZoom()]);
+
+                //マーカー数を表示
+                $("#count").text(markers.length + ' markers');
+                //                $("#count").text('(∑' + markers.length + ') ' + countMarkers + ' markers');
+                //        resizeWindow();
+            }
+        }
+
+        function sleep(time) {
+            var d1 = new Date().getTime();
+            var d2 = new Date().getTime();
+            while (d2 < d1 + time) {
+                d2 = new Date().getTime();
+            }
+            return;
+        }
+
+        function initialize() {
+            if (!localStorage['exportdate']) {
+                localStorage['exportdate'] = '1984/1/1';
+            }
+            var url = "exportdate.json";
+            $.getJSON(url, function (data) {
+                if (localStorage['exportdate'] < data.lastvisit) {
+                    refreshStorage();
+                    localStorage['exportdate'] = data.lastvisit;
+                }
+            });
+
+            urlParam = getURLParams();
+            isGeoLoc = (navigator.geolocation) ? true : false;
+
+            markers = new google.maps.MVCArray();
+            geocoder = new google.maps.Geocoder();
+            trafficLayer = new google.maps.TrafficLayer();
+            if (localStorage['session_data']) {
+                var session_data = JSON.parse(localStorage['session_data']);
+            }
+            if (!session_data || session_data[0] == 'ALL') {
+                var session_data = ['', 35.5399387, 139.644975, 19];
+                localStorage.setItem('session_data', JSON.stringify(session_data));
+            }
+
+            var defaultLocation = new google.maps.LatLng(session_data[1], session_data[2]);
+            var defaultZoomLevel = session_data[3];
+
+            var mapOptions = {
+                overviewMapControl: false,
+                panControl: false,
+                rotateControl: false,
+                scaleControl: false,
+                mapTypeControl: true,
+                zoomControl: true,
+                zoomControlOptions: {
+                    position: google.maps.ControlPosition.LEFT_TOP
+                },
+                disableDoubleClickZoom: true,
+                scrollwheel: true,
+                streetViewControl: true,
+                streetViewControlOptions: {
+                    position: google.maps.ControlPosition.LEFT_TOP
+                },
+                draggable: true,
+                center: defaultLocation,
+                zoom: defaultZoomLevel,
+                tilt: 0
+            };
+            map = new google.maps.Map(document.getElementById('map-canvas'), mapOptions);
+            //マップクリックイベント
+            google.maps.event.addListener(map, 'click', function (m) {
+                if (currentInfoWindow) {
+                    currentInfoWindow.close();
+                }
+                log('>' + Math.round(m.latLng.lat() * 100000) / 100000 + ', ' + Math.round(m.latLng.lng() * 100000) / 100000);
+            });
+            //マップ右クリックイベント
+            google.maps.event.addListener(map, 'rightclick', function (m) {
+                if (currentInfoWindow) {
+                    currentInfoWindow.close();
+                }
+                log('>' + Math.round(m.latLng.lat() * 100000) / 100000 + ', ' + Math.round(m.latLng.lng() * 100000) / 100000);
+            });
+
+            //中心表示用マーカー
+            centerCross = new google.maps.Marker({
+                clickable: true,
+                draggable: false,
+                icon: {
+                    url: 'img/cross_marker.gif',
+                    size: new google.maps.Size(79, 79),
+                    scaledSize: new google.maps.Size(31, 31),
+                    anchor: new google.maps.Point(16, 16)
+                },
+                map: map,
+                opacity: 0.8,
+                position: defaultLocation,
+                zIndex: 7
+            });
+            centerCross.setMap(null);
+            google.maps.event.addListener(centerCross, 'click', function () {
+                var pos = map.getCenter();
+                zoomAbs(pos.lat(), pos.lng(), 21);
+            });
+            //現在地表示用マーカーheading
+            presentArrow = new google.maps.Marker({
+                clickable: false,
+                draggable: false,
+                icon: {
+                    path: google.maps.SymbolPath.FORWARD_OPEN_ARROW,
+                    fillColor: "#04f",
+                    fillOpacity: 1,
+                    scale: 2,
+                    anchor: {
+                        x: 0,
+                        y: 10
+                    },
+                    rotation: 0,
+                    strokeColor: "#fff",
+                    strokeOpacity: 1,
+                    strokeWeight: 0
+                },
+                map: map,
+                opacity: 0.8,
+                position: defaultLocation,
+                zIndex: 6
+            });
+            presentArrow.setMap(null);
+            //現在地表示用マーカー
+            presentMarker = new google.maps.Marker({
+                clickable: false,
+                draggable: false,
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    fillColor: "#04f",
+                    fillOpacity: 1,
+                    scale: 10,
+                    strokeColor: "#fff",
+                    strokeOpacity: 1,
+                    strokeWeight: 2
+                },
+                map: map,
+                opacity: 0.8,
+                position: defaultLocation,
+                zIndex: 5
+            });
+            presentMarker.setMap(null);
+            //現在地表示用マーカー
+            presentMarker2 = new google.maps.Marker({
+                clickable: false,
+                draggable: false,
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    fillColor: "#66d",
+                    fillOpacity: 0.5,
+                    scale: 18,
+                    size: 10,
+                    strokeColor: "#fff",
+                    strokeOpacity: 1,
+                    strokeWeight: 0
+                },
+                map: map,
+                opacity: 0.8,
+                position: defaultLocation,
+                zIndex: 4
+            });
+            presentMarker2.setMap(null);
+
+            presentCircle = new google.maps.Circle({
+                center: defaultLocation,
+                clickable: false,
+                fillColor: "#66d",
+                fillOpacity: 0.1,
+                map: map,
+                radius: 25,
+                strokeColor: "#88d",
+                strokeOpacity: 0.2,
+                strokeWeight: 1,
+                zIndex: 3
+            });
+            presentCircle.setMap(null);
+
+            //デバイス向きイベント
+            if (screen.orientation.angle != null) {
+                window.addEventListener("deviceorientation", function (event) {
+                    var angle = (screen.orientation.angle) ? (screen.orientation.angle) : 0;
+                    var icon = {
+                        path: google.maps.SymbolPath.FORWARD_OPEN_ARROW,
+                        fillColor: "#04f",
+                        fillOpacity: 1,
+                        scale: 2,
+                        anchor: {
+                            x: 0,
+                            y: 10
+                        },
+                        rotation: (360 - event.alpha + angle),
+                        strokeColor: "#fff",
+                        strokeOpacity: 1,
+                        strokeWeight: 0
+                    };
+                    presentArrow.setIcon(icon);
+                });
+            }
+
+            //各操作終了時イベント
+            google.maps.event.addListener(map, 'idle', function () {
+                var pos = map.getCenter();
+                centerCross.setPosition(pos);
+            });
+
+            kmlLayer = new google.maps.KmlLayer({
+                url: 'http://paregoria.ddns.net/cong.kml',
+                preserveViewport: true,
+                zIndex: 2
+            });
+            customMapTypes();
+            makeHelp();
+            if (session_data[0]) {
+                $("#foldername").text($("a[href='#" + session_data[0] + "']").text());
+                filter(session_data[0]);
+            }
+            $("a[href='#" + session_data[0] + "']").parent().addClass('mm-selected');
+            if (mobile) {
+                $('#print').hide();
+            }
+            /*
+            Kakao.init('8756017ba7b413fa3fbf037fc41dbc9e');
+            Kakao.Link.sendTalkLink({
+                label: "hello",
+                fail: function () {
+
+                }
+            });
+            Kakao.Link.cleanup();
+            */
+        }
+
+        function customMapTypes() {
+            var featureOpts = [
+                {
+                    stylers: [{
+                        visibility: 'simplified'
+                    }, {
+                        saturation: -100
+                    }]
+                },
+                {
+                    elementType: 'labels.text',
+                    stylers: [{
+                        visibility: 'on'
+                    }]
+                },
+                {
+                    featureType: 'administrative',
+                    elementType: 'labels.text.fill',
+                    stylers: [{
+                        color: '#ff0000'
+                    }]
+                },
+                {
+                    featureType: 'road.local',
+                    stylers: [{
+                        lightness: 100
+                    }, {
+                        weight: 1
+                    }]
+                },
+                {
+                    featureType: 'administrative',
+                    elementType: 'geometry',
+                    stylers: [{
+                        visibility: 'on'
+                    }, {
+                        weight: 1
+                    }]
+                },
+                {
+                    featureType: 'administrative.locality',
+                    elementType: 'geometry.fill',
+                    stylers: [{
+                        color: '#ff0000'
+                    }]
+                },
+                {
+                    featureType: 'road.arterial',
+                    elementType: 'geometry',
+                    stylers: [{
+                        lightness: -10
+                    }]
+                },
+                {
+                    featureType: 'landscape',
+                    stylers: [{
+                        lightness: 50
+                    }]
+                },
+                {
+                    featureType: 'transit.line',
+                    stylers: [{
+                        lightness: 50
+                    }]
+                },
+                {
+                    featureType: 'transit',
+                    elementType: 'labels',
+                    stylers: [{
+                        gamma: 1.8
+                    }]
+                },
+                {
+                    featureType: 'poi.business',
+                    stylers: [{
+                        visibility: 'off'
+                    }]
+                }
+            ];
+            setCustomMap('monochrome', '흑백', featureOpts);
+            map.setOptions({
+                mapTypeControlOptions: {
+                    position: google.maps.ControlPosition.TOP_LEFT,
+                    mapTypeIds: [
+                           google.maps.MapTypeId.ROADMAP,
+                           google.maps.MapTypeId.SATELLITE,
+                           google.maps.MapTypeId.HYBRID,
+                           'monochrome'
+                          ]
+                },
+            });
+        }
+
+        function setCustomMap(mapid, label, opts) {
+            var customMapType = new google.maps.StyledMapType(opts, {
+                name: label
+            });
+            map.mapTypes.set(mapid, customMapType);
+        }
+
+        $(function () {
+            $("nav#folder").mmenu({
+                searchfield: false,
+                footer: {
+                    add: true,
+                    content: "Database date: " + localStorage['exportdate']
+                },
+                classes: "mm-light"
+            });
+            $("nav#config").mmenu({
+                classes: "mm-light",
+                offCanvas: {
+                    position: "right"
+                }
+            });
+            $("nav#reserve").mmenu({
+                classes: "mm-light",
+                autoHeight: true,
+                offCanvas: {
+                    position: "bottom",
+                    zposition: "front"
+                }
+            });
+            $("nav#help").mmenu({
+                classes: "mm-light",
+                offCanvas: {
+                    position: "right",
+                }
+            });
+            $("nav#list").mmenu({
+                classes: "mm-light",
+                offCanvas: {
+                    position: "right"
+                }
+            });
+            $("nav#folder").mmenu().on("closed.mm", function () {
+                $("#foldername").text($("nav#folder").find(".mm-selected").find('a').text());
+                filter();
+            });
+            $("#tglLegacy").click(function () {
+                if ($("#tglLegacy:checked").val()) {
+                    legacy = true;
+                } else {
+                    legacy = false;
+                }
+                filter();
+            });
+            $("#tglOpaque").click(function () {
+                if ($("#tglOpaque:checked").val()) {
+                    opacity = 0.5;
+                } else {
+                    opacity = 1;
+                }
+                filter();
+            });
+            $("nav#config").mmenu().on("closed.mm", function () {
+                if ($("#tglKml:checked").val()) {
+                    kmlLayer.setMap(map);
+                } else {
+                    kmlLayer.setMap(null);
+                }
+                if ($("#tglTraffic:checked").val()) {
+                    trafficLayer.setMap(map);
+                } else {
+                    trafficLayer.setMap(null);
+                }
+                if ($("#tglGeoloc:checked").val()) {
+                    //GPS-ON
+                    if (isGeoLoc && watchId === null) {
+                        var optGeoLoc = {
+                            enableHightAccuracy: true,
+                            maximumAge: 1000,
+                            timeout: 120000
+                        };
+                        watchId = navigator.geolocation.watchPosition(geoLocationOK, geoLocationNG, optGeoLoc);
+                        presentMarker.setMap(map);
+                        presentMarker2.setMap(map);
+                        presentCircle.setMap(map);
+                        presentArrow.setMap(map);
+                        map.setZoom(17);
+                        log('GPS ENABLED');
+                    } else {
+                        log('GPS is already ON');
+                    }
+                } else {
+                    //GPS-OFF
+                    if (watchId != null) {
+                        navigator.geolocation.clearWatch(watchId);
+                        watchId = null;
+                        presentMarker.setMap(null);
+                        presentMarker2.setMap(null);
+                        presentCircle.setMap(null);
+                        presentArrow.setMap(null);
+                        log('GPS DISABLED');
+                    }
+                }
+                if ($("#tglCenter:checked").val()) {
+                    centerCross.setMap(map);
+                } else {
+                    centerCross.setMap(null);
+                }
+                //filter();
+            });
+        });
+    </script>
+    <script type="text/javascript" src="https://maps.googleapis.com/maps/api/js?v=3.exp&libraries=geometry"></script>
+    <script src="https://developers.kakao.com/sdk/js/kakao.min.js"></script>
+</head>
+
+<body onload="initialize()">
+    <div class="page">
+        <div class="header">
+            <div class="floatLeft">
+                &nbsp;<a href="#folder" title="메뉴"><i class="fa fa-bars fa-2x"></i></a>
+                <span id="foldername"></span>
+            </div>
+            <div class="floatRight">
+                <!--
+                <a href="#add" title="추가"><i class="fa fa-user-plus fa-2x"></i></a>
+                <a href="#edit" title="S-8"><i class="fa fa-pencil-square-o fa-2x"></i></a>
+-->
+                <a href="print.html" title="인쇄" id="print" target="_blank"><i class="fa fa-print fa-2x"></i></a>
+                <a href="#list" title="목록"><i class="fa fa-list fa-2x"></i></a>
+                <a title="복귀" onclick="filter()"><i class="fa fa-refresh fa-2x"></i></a>
+                <a href="#config" title="설정"><i class="fa fa-cog fa-2x"></i></a>
+                <a href="#help" title="도움말"><i class="fa fa-question fa-2x"></i></a> &nbsp;
+            </div>
+        </div>
+        <div class="content">
+            <div id="map-canvas"></div>
+            <div id="street-view"></div>
+        </div>
+        <div class="footer">
+            <span id="log"></span>&nbsp;<span id="count"></span>
+        </div>
+    </div>
+    <nav id="folder">
+        <ul>
+            <li><span><i class="fa fa-map-marker fa-fw"></i>01-47 호별 구역</span>
+                <ul>
+                    <li class="Label">川崎市 카와사키시</li>
+                    <li><a href="#1"><i class="fa fa-file fa-fw"></i>01川崎区（池上町）</a></li>
+                    <li><a href="#2"><i class="fa fa-file fa-fw"></i>02川崎区（小田／浅田）</a></li>
+                    <li><a href="#3"><i class="fa fa-file fa-fw"></i>03川崎区（大師／藤崎）</a></li>
+                    <li><a href="#4"><i class="fa fa-file fa-fw"></i>04川崎区（桜本）</a></li>
+                    <li><a href="#5"><i class="fa fa-file fa-fw"></i>05川崎区（浜町）</a></li>
+                    <li><a href="#6"><i class="fa fa-file fa-fw"></i>06川崎区（大島／浜町）</a></li>
+                    <li><a href="#7"><i class="fa fa-file fa-fw"></i>07川崎区（貝塚／渡田）</a></li>
+                    <li><a href="#8"><i class="fa fa-file fa-fw"></i>08川崎区（東田町／駅前）</a></li>
+                    <li><a href="#9"><i class="fa fa-file fa-fw"></i>09幸区（東部）</a></li>
+                    <li><a href="#10"><i class="fa fa-file fa-fw"></i>10幸区（西部）</a></li>
+                    <li><a href="#11"><i class="fa fa-file fa-fw"></i>11中原区（南部）</a></li>
+                    <li><a href="#12"><i class="fa fa-file fa-fw"></i>12中原区（北部）</a></li>
+                    <li><a href="#13"><i class="fa fa-file fa-fw"></i>13高津区</a></li>
+                    <li><a href="#14"><i class="fa fa-file fa-fw"></i>14宮前区</a></li>
+                    <li><a href="#15"><i class="fa fa-file fa-fw"></i>15多摩区</a></li>
+                    <li><a href="#16"><i class="fa fa-file fa-fw"></i>16麻生区</a></li>
+                    <li class="Label">横浜市 요코하마시</li>
+                    <li><a href="#17"><i class="fa fa-file fa-fw"></i>17鶴見区（南部）</a></li>
+                    <li><a href="#18"><i class="fa fa-file fa-fw"></i>18鶴見区（北部）</a></li>
+                    <li><a href="#19"><i class="fa fa-file fa-fw"></i>19港北区（北部）</a></li>
+                    <li><a href="#20"><i class="fa fa-file fa-fw"></i>20港北区（南部）</a></li>
+                    <li><a href="#21"><i class="fa fa-file fa-fw"></i>21都筑区（南部）</a></li>
+                    <li><a href="#22"><i class="fa fa-file fa-fw"></i>22都筑区（北部）</a></li>
+                    <li><a href="#23"><i class="fa fa-file fa-fw"></i>23青葉区（北部）</a></li>
+                    <li><a href="#24"><i class="fa fa-file fa-fw"></i>24青葉区（南部）</a></li>
+                    <li><a href="#25"><i class="fa fa-file fa-fw"></i>25神奈川区（東部）</a></li>
+                    <li><a href="#26"><i class="fa fa-file fa-fw"></i>26神奈川区（南部）</a></li>
+                    <li><a href="#27"><i class="fa fa-file fa-fw"></i>27神奈川区（西部）</a></li>
+                    <li><a href="#28"><i class="fa fa-file fa-fw"></i>28緑区</a></li>
+                    <li><a href="#29"><i class="fa fa-file fa-fw"></i>29西区（南部）</a></li>
+                    <li><a href="#30"><i class="fa fa-file fa-fw"></i>30西区（北部）</a></li>
+                    <li><a href="#31"><i class="fa fa-file fa-fw"></i>31保土ヶ谷区</a></li>
+                    <li><a href="#32"><i class="fa fa-file fa-fw"></i>32戸塚区</a></li>
+                    <li><a href="#33"><i class="fa fa-file fa-fw"></i>33旭区</a></li>
+                    <li><a href="#34"><i class="fa fa-file fa-fw"></i>34中区</a></li>
+                    <li><a href="#35"><i class="fa fa-file fa-fw"></i>35中区</a></li>
+                    <li><a href="#36"><i class="fa fa-file fa-fw"></i>36中区</a></li>
+                    <li><a href="#37"><i class="fa fa-file fa-fw"></i>37中区</a></li>
+                    <li><a href="#38"><i class="fa fa-file fa-fw"></i>38中区</a></li>
+                    <li><a href="#39"><i class="fa fa-file fa-fw"></i>39中区</a></li>
+                    <li><a href="#40"><i class="fa fa-file fa-fw"></i>40南区（永楽／万世）</a></li>
+                    <li><a href="#41"><i class="fa fa-file fa-fw"></i>41南区（真金町）</a></li>
+                    <li><a href="#42"><i class="fa fa-file fa-fw"></i>42南区（高根／白妙）</a></li>
+                    <li><a href="#43"><i class="fa fa-file fa-fw"></i>43南区</a></li>
+                    <li><a href="#44"><i class="fa fa-file fa-fw"></i>44南区（中村町／山谷）</a></li>
+                    <li><a href="#45"><i class="fa fa-file fa-fw"></i>45南区（西部）</a></li>
+                    <li><a href="#46"><i class="fa fa-file fa-fw"></i>46中区（山手）</a></li>
+                    <li><a href="#47"><i class="fa fa-file fa-fw"></i>47中区（本牧）</a></li>
+                    <li class="Label">集合住宅 집합주택</li>
+                    <li><a href="#80"><i class="fa fa-file fa-fw"></i>80清正公</a></li>
+                    <li><a href="#81"><i class="fa fa-file fa-fw"></i>81永楽町</a></li>
+                    <li><a href="#82"><i class="fa fa-file fa-fw"></i>82寿町</a></li>
+                    <li><a href="#83"><i class="fa fa-file fa-fw"></i>83尾張屋住宅</a></li>
+                    <li><a href="#84"><i class="fa fa-file fa-fw"></i>84よこはまばし商店街</a></li>
+                    <li><a href="#85"><i class="fa fa-file fa-fw"></i>85鶴見中央</a></li>
+                    <li><a href="#86"><i class="fa fa-file fa-fw"></i>86日吉／日吉本町</a></li>
+                </ul>
+            </li>
+                    <!--
+            <li><span><i class="fa fa-cutlery fa-fw"></i>종류별 표시하기</span>
+                <ul>
+                    <li><a href="#ALL_SHOPS_LUNCH">낮 영업 가게</a></li>
+                    <li><a href="#ALL_SHOPS_DINNER">저녁 엉업 가게</a></li>
+                    <li><a href="#ALL_HOUSE">모든 호별 구역</a></li>
+                    <li><a href="#ALL_PERSONAL">모든 개인 구역</a></li>
+                    <li><a href="#101">101川崎駅前</a></li>
+                    <li><a href="#102">102川崎区幸区</a></li>
+                    <li><a href="#103">103中原区高津区</a></li>
+                    <li><a href="#201">201鶴見</a></li>
+                    <li><a href="#202">202港北</a></li>
+                    <li><a href="#203">203神奈川区西区</a></li>
+                    <li><a href="#204">204元町・中華街</a></li>
+                    <li><a href="#205">205福富町</a></li>
+                    <li><a href="#206">206中区南区</a></li>
+                </ul>
+            </li>
+                    -->
+            <!--
+            <li><span><i class="fa fa-phone fa-fw"></i>300 전화부 찾기【電話帳探し】</span>
+                <ul>
+                    <li class="Label">川崎市 카와사키시</li>
+                    <li><a href="#301">301川崎区</a></li>
+                    <li><a href="#302">302川崎区</a></li>
+                    <li><a href="#303">303川崎区</a></li>
+                    <li><a href="#304">304川崎区</a></li>
+                    <li><a href="#305">305川崎区</a></li>
+                    <li><a href="#306">306中原区</a></li>
+                    <li><a href="#307">307中原区</a></li>
+                    <li><a href="#308">308幸区</a></li>
+                    <li><a href="#309">309高津区</a></li>
+                    <li><a href="#310">310多摩区</a></li>
+                    <li><a href="#311">311多摩区</a></li>
+                    <li><a href="#312">312麻生区</a></li>
+                    <li><a href="#313">313麻生区</a></li>
+                    <li><a href="#314">314宮前区</a></li>
+                    <li class="Label">横浜市 요코하마시</li>
+                    <li><a href="#315">315神奈川区</a></li>
+                    <li><a href="#316">316神奈川区</a></li>
+                    <li><a href="#317">317港北区</a></li>
+                    <li><a href="#318">318鶴見区</a></li>
+                    <li><a href="#319">319鶴見区</a></li>
+                    <li><a href="#320">320鶴見区</a></li>
+                    <li><a href="#321">321都筑区</a></li>
+                    <li><a href="#322">322都筑区青葉区</a></li>
+                    <li><a href="#323">323緑区</a></li>
+                    <li><a href="#324">324緑区青葉区</a></li>
+                    <li><a href="#325">325旭区</a></li>
+                    <li><a href="#326">326西区</a></li>
+                    <li><a href="#327">327西区南区</a></li>
+                    <li><a href="#328">328南区</a></li>
+                    <li><a href="#329">329南区</a></li>
+                    <li><a href="#330">330南区</a></li>
+                    <li><a href="#331">331保土ヶ谷区</a></li>
+                    <li><a href="#332">332保土ヶ谷区</a></li>
+                    <li><a href="#333">333戸塚区</a></li>
+                    <li><a href="#334">334中区</a></li>
+                    <li><a href="#335">335中区</a></li>
+                    <li><a href="#TELS"><i class="fa fa-tags fa-fw"></i>모든 전화부 찾기</a></li>
+                </ul>
+            </li>
+            -->
+            <li><span><i class="fa fa-newspaper-o fa-fw"></i>400 ゼンリン 지도 찾기</span>
+                <ul>
+                    <li class="Label">川崎市 카와사키시</li>
+                    <!--
+                    <li><a href="#401">401中原区</a></li>
+                    <li><a href="#402">402中原区</a></li>
+                    <li><a href="#403">403中原区</a></li>
+                    <li><a href="#404">404宮前区</a></li>
+                    <li><a href="#405">405高津区</a></li>
+                    <li><a href="#406">406高津区</a></li>
+                    <li><a href="#407">407高津区</a></li>
+                    <li><a href="#408">408川崎区</a></li>
+                    <li><a href="#409">409川崎区</a></li>
+                    <li><a href="#410">410川崎区</a></li>
+                    <li><a href="#411">411川崎区</a></li>
+                    <li><a href="#412">412川崎区</a></li>
+                    <li><a href="#413">413川崎区</a></li>
+                    <li><a href="#414">414川崎区</a></li>
+                    <li><a href="#415">415幸区</a></li>
+                    <li><a href="#416">416麻生区</a></li>
+                    -->
+                    <li><a href="#417">417多摩区</a></li>
+                    <li><a href="#418">418多摩区</a></li>
+                    <li><a href="#419">419多摩区</a></li>
+                    <li class="Label">横浜市 요코하마시</li>
+                    <!--
+                    <li><a href="#431">431鶴見区</a></li>
+                    <li><a href="#432">432鶴見区</a></li>
+                    <li><a href="#433">433鶴見区</a></li>
+                    <li><a href="#434">434鶴見区</a></li>
+                    <li><a href="#435">435鶴見区</a></li>
+                    <li><a href="#436">436鶴見区</a></li>
+                    <li><a href="#437">437青葉区</a></li>
+                    <li><a href="#438">438青葉区</a></li>
+                    <li><a href="#439">439青葉区</a></li>
+                    <li><a href="#440">440都筑区</a></li>
+                    <li><a href="#441">441都筑区</a></li>
+                    <li><a href="#442">442旭区</a></li>
+                    <li><a href="#443">443旭区</a></li>
+                    <li><a href="#444">444旭区</a></li>
+                    <li><a href="#445">445神奈川区</a></li>
+                    <li><a href="#446">446神奈川区</a></li>
+                    <li><a href="#447">447神奈川区</a></li>
+                    <li><a href="#448">448神奈川区</a></li>
+                    <li><a href="#449">449神奈川区</a></li>
+                    <li><a href="#450">450中区</a></li>
+                    <li><a href="#451">451中区</a></li>
+                    <li><a href="#452">452中区</a></li>
+                    <li><a href="#453">453中区</a></li>
+                    <li><a href="#454">454中区</a></li>
+                    <li><a href="#455">455中区</a></li>
+                    <li><a href="#456">456中区</a></li>
+                    <li><a href="#457">457中区</a></li>
+                    <li><a href="#458">458中区</a></li>
+                    <li><a href="#459">459中区</a></li>
+                    <li><a href="#460">460中区</a></li>
+                    <li><a href="#461">461南区</a></li>
+                    <li><a href="#462">462南区</a></li>
+                    <li><a href="#463">463南区</a></li>
+                    <li><a href="#464">464南区</a></li>
+                    <li><a href="#465">465南区</a></li>
+                    -->
+                    <li><a href="#466">466保土ケ谷区</a></li>
+                    <li><a href="#467">467保土ケ谷区</a></li>
+                    <li><a href="#468">468保土ケ谷区</a></li>
+                    <li><a href="#469">469保土ケ谷区</a></li>
+                    <!--
+                    <li><a href="#470">470緑区</a></li>
+                    <li><a href="#471">471港北区</a></li>
+                    <li><a href="#472">472港北区</a></li>
+                    <li><a href="#473">473港北区</a></li>
+                    <li><a href="#474">474港北区</a></li>
+                    <li><a href="#475">475港北区</a></li>
+                    <li><a href="#476">476港北区</a></li>
+                    <li><a href="#477">477西区</a></li>
+                    <li><a href="#478">478西区</a></li>
+                    <li><a href="#479">479西区</a></li>
+                    -->
+                    <li><a href="#ZENKE"><i class="fa fa-tags fa-fw"></i>川崎市 동부</a></li>
+                    <li><a href="#ZENKW"><i class="fa fa-tags fa-fw"></i>川崎市 서부</a></li>
+                    <li><a href="#ZENYN"><i class="fa fa-tags fa-fw"></i>横浜市 북부</a></li>
+                    <li><a href="#ZENYS"><i class="fa fa-tags fa-fw"></i>横浜市 남부</a></li>
+                </ul>
+            </li>
+            <li><span><i class="fa fa-crop fa-fw"></i>영역당 복합표시</span>
+                <ul>
+                    <li class="Label">북부</li>
+                    <li><a href="#KWS"><i class="fa fa-folder-open fa-fw"></i>川崎市川崎区</a></li>
+                    <li><a href="#SWA"><i class="fa fa-folder-open fa-fw"></i>川崎市幸区</a></li>
+                    <li><a href="#NKH"><i class="fa fa-folder-open fa-fw"></i>川崎市中原区</a></li>
+                    <li><a href="#TKT"><i class="fa fa-folder-open fa-fw"></i>川崎市高津区</a></li>
+                    <li><a href="#MYM"><i class="fa fa-folder-open fa-fw"></i>川崎市宮前区</a></li>
+                    <li><a href="#TAM"><i class="fa fa-folder-open fa-fw"></i>川崎市多摩区</a></li>
+                    <li><a href="#ASO"><i class="fa fa-folder-open fa-fw"></i>川崎市麻生区</a></li>
+                    <li class="Label">중부</li>
+                    <li><a href="#TRM"><i class="fa fa-folder-open fa-fw"></i>横浜市鶴見区</a></li>
+                    <li><a href="#KHK"><i class="fa fa-folder-open fa-fw"></i>横浜市港北区</a></li>
+                    <li><a href="#KNG"><i class="fa fa-folder-open fa-fw"></i>横浜市神奈川区</a></li>
+                    <li><a href="#AOB"><i class="fa fa-folder-open fa-fw"></i>横浜市青葉区</a></li>
+                    <li><a href="#TDK"><i class="fa fa-folder-open fa-fw"></i>横浜市都筑区</a></li>
+                    <li><a href="#MDR"><i class="fa fa-folder-open fa-fw"></i>横浜市緑区</a></li>
+                    <li><a href="#ASH"><i class="fa fa-folder-open fa-fw"></i>横浜市旭区</a></li>
+                    <li class="Label">남부</li>
+                    <li><a href="#HDG"><i class="fa fa-folder-open fa-fw"></i>横浜市保土ヶ谷区</a></li>
+                    <li><a href="#TTK"><i class="fa fa-folder-open fa-fw"></i>横浜市戸塚区</a></li>
+                    <li><a href="#NIS"><i class="fa fa-folder-open fa-fw"></i>横浜市西区</a></li>
+                    <li><a href="#MNM1"><i class="fa fa-folder-open fa-fw"></i>横浜市南区1(東部)</a></li>
+                    <li><a href="#MNM2"><i class="fa fa-folder-open fa-fw"></i>横浜市南区2(西部)</a></li>
+                    <li><a href="#NAK1"><i class="fa fa-folder-open fa-fw"></i>横浜市中区1(北西部)</a></li>
+                    <li><a href="#NAK2"><i class="fa fa-folder-open fa-fw"></i>横浜市中区2(南東部)</a></li>
+                </ul>
+            </li>
+            <li><span><i class="fa fa-user fa-fw"></i>기타</span>
+                <ul>
+                    <li><a href="#800"><i class="fa fa-suitcase fa-fw"></i>공개 봉사 장소</a></li>
+                    <li><a href="#890"><i class="fa fa-bus fa-fw"></i>모임 장소</a></li>
+                    <li><a href="#891"><i class="fa fa-user fa-fw"></i>성원 주소</a></li>
+                    <li><a href="#892"><i class="fa fa-home fa-fw"></i>왕국회관</a></li>
+                    <!--
+                    <li><a href="#ALL"><i class="fa fa-warning fa-fw"></i>ALL(メモリ注意!!)</a></li>
+                    -->
+                </ul>
+            </li>
+        </ul>
+    </nav>
+    <nav id="config">
+        <ul>
+            <li><a><i class="fa fa-history fa-fw"></i>&nbsp;과거 기록</a>
+                <input id="tglLegacy" type="checkbox" class="Toggle" />
+            </li>
+            <li><a><i class="fa fa-spinner fa-fw"></i>&nbsp;마커 투명</a>
+                <input id="tglOpaque" type="checkbox" class="Toggle" />
+            </li>
+            <li><a><i class="fa fa-area-chart fa-fw"></i>&nbsp;회중 구분</a>
+                <input id="tglKml" type="checkbox" class="Toggle" />
+            </li>
+            <li><a><i class="fa fa-bus fa-fw"></i>&nbsp;현재 교통</a>
+                <input id="tglTraffic" type="checkbox" class="Toggle" />
+            </li>
+            <li><a><i class="fa fa-map-marker fa-fw"></i>&nbsp;GPS</a>
+                <input id="tglGeoloc" type="checkbox" class="Toggle" />
+            </li>
+            <li><a><i class="fa fa-crosshairs fa-fw"></i>&nbsp;중심 표시</a>
+                <input id="tglCenter" type="checkbox" class="Toggle" />
+            </li>
+            <li><a href="#" id="btnLocationReload" class="btn btn-danger btn-normal" onclick="localStorage.clear();location.reload(true);"><i class="fa fa-undo fa-fw"></i>초기화</a></li>
+        </ul>
+    </nav>
+    <nav id="help">
+        <div class="help">
+            <h3>更新履歴</h3>
+            <dl>
+                <dt>2016.2.16</dt>
+                <dd>中区、緑区の探し区域を個別区域に統合しました。
+                    <br> 【
+                    <i class="fa fa-list fa-fw"></i>リストビュー】に検索機能を追加しました。
+                    <br> 【
+                    <i class="fa fa-cog fa-fw"></i>&gt;<i class="fa fa-history fa-fw"></i>過去記録表示】がリストビューにも反映されるようにしました。
+                    <br>モバイル端末での表示時に印刷ボタンを表示しないようにしました。
+
+                </dd>
+            </dl>
+            <h2>アプリの使い方</h2>
+            <p>このアプリは区域カードを電子機器でも参照するためのものです。地図にはGoogleMapの基本的な機能が備わっています。通常の地図モードの他、航空写真、ストリートビュー、白地図モードを選択できます。白地図モードは行政境界が分かりやすくなっています。</p>
+            <p>区域カードを表示させるために、まず左上のメニューボタン<i class="fa fa-bars fa-fw"></i>を押してから、区域カードを指定してください。</p>
+            <h4>区域カードの種類</h4>
+            <dl>
+                <dt><i class="fa fa-map-marker fa-fw"></i>01-47 호별 구역</dt>
+                <dd>戸別訪問のための区域です。</dd>
+                <dt><i class="fa fa-cutlery fa-fw"></i>100/200 저녁 영업 가게 찾기</dt>
+                <dd>夜間営業の店舗です。昼間営業の店舗は戸別の区域に入っています。</dd>
+                <dt><i class="fa fa-newspaper-o fa-fw"></i>400 ゼンリン 지도 찾기</dt>
+                <dd>ゼンリン地図からピックアップした区域を実際に訪問して確認するための探し奉仕区域です。</dd>
+                <dt><i class="fa fa-crop fa-fw"></i>영역당 복합표시</dt>
+                <dd>指定した地域に含まれる区域カードをすべて表示させることができます。</dd>
+                <dt><i class="fa fa-user fa-fw"></i>기타</dt>
+                <dd>集合場所、王国会館の住所等、その他の便利な情報を参照することができます。</dd>
+            </dl>
+            <p>区域カードを指定すると、画面にマーカーピンが表示されます。各マーカーに振られている番号は各区域の通し番号で、印刷版の区域カードと対応しています。※訪問拒否には現在番号は振られていません。</p>
+            <p>区域の種類ごとにマーカーの色が分かれています。それぞれの意味については下記を参照してください。</p>
+            <h4>マーカー種別</h4>
+            <div id="help_markers">
+
+            </div>
+            <p>各マーカーをクリックすると詳細情報のウィンドウが開きます。「個人区域」や「間隔を開ける」などの注意事項は強調表示されますので注意してください。</p>
+            <p>マーカーをドラッグして移動することができますが、情報は反映されません。もしマーカーの位置が間違っていたらドラッグして正しい位置に移動した後、詳細情報ウィンドウに表示される新しい座標情報を区域係に知らせてください。</p>
+
+            <h3>アイコン説明</h3>
+            <p>メニューバーの他のアイコンは付加機能を提供するものです。</p>
+            <dl class="help">
+                <dt><i class="fa fa-bars fa-fw"></i>&nbsp;메뉴</dt>
+                <dd>メニューボタンです。このボタンを押して区域カードを選択すると地図が表示されます。</dd>
+                <dt><i class="fa fa-print fa-fw"></i>&nbsp;인쇄</dt>
+                <dd>現在開いている区域カードを印刷するための画面に移動します。区域担当者のための機能です。PC専用になります。</dd>
+                <dt><i class="fa fa-list fa-fw"></i>&nbsp;목록</dt>
+                <dd>現在表示されている区域カードの家を一覧表示します。各区域をクリックすると、その区域に中心が移動します。</dd>
+                <dt><i class="fa fa-refresh fa-fw"></i>&nbsp;복귀</dt>
+                <dd>画面を全体表示に戻します。</dd>
+                <dt><i class="fa fa-cog fa-fw"></i>&nbsp;설정</dt>
+                <dd>設定画面を開きます。</dd>
+                <dt><i class="fa fa-question fa-fw"></i>&nbsp;도움말</dt>
+                <dd>このヘルプを開きます。</dd>
+            </dl>
+            <h3>設定画面</h3>
+            <p>設定画面では地図の表示をカスタマイズできます。</p>
+            <dl class="help">
+                <dt><i class="fa fa-history fa-fw"></i>&nbsp;과거 기록</dt>
+                <dd>過去の記録を点で表示します。以前会衆で訪問したことのある区域のうち、現在は日本語や他の言語で訪問されているものがこれに該当します。</dd>
+                <dt><i class="fa fa-spinner fa-fw"></i>&nbsp;마커 투명</dt>
+                <dd>マーカーを半透明にします。集合住宅など、同じ建物に複数の区域が存在する場合にそれを識別するのに助けになります。</dd>
+                <dt><i class="fa fa-area-chart fa-fw"></i>&nbsp;회중 구분</dt>
+                <dd>会衆区分をオーバーレイ表示します。現在わかっている範囲での日本語会衆の境界線を表示させることができます。</dd>
+                <dt><i class="fa fa-bus fa-fw"></i>&nbsp;현재 교통</dt>
+                <dd>現在の交通状況を表示します。</dd>
+                <dt><i class="fa fa-map-marker fa-fw"></i>&nbsp;GPS</dt>
+                <dd>現在位置を表示させます。ONになっている間、画面は自動で移動します。</dd>
+                <dt><i class="fa fa-crosshairs fa-fw"></i>&nbsp;중심 표시</dt>
+                <dd>画面の中心にカーソルを表示します。</dd>
+                <dt><i class="fa fa-undo fa-fw"></i>&nbsp;초기화</dt>
+                <dd>アプリデータをすべてリセットして最新の情報に更新します。通常は自動で区域が更新されますので、このボタンを押す必要はありません。</dd>
+            </dl>
+        </div>
+    </nav>
+    <nav id="list">
+        <div id="listview"></div>
+    </nav>
+</body>
+
+</html>

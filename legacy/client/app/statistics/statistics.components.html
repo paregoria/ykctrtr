@@ -1,0 +1,284 @@
+<body>
+
+<template id="stats-Run">
+  <style id="style-stats-Run">
+  </style>
+  ##
+  var type = data.type;
+  var isImport = data.isImport == undefined ? false : data.isImport;
+  var layout = tmpl.stats.Layout();
+  var reflashMenu = () => {
+    conn.trtrQueryConsole.reqDistinct('groups', 'group', {type: type}).request(result => {
+      layout.reflash({groups: result.groups, type: type, isImport: isImport, callback: r => reflashMenu()});
+    });
+  }
+  reflashMenu();
+  ##
+  ##%layout##
+</template>
+
+
+<template id="stats-Layout">
+  <style id="style-stats-Layout">
+    .stats-Layout {
+      height: 100%;
+    }
+    .stats-Layout .mdl-card {
+      width: calc(100% - 20px);
+      margin: 10px;
+      min-height: auto;
+    }
+    .stats-Layout .mdl-card .mdl-card__menu {
+      top: 4px;
+    }
+    .stats-Layout .chart-area {
+      margin: 20px;
+    }
+  </style>
+  ##
+  var type = data.type;
+  var isImport = data.isImport == undefined ? false : data.isImport;
+  var callback = data.callback;
+  var groups = data.groups || [];
+  var navigationLinks = groups.map(group => ({label: group, event: (e) => {
+    conn.trtrQueryConsole.reqList('list', {group: group, type: type}).request((reslut) => {
+      status.group = group;
+      layout.title(group);
+      let list = reslut.list.map(obj => {
+        var card = tmpl.stats.Card(Object.assign({}, obj, {type: type, deleteCallback: callback}));
+        return card;
+      });
+
+      let div = tmpl.br.Div({content: list});
+      layout.content(div);
+    });
+  }})) || [];
+
+  if (!isImport) {
+    navigationLinks.push({label: '<i class="material-icons">show_chart</i> チャート', event: function() {
+      let matchCond = null;
+      let div = tmpl.br.Div({class: 'chart-area', content: tmpl.brtr.StatisticsReport({matchCond: matchCond}).element});
+      layout.content(div);
+    }});
+    navigationLinks.push({label: '<i class="material-icons">exit_to_app</i> メイン画面', event: function() {
+      location.href = "../";
+    }});
+  }
+
+  var layout = tmpl.mdl.Layout({
+    options: ['fixed-drawer', 'fixed-header'],
+    header: {
+      title: '区域情報',
+      navigationLinks: !isAdmin('trtr_query_console') ? [] : [
+        {label: '新規追加', event: (e) => {
+          tmpl.stats.EditorDailog({type: type, callback: callback}); //({group: status.group, type: type, callback: callback});
+        }}
+      ]
+    },
+    drawer: {
+      title: 'グループ選択',
+      navigationLinks: navigationLinks
+    },
+    content: ' '
+  });
+  ##
+  <div class="stats-Layout">##%layout##</div>
+</template>
+
+<template id="stats-Card">
+  <style id="style-stats-Card">
+    .stats-Card .right-button {
+      float: right;
+    }
+    .stats-Card .mdl-card__supporting-text {
+      width: calc(100% - 30px);
+    }
+  </style>
+  ##
+  var deleteCallback = data.deleteCallback;
+  var type = data.type;
+  var obj = data;
+  let resultDiv = tmpl.br.Div({});
+  var runner = tmpl.mdl.Card({
+    class: '',
+    shadow: 2,
+    title: {content: resultDiv, options: ['']},
+    menu: {items: [obj.label]},
+    supportingText: obj.description,
+    actions: {
+      options: ['border'],
+      items: [
+        !isAdmin('trtr_query_console') ? null : {label: '削除', class: 'right-button', options: ['colored'], event: (e) => {
+          if (confirm('削除しますか?')) {
+            conn.trtrQueryConsole.reqDelete('delete', obj._id).request(result => {
+              deleteCallback();
+              tmplScope.remove();
+            });
+          }
+        }},
+        !isAdmin('trtr_query_console') ? null : {label: '編集', class: 'right-button', options: ['colored'], event: (e) => {
+          let editor = tmpl.stats.EditorArea({
+            type: type,
+            obj: obj,
+            runner: runner,
+            callback: (updateData) => {
+              Object.assign(obj, updateData);
+              tmplScope.reflash(obj);
+            }});
+          runner.replace(editor);
+        }},
+        {label: '実行', options: ['colored'], event: (e) => {
+          try {
+            var func = new Function('conn', 'callback', obj.code);
+            func(conn, (result) => {
+              resultDiv.element.innerHTML = result;
+            });
+          } catch(e) {
+            resultDiv.element.innerHTML = e;
+          }
+        }}
+      ]
+    }
+  });
+
+  ##
+  <div class="stats-Card">
+    ##%runner##
+  </div>
+</template>
+
+<template id="stats-EditorDailog">
+  <style id="style-stats-EditorDailog">
+    /*.app-dialog {
+      height: 100%;
+    }*/
+    .stats-EditorDailog .mdl-textfield {
+      display: block;
+    }
+  </style>
+  ##
+  var type = data.type;
+  var callback = data.callback;
+  var _id = data._id;
+  var groupInput = tmpl.mdl.TextField({label: 'グループ名', name: 'group', value: data.group});
+  var levelInput = tmpl.mdl.TextField({label: '回覧レベル', name: 'level', value: data.level});
+  var labelInput = tmpl.mdl.TextField({label: 'ラベル名', name: 'label', value: data.label});
+  var descriptionInput = tmpl.mdl.TextField({label: '説明', name: 'description', value: data.description});
+  //var codeArea = tmpl.stats.CodeMirrorArea({
+  //  value: data.code || '',
+  //});
+  var dialog = tmpl.mdl.Dialog({
+    title: {
+      type: 'h4',
+      label: '登録',
+    },
+    class: 'app-dialog stats-EditorDailog',
+    content: [groupInput, levelInput, labelInput, descriptionInput], //, codeArea],
+    close: function() {
+      dialog.remove();
+    },
+    actions: {
+      items: [
+        {label: '登録', class: 'left',  event: function() {
+          var formObj = bridge.form.editor(dialog.element);
+          var values = Object.assign({}, formObj.values, {type: type}); //, {code: codeArea.codeMirror.getValue()});
+          if (_id)  values._id = _id;
+          conn.trtrQueryConsole.reqSave('save', values).request((result) => {
+            if (callback) callback(result.save);
+            dialog.close();
+          });
+        }}
+      ]
+    }
+  });
+  document.body.appendChild(dialog.element);
+  dialog.showModal();
+  ##
+</template>
+
+
+<template id="stats-EditorArea">
+  <style id="style-stats-EditorArea">
+    .stats-EditorArea .stats-CodeMirror-Area {
+      height: 400px;
+      border: 1px solid #dddddd;
+    }
+  </style>
+  ##
+  var type = data.type;
+  var obj = data.obj;
+  var runner = data.runner;
+  var callback = data.callback;
+  var _id = obj._id;
+  var groupInput = tmpl.mdl.TextField({label: 'グループ名', name: 'group', value: obj.group, options: ['floating-label']});
+  var levelInput = tmpl.mdl.TextField({label: '回覧レベル', name: 'level', value: obj.level, options: ['floating-label']});
+  var labelInput = tmpl.mdl.TextField({label: 'ラベル名', name: 'label', value: obj.label, options: ['floating-label']});
+  var descriptionInput = tmpl.mdl.TextField({label: '説明', name: 'description', value: obj.description, options: ['floating-label']});
+  var codeArea = tmpl.stats.CodeMirrorArea({
+    value: obj.code || '',
+  });
+
+  let resultDiv = tmpl.br.Div({});
+  ##
+  ##%tmpl.mdl.Card({
+    class: 'stats-EditorArea',
+    shadow: 2,
+    title: {content: resultDiv, options: ['']},
+    menu: {items: [obj.label]},
+    supportingText: [groupInput, levelInput, labelInput, descriptionInput, codeArea],
+    actions: {
+      options: ['border'],
+      items: [
+        tmpl.mdl.Button({label: '登録', event: (e) => {
+          var formObj = bridge.form.editor(tmplScope.element);
+          var values = Object.assign({}, formObj.values, {code: codeArea.codeMirror.getValue()});
+          if (_id)  values._id = _id;
+          conn.trtrQueryConsole.reqSave('save', values).request((result) => {
+            if (callback) callback(result.save);
+          });
+        }}),
+        tmpl.mdl.Button({label: 'テスト', event: (e) => {
+          try {
+            var func = new Function('conn', 'callback', codeArea.codeMirror.getValue());
+            func(conn, (result) => {
+              resultDiv.element.innerHTML = result;
+            });
+          } catch(e) {
+            resultDiv.element.innerHTML = e;
+          }
+        }}),
+        tmpl.mdl.Button({label: 'CLOSE', prop: {style: 'float: right;'}, event: (e) => {
+          tmplScope.replace(runner);
+        }})
+      ]
+    }
+  })##
+</template>
+
+<template id="stats-CodeMirror-Area">
+  <style id="style-stats-CodeMirror-Area">
+    .stats-CodeMirror-Area .CodeMirror {
+      height: 100%;
+    }
+  </style>
+  ##
+  var value = data.value;
+  var changeEvent = data.changeEvent;
+  ##
+  <div class="stats-CodeMirror-Area"></div>
+  ###
+  var element = this;
+  setTimeout(function() {
+    var codeMirror = tmplScope.codeMirror = CodeMirror(element, {
+      value: value,
+      lineNumbers: true,
+      mode: "javascript"
+    });
+    if (changeEvent) codeMirror.on('change', changeEvent);
+  });
+  ##
+</template>
+
+
+</body>
+

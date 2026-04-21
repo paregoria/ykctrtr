@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <title>TEST5</title>
+  <script src="/lib/bridge/js/bridge.template.vitualdom.js"></script>
+</head>
+
+<body>
+  <script type="text/javascript">
+    /*
+      if (window.location.port) {
+        var script = document.createElement('script');
+        script.src = "/lib/bridge/js/util/bridge.loader.js";
+        script.async = '';
+        script.onload = function() {
+          bridge.loader.load(['/socket.io/socket.io.js'], function() {
+            bridge.liveReload.start();
+          });
+        }
+        document.head.appendChild(script);
+      }
+      */
+    var br = bridge;
+    bridge.tmplTool.addTmplByUrl(
+      [
+        'test.components.html'
+      ], function () {
+        console.log('load end.');
+        var count = 0;
+        var button = tmpl.test.Button({
+          id: 'test', label: 'reflash ' + count, event: (e, edata, tmplElem, scope) => {
+            count++;
+            //scope.reflash({label: 'reflash ' + count});
+            //scope.data.label = 'reflash ' + count;
+            scope.update({ label: 'reflash ' + count });
+          }
+        });
+
+        document.body.appendChild(button.element);
+
+        for (var i = 0; i < 10; i++) {
+          button.element.click();
+        }
+      });
+  </script>
+</body>
+
+</html>

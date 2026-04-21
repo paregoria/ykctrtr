@@ -1,0 +1,25 @@
+runtime: nodejs20 # or another supported version
+
+instance_class: F1
+
+env_variables:
+  BUCKET_NAME: "ykctrtr-bucket"
+  PRODUCT: 1
+
+automatic_scaling:
+  min_idle_instances: 0
+  max_idle_instances: 1
+  min_pending_latency: automatic
+  max_pending_latency: automatic
+  max_instances: 1
+
+#handlers:
+#- url: /stylesheets
+#  static_dir: stylesheets
+
+#- url: /.*
+#  secure: always
+#  redirect_http_response_code: 301
+#  script: auto
+
+

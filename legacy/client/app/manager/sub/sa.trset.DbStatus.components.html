@@ -1,0 +1,136 @@
+<body>
+
+<template id="trset-DbStatus">
+  <style id="style-trset-DbStatus">
+    .trset-DbStatus {
+      padding: 8px;
+    }
+    .trset-DbStatus .mdl-card {
+      width: 100%;
+    } 
+  </style>
+  ##
+  let stats = tmpl.trset.DbStatusStats({});
+  let collectionsInfo = tmpl.trset.DbStatusCollectionsInfo({});
+  ##
+  <div class="trset-DbStatus">
+    ##%[stats, collectionsInfo]##
+  </div>
+</template>
+
+
+<template id="trset-DbStatus-Stats">
+  <style id="style-trset-DbStatus-Stats">
+    .trset-DbStatus-Stats {
+    }
+  </style>
+  ##
+  var conn1 = new bridge.Connector({connectId: Date.now() + 1});
+  var dbStats = function(db, callback) {
+    db.stats({}, (err, stats) => {
+      callback(stats);
+    });
+  }
+  conn1.reqExecMethod('dbConnect', 'mongodbConnect', {database: 'ykcform'})
+      .reqExecMethod('dbStats', 'mongodbCommand', {command: dbStats.toString()})
+      .reqExecMethod('dbClose', 'mongodbClose')
+      .request((result) => {
+    if (result.error) {alert(result.error); return;}
+    let dbStats = result.dbStats;
+    card.reflash({
+      supportingText: '<>' + [
+          'DB 名: ' + dbStats.db,
+          'データ総容量: ' + formatBytes(dbStats.dataSize),
+          'collections 割り当て容量: ' + formatBytes(dbStats.storageSize),
+          'index 総容量: ' + formatBytes(dbStats.indexSize),
+          'ディスク使用容量: ' + formatBytes(dbStats.fileSize),
+          'ディスク残容量(500MB - ディスク使用容量): ' + (formatBytes((500 * 1024 * 1024) - dbStats.fileSize)),
+          //'ディスク使用容量: ' + formatBytes(dbStats.fsUsedSize),
+          //'ディスク総容量: ' + formatBytes(dbStats.fsTotalSize),
+        ].map(t => '<br>' + t + '')
+      })
+  });
+
+  let card = tmpl.mdl.Card({
+    shadow: 2,
+    title: 'データ容量',
+  })
+
+  ##
+  <div class="trset-DbStatus-Stats">
+    ##%card##
+  </div>
+</template>
+
+<template id="trset-DbStatus-CollectionsInfo">
+  <style id="style-trset-DbStatus-CollectionsInfo">
+    .trset-DbStatus-CollectionsInfo {
+    }
+  </style>
+  ##
+  var conn2 = new bridge.Connector({connectId: Date.now() + 2});
+  var dbCollectionsInfo = function(db, callback) {
+    console.log(db.collections)
+    db.listCollections().toArray(function(err, items) {
+      callback(items);
+    });
+  }
+  conn2.reqExecMethod('dbConnect', 'mongodbConnect', {database: 'ykcform'})
+      .reqExecMethod('collectionsInfo', 'mongodbCommand', {command: dbCollectionsInfo.toString()})
+      .reqExecMethod('dbClose', 'mongodbClose')
+      .request((result) => {
+    if (result.error) {alert(result.error); return;}
+    let collectionsInfo = result.collectionsInfo;
+    card.reflash({
+      supportingText: collectionsInfo.map(t => '<pre>' + t.name + '</pre>')
+    });
+  });
+
+  let card = tmpl.mdl.Card({
+    shadow: 2,
+    title: 'collections 情報',
+  })
+
+  ##
+  <div class="trset-DbStatus-CollectionsInfo">
+    ##%card##
+  </div>
+</template>
+
+</body>
+
+//  var conn1 = new bridge.Connector({connectId: Date.now() + 1});
+//  var conn2 = new bridge.Connector({connectId: Date.now() + 2});
+
+/*
+  var serverInfo = function(db, callback) {
+    db.admin().serverInfo(function(err, info) {
+      callback(info);
+    });
+  }
+  conn1.reqExecMethod('dbConnect', 'mongodbConnect', {database: 'ykcform'})
+      .reqExecMethod('serverInfo', 'mongodbCommand', {command: serverInfo.toString()})
+      .reqExecMethod('dbClose', 'mongodbClose')
+      .request(function(result) {
+    if (result.error) {alert(result.error); return;}
+    //contentAreaWarpper.reflash({content: aceDiv});
+    //createAce(aceDiv.element).setValue(JSON.stringify(result.serverInfo, null, 2), 1);
+  });
+
+  var serverStatus = function(db, callback) {
+    db.admin().serverStatus(function(err, info) {
+      callback(info);
+    });
+  }
+  conn2.reqExecMethod('dbConnect', 'mongodbConnect', {database: 'ykcform'})
+      .reqExecMethod('serverStatus', 'mongodbCommand', {command: serverStatus.toString()})
+      .reqExecMethod('dbClose', 'mongodbClose')
+      .request(function(result) {
+    if (result.error) {alert(result.error); return;}
+    //contentAreaWarpper.reflash({content: aceDiv});
+    //createAce(aceDiv.element).setValue(JSON.stringify(result.serverStatus, null, 2), 1);
+  });
+*/
+
+
+

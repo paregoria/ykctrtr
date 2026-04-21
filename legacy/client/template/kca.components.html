@@ -1,0 +1,48 @@
+<link rel="stylesheet" href="https://appsforoffice.microsoft.com/fabric/fabric-core/4.0.0/fabric.min.css">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.components.html">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.extend.components.html">
+<link rel="import" href="/template/login.components.html">
+
+<body>
+
+  <template id="kca-Base">
+    <div class="kca-Base">
+      <div id="navBar">
+        ##%tmpl.ms.NavBar({items: [
+        {label: 'Korean', event: function() {
+
+        }},
+        {label: 'Chinese', event: function() {
+
+        }},
+        {label: 'logout', typeClass: 'right', event: function() {
+        Login.logout(function() {
+        location.reload();
+        });
+        }}
+        ]})##
+      </div>
+      <div id="main"></div>
+    </div>
+  </template>
+</body>
+
+<style>
+
+</style>
+
+<script>
+  var isEdge = function () {
+    var myNav = navigator.userAgent.toLowerCase();
+    return (myNav.indexOf('edge') != -1) ? true : false;
+  }
+
+  if (bridge.tmplTool) {
+    var HTMLImports = HTMLImports;
+    bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+        : (document._currentScript || document.currentScript).ownerDocument.body);
+    console.log('kca.components.html');
+
+  }
+</script>

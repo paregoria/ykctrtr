@@ -1,0 +1,80 @@
+<template id="tools-Menu">
+  <style id="style-sa-tools-Menu">
+    .tools-Run {
+      background-color: #555555;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: calc(100vh);
+    }
+    .tools-Menu {
+      width: 400px;
+    }
+    .tools-Menu > * {
+      width: 100%;;
+    }
+    .tools-Menu .mdl-chip {
+      padding: 10px;
+      width: calc(100% - 20px);
+      cursor: pointer;
+    }
+    .tools-Menu .mdl-chip__text {
+      width: calc(100% - 72px);
+    }
+    .tools-Menu .mdl-button {
+      border-radius: 16px;
+      height: 52px;
+    }
+  </style>
+  ##
+  async function sha256(str) {
+    // Convert string to ArrayBuffer
+    const buff = new Uint8Array([].map.call(str, (c) => c.charCodeAt(0))).buffer;
+    // Calculate digest
+    const digest = await crypto.subtle.digest('SHA-256', buff);
+    // Convert ArrayBuffer to hex string
+    // (from: https://stackoverflow.com/a/40031979)
+    return [].map.call(new Uint8Array(digest), x => ('00' + x.toString(16)).slice(-2)).join('');
+  }
+
+  var menu = [
+    tmpl.mdl.Chip({
+      label: 'TERRITORY APP',
+      options: ['deletable', 'contact'],
+      // img: 'favicon.png',
+      action: {icon: 'exit_to_app'},
+      event: function() {
+          let passwordInput = tmpl.mdl.TextField({label: 'パスワード', options: ['floating-label']});
+          let resultChip = tmpl.mdl.Chip({label: '', options: ['deletable'], action: {icon: 'content_cut'}});
+          var dialog = tmpl.mdl.Dialog({
+            title: 'パスワード計算',
+            class: 'app-dialog',
+            content: tmpl.mdl.Grid({
+              items: [
+                {content: passwordInput, options: ['12-col']},
+                {content: resultChip, options: ['12-col']},
+              ],
+              gridOptions: ['no-spacing']
+            }),
+            close: function() {
+              dialog.remove();
+            },
+            actions: {
+              agree: {label: '計算', event: () => {
+                let result = sha256(passwordInput.value());
+                resultChip.reflash({label: result});
+              }}
+            }
+          });
+          document.body.appendChild(dialog.element);
+          dialog.showModal();
+      }
+    }),
+    // tmpl.mdl.Button({label: 'Logout', options: ['raised', 'colored'], event: logout, prop: {style: 'float: right;'}})
+  ];
+  ##
+  <div class="tools-Run">
+    <div class="tools-Menu">##%menu##</div>
+  </div>
+</template>
+

@@ -1,0 +1,634 @@
+<body>
+
+  <template id="trset-FilenoEditor">
+  <style id="style-trset-FilenoEditor">
+    .trset-FilenoEditor .mdl-TextField.fileno {
+      float: left;
+      width: calc(100% - 306px);
+    }
+    .trset-FilenoEditor .fileTablesDiv {
+      height: calc(100% - 238px);
+      overflow-y: auto;
+      background-color: #eee;
+    }
+    .trset-FilenoEditor .search-input {
+      width: 90%;
+    }
+    .trset-FilenoEditor-update-confirm-dialog .mdl-dialog__content {
+      overflow: auto;
+    }
+    
+    .trset-FilenoEditor .satrtr-Bottom-Control .markerLabelSubControl {
+      top: -226px;
+    }
+
+    .trset-FilenoEditor .satrtr-Bottom-Control .markerCustomSubControl {
+    }
+    .trset-FilenoEditor .satrtr-Bottom-Control .markerFill1ColorSubControl {
+      width: 160px;
+    }
+    .trset-FilenoEditor .satrtr-Bottom-Control .markerFill2ColorSubControl {
+      width: 160px;
+    }
+    .trset-FilenoEditor .satrtr-Bottom-Control .markerLabelColorSubControl {
+      width: 160px;
+    }
+    .trset-FilenoEditor .satrtr-Bottom-Control .markerScaledSizeSubControl {
+    }
+    
+  </style>
+  ##
+  var headerReflash = data.headerReflash;
+  headerReflash('ファイル番号整理');
+  var fileStatusConn = new bridge.Connector({dataName : 'trtr_fileno_status'});
+  var metaData = [
+    {name: "uid", label: 'UID'},
+    {name: "fileno", label: 'fileno'},
+    // {name: "serial", label: 'serial'},
+    {name: "afterFileno", label: 'after fileno'},
+  ];
+  
+  var tables = {};
+  var changedDatas = {};
+  var resultDatas = null;
+  var dragTarget = null;
+  var dragTargetData = null;
+  var dragTargetScope = null;
+
+  var targetDragEvent = {
+    load: function(target, edata) {
+      target.dataset._id = edata._id;
+      if (edata.pointed) target.classList.add('pointed');
+      if (edata.afterFileno) target.classList.add('checked');
+    },
+    dragstart: function(e, edata, tmplElem, tableScope) {
+      dragTarget = e.target;
+      dragTargetData = edata;
+      dragTargetScope = tableScope.divScope;
+      e.target.style.opacity = '0.4';
+    },
+    dragend: function(e) {
+      e.target.style.opacity = '1';
+    }
+  }
+  
+  var tableDragEvent = {
+    dragenter: function(e, edata, tmplElem) {
+      tmplElem.classList.add('over');
+    },
+    dragleave: function(e, edata, tmplElem) {
+      tmplElem.classList.remove('over');
+    },
+    dragover: function(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      return false;
+    },
+    drop: function(e, edata, tmplElem, tableScope) {
+      if (e) e.stopPropagation();
+      dropCallback(dragTargetData, edata, tableScope, dragTargetScope)
+    }
+  }
+  
+  var moveAllEvent = {
+    dragstart: function(e, edata, tmplElem, tableScope) {
+      dragTarget = e.target;
+      dragTargetData = {fileno: edata.fileno, type: 'moveAll'};
+      dragTargetScope = tableScope.divScope;
+      e.target.style.opacity = '0.4';
+    },
+    dragend: function(e) {
+      e.target.style.opacity = '1';
+    }
+  }
+  
+  var moveSelectedEvent = {
+    dragstart: function(e, edata, tmplElem, tableScope) {
+      dragTarget = e.target;
+      dragTargetData = {fileno: edata.fileno, type: 'moveSelected'};
+      dragTargetScope = tableScope.divScope;
+      e.target.style.opacity = '0.4';
+    },
+    dragend: function(e) {
+      e.target.style.opacity = '1';
+    }
+  }
+
+  var markerLabelData = [
+    {label: 'A', key: 'afterFileno', tip: '変更後ファイル番号', selected: false},
+    {label: 'F', key: 'fileno', tip: 'ファイル番号', selected: false},
+    {label: 'S', key: 'serial', tip: '連番', selected: false},
+    {label: 'U', key: 'uid', tip: 'UID', selected: false},
+    {label: 'C', key: 'category', tip: '訪問先分類', selected: false},
+    {label: 'L', key: 'lang', tip: '言語', selected: false},
+    {label: 'S', key: 'status_visit', tip: '訪問区分', selected: false},
+  ];
+  
+  //var selectColorItems = null;
+  var selectColorItems = [
+    {key: 'selectLangColor', label: 'L', tip: '言語'},
+    {key: 'selectCategoryColor', label: 'C', tip: '訪問先分類'},
+    {key: 'selectStatusColor', label: 'S', tip: '訪問区分'},
+    {key: 'selectFilenoColor', label: 'F', tip: 'ファイル番号'},
+    {key: 'selectAfterFilenoColor', label: 'A', tip: '変更後のファイル番号'}
+  ];
+
+  var dropCallback = (dragTargetData, edata, tableScope, dragTargetScope) => {
+
+    if (dragTargetData.type == 'moveAll') {
+      if (dragTargetData.fileno == edata.fileno) return;
+      var before = resultDatas[dragTargetData.fileno];
+      var after = resultDatas[edata.fileno] || [];
+      Array.prototype.push.apply(after, before);
+      before.forEach(item => {
+        if (item.fileno == edata.fileno || edata.fileno == 'uid_list') {
+          delete changedDatas[item._id];
+          delete item.afterFileno;
+        } else {
+          item.afterFileno = edata.fileno;
+          item.serial = '';
+          changedDatas[item._id] = item;
+        }
+        var marker = afterMap.markerArray.find(marker => marker.item._id == item._id);
+        let colorData = Object.assign({}, item); //, {fileno: item.afterFileno});
+        let markerSetting = managerUserSetting.marker;
+        marker.labelStyle['background'] = window[markerSetting.labelColor](colorData, 0.6);
+        marker.setIcon(selectTrtrIcon(colorData));
+        marker.label.setStyles();
+      });
+      before.length = 0;
+    } else if (dragTargetData.type == 'moveSelected') {
+      if (dragTargetData.fileno == edata.fileno) return;
+      var before = resultDatas[dragTargetData.fileno];
+      var after = resultDatas[edata.fileno];
+      var selectedIds = Array.from(dragTargetScope.element.querySelectorAll('.pointed')).map(ele => ele.dataset._id);
+      var before = resultDatas[dragTargetData.fileno];
+      var after = resultDatas[edata.fileno];        
+      var selectedItems = before.filter(item => selectedIds.indexOf(item._id) > -1);
+  
+      selectedItems.forEach(item => {
+        var beforeFileArray = resultDatas[dragTargetData.afterFileno || dragTargetData.fileno];
+        beforeFileArray.splice(beforeFileArray.indexOf(item), 1);
+        resultDatas[edata.fileno].unshift(item);
+  
+        var target_id = item._id;
+        if (item.fileno == edata.fileno || edata.fileno == 'uid_list') {
+          delete changedDatas[target_id];
+          delete item.afterFileno;
+        } else {
+          item.afterFileno = edata.fileno;
+          item.serial = '';
+          changedDatas[target_id] = item;
+        }
+  
+        var marker = afterMap.markerArray.find(marker => marker.item._id == target_id);
+        let colorData = Object.assign({}, item, {fileno: item.afterFileno});
+        let markerSetting = managerUserSetting.marker;
+        marker.labelStyle['background'] = window[markerSetting.labelColor](colorData, 0.6);
+        marker.setIcon(selectTrtrIcon(colorData));
+        marker.label.setStyles();
+      });
+  
+    } else {
+      var target_id = dragTargetData._id;
+      var item = dragTargetData;
+      
+      var beforeFileArray = resultDatas[dragTargetData.afterFileno || dragTargetData.fileno];
+      beforeFileArray.splice(beforeFileArray.indexOf(item), 1);
+      resultDatas[edata.fileno].unshift(item);
+  
+      if (item.fileno == edata.fileno || edata.fileno == 'uid_list') {
+        delete changedDatas[target_id];
+        delete item.afterFileno;
+      } else {
+        item.afterFileno = edata.fileno;
+        item.serial = '';
+        changedDatas[target_id] = item;
+      }
+  
+      var marker = afterMap.markerArray.find(marker => marker.item._id == target_id);
+      let colorData = Object.assign({}, item, {fileno: item.afterFileno});
+      let markerSetting = managerUserSetting.marker;
+      marker.labelStyle['background'] = window[markerSetting.labelColor](colorData, 0.6);
+      marker.setIcon(selectTrtrIcon(colorData));
+      marker.label.setStyles();
+    }
+    if (dragTargetScope) dragTargetScope.reflash();
+    tableScope.reflash();
+  }
+
+  var reflashMap = function(mapScope, resultData) {
+    var markerDatas = [];
+    var zIndex = 0;
+    (mapScope.data.items || markerDatas).length = 0;
+    Object.keys(resultData).forEach(function(fileno) {
+      resultData[fileno].forEach(function(item) {
+        //var markerColor = selectFilenoColor(item.afterFileno || item.fileno, 0.8);
+
+        let markerSetting = managerUserSetting.marker;
+        let icon = selectTrtrIcon(item);
+        let labelText = markerSetting.labelText.map(key => item[key]).join('-');
+        let markerLabel = selectMarkerLabel(labelText, window[markerSetting.labelColor](item, 1));
+        markerLabel.draggable = true;
+        markerLabel.icon = icon;
+        markerLabel.position = new google.maps.LatLng(item.lat, item.lng);
+        markerLabel.title = '[' + item.fileno + '-' + item.serial + ']' + toAddressCompact(item) + ' | ' + item.name;
+        markerLabel.zIndex = zIndex++;
+
+        var marker = null;
+        item.click = function() {
+          if (!marker && this.item.obj) marker = this;
+          var element = fileTablesDiv.querySelector('tr[data-_id="' + item._id + '"]');
+          if (item.pointed) {
+            marker.setAnimation(null);
+            if (element) {
+              delete marker.item.obj.pointed;
+              element.classList.remove('pointed');
+              //element.parentElement.parentElement.parentElement.scrollTop = element.offsetTop;
+            }
+          } else {
+            if (marker) marker.setAnimation(google.maps.Animation.BOUNCE);
+            if (element) {
+              item.pointed = true;
+              element.classList.add('pointed');
+              element.parentElement.parentElement.parentElement.scrollTop = element.offsetTop;
+            }
+          }
+        }
+
+        var markerData = {
+          obj: item,
+          lat: item.lat,
+          lng: item.lng,
+          uid: item.uid,
+          _id: item._id,
+          objetClass: MarkerWithLabel,
+          option: markerLabel,
+          event: {
+            click: item.click
+          }
+        };
+        markerDatas.push(markerData);
+      });
+    });
+    mapScope.reflash({items: markerDatas});
+
+    mapScope.map.controls[google.maps.ControlPosition.LEFT_BOTTOM].push(
+      tmpl.satrtr.BottomControl({markerSetting: managerUserSetting.marker, map: mapScope.map, saveSetting: saveSettingSetting, markerLabelData: markerLabelData, selectColorItems: selectColorItems, getData: () => {
+        return afterMap.markerArray.map(o => ({data: o.item.obj, marker: o}));
+      }}).element
+    );
+  };
+
+  var dataSearch = function() {
+    while (fileTablesDiv.firstElementChild) fileTablesDiv.removeChild(fileTablesDiv.firstElementChild);
+    var _searchIndex = searchIndexField.input.value.trim();
+    var _searchUid = searchUidField.input.value.trim();
+
+    if (_searchIndex) {
+      var _searchIndexArray = _searchIndex.split(',');
+      trtrIndexConn.reset().reqList('index', {_id: {$in: _searchIndexArray}}).request(function(result) {
+        if (!result.index) return;
+        var trtr_ids = [];
+        result.index.forEach(function(target) {
+          trtr_ids = trtr_ids.concat(target.trtr_ids);
+        });
+        searchIndexField.input.value = "";
+        searchUidField.input.value = trtr_ids.join(',');
+        dataSearch();
+      });
+      return;
+    }
+
+    var filenoString = filenosInput.value.split(' ').join('');
+    if (filenoString == "" && _searchUid == "") return;
+
+    var trtrConn = conn.trtr.reset();
+    if (filenoString) {
+      var filenoArray = filenoString.split(',');
+      filenoArray.forEach(function(fileno) {
+        var query = {fileno: fileno};
+        trtrConn.reqList(fileno, query, {sort: {serial: 1}});
+      });
+    }
+
+    if (_searchUid) {
+      var _searchUidArray = _searchUid.split(' ').join('').split(',');
+      if (_searchUidArray.length > 1) {
+        _searchUid = {$in: _searchUidArray};
+      }
+      
+      var query = {$or: [{_id: _searchUid}, {uid: _searchUid}]};
+      //if (printOnly) {
+      //  query = {$and: [query, {$or: [{serial: {$gt: "0"}}, {serial: {$eq: ""}}]}]};
+      //}
+      trtrConn.reqList('uid_list', query, {sort: {uid: 1}});
+    }
+
+    var idsChecker = [];
+    trtrConn.request(function(result) {
+      resultDatas = result;
+      Object.keys(resultDatas).forEach(function(fileno) {
+        if (fileno != 'uid_list') {
+          idsChecker = idsChecker.concat(resultDatas[fileno].map(function(x) {return x._id}));
+        }
+      });
+
+      var uid_list = resultDatas['uid_list'];
+      if (uid_list) {
+        resultDatas['uid_list'] = uid_list.filter(function(x) {
+          return idsChecker.indexOf(x._id) < 0;
+        });
+      }
+
+      reflashMap(afterMap, resultDatas);
+      fileStatusConn.reqList('filenoList', [{fileno: {$in: filenoArray}}, {statusList: { $slice: -1 }}], {sort : {fileno: 1}}).request(function(statusResult) {
+        Object.keys(result).forEach(function(fileno) {
+          var item = statusResult.filenoList.find(o => o.fileno == fileno) || {};
+          var lastStatus = item.statusList && item.statusList.length > 0 ? item.statusList[item.statusList.length - 1] : {};
+
+          var markerColor = selectFilenoColor(fileno);
+          var table = tmpl.trset.FilenoEditorTable({
+            lastStatus: lastStatus,
+            fileno: fileno, markerColor: markerColor, item: item, items: result[fileno], metaData: metaData,
+            event: tableDragEvent, rowSelectEvent: targetDragEvent, moveAllEvent: moveAllEvent, moveSelectedEvent: moveSelectedEvent,
+            dropCallback: dropCallback,
+            dataSearch: dataSearch
+          });
+          fileTablesDiv.appendChild(table.element);
+          
+        });
+      });
+    });
+  };
+
+  var afterMap = tmpl.google.mapmarkerview({});
+  var fileTablesDiv = tmpl.brui.Div({class: 'fileTablesDiv'}).element;
+  
+  var filenos = tmpl.mdl.TextField({label: 'fileno : ', typeClass: 'underlined', class: 'search-input', enterKeyEvent: function(e) {
+    dataSearch();
+  }});
+  var filenosInput = filenos.input;
+
+  var searchIndexField = tmpl.mdl.TextField({label: 'index : ', typeClass: 'underlined', class: 'search-input', enterKeyEvent: function(e) {
+    dataSearch();
+  }});
+  
+  var searchUidField = tmpl.mdl.TextField({label: 'uid, oid : ', typeClass: 'underlined', class: 'search-input', enterKeyEvent: function(e) {
+    dataSearch();
+  }});
+
+  var searchButton = tmpl.mdl.Button({label: '検索', options: ['raised'], event: function() {
+    changedDatas = {};
+    dataSearch();
+  }});
+
+  var submitButton = tmpl.mdl.Button({label: '変更を反映', options: ['raised'], style: 'float: left; margin-right: 30px', event: function() {
+    var items = [];
+    Object.keys(changedDatas).forEach(function(key) {
+      items.push(changedDatas[key]);
+    });
+
+    var dialog = tmpl.mdl.Dialog({
+      class: 'trset-FilenoEditor-update-confirm-dialog app-dialog',
+      content: tmpl.mdl.Table({
+        thead: metaData,
+        rowItemKeys: metaData.map(o => o.name),
+        items: items
+      }),
+      actions: {
+        agree: {label: '更新', event: function() {
+          if (confirm('更新しますか？')) {
+            var trtrConn = conn.trtr.reset();
+            items.forEach(function(item) {
+              trtrConn.reqUpdate(item._id, item._id, {fileno: item.afterFileno});
+            });
+            trtrConn.request(function(result) {
+              if (result.error) {
+                alert(result.erro);
+              }
+              dataSearch();
+              dialog.remove();
+              changedDatas = {};
+              alert('更新しました。');
+            });
+          }
+        }}
+      }
+    });
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  
+  var buttonArea = tmpl.br.Div({content: [submitButton, searchButton]});
+  var layout = tmpl.brui.SplitterLayout({
+    items: [afterMap,  [filenos, searchIndexField, searchUidField, buttonArea, fileTablesDiv]],
+    class: 'trset-FilenoEditor',
+    span: 2});
+  ##
+  ##%layout##
+</template>
+
+  <template id="trset-FilenoEditorTable">
+  <style id="style-trset-FilenoEditorTable">
+    .trset-FilenoEditorTable {
+      width: 220px;
+      float: left;
+      margin-right: 4px;
+      margin-bottom: 4px;
+      border: 1px solid #c8ccd0;
+      background-color: #ffffff;
+    }
+    .trset-FilenoEditorTable .headerDiv {
+      border-bottom: 1px solid #c8ccd0;
+    }
+    /*
+    .trset-FilenoEditorTable .headerDiv .mdl-Label {
+      display: initial;
+    }
+    .trset-FilenoEditorTable .headerDiv {
+      float: right;
+    }
+    */
+    .trset-FilenoEditorTable .headerDiv .mdl-button {
+      height: 20px;
+      line-height: 20px;
+      padding: 0px;
+      width: calc(100% - 100px);
+    }
+    .trset-FilenoEditorTable .headerDiv .fileno-change {
+      width: calc(100% - 28px);
+    }
+    .trset-FilenoEditorTable .headerDiv .status-label {
+      width: calc(100% - 28px);
+      float: left;
+      text-align: center;
+    }
+    .trset-FilenoEditorTable .headerDiv .mdl-button.remove-select {
+      width: 20px;
+      min-width: 20px;
+      height: 20px;
+      line-height: 20px;
+    }
+    .trset-FilenoEditorTable .headerDiv .mdl-button.move-selected,
+    .trset-FilenoEditorTable .headerDiv .mdl-button.move-all {
+      width: calc(50% - 12px);
+    }
+    .trset-FilenoEditorTable .tableDiv {
+      overflow-y: auto;
+      height: 180px;
+    }
+    /*
+    .trset-FilenoEditorTable.over {
+      border: 1px dashed #b4009e;
+    }
+    */
+    .trset-FilenoEditorTable table {
+      width: 100%;
+    }
+    .trset-FilenoEditorTable table tr.pointed {
+      background-color: #F7BE81;
+    }
+    .trset-FilenoEditorTable table tr.checked {
+      background-color: #b3d6f2;
+    }
+    .trset-FilenoEditorTable table tr {
+      height: 36px;
+    }
+    .trset-FilenoEditorTable table th,
+    .trset-FilenoEditorTable table td {
+      padding: 4px 8px;
+      height: 36px;
+    }
+    .trset-FilenoEditorTable table tbody td {
+      cursor: move;
+    }
+    .trset-FilenoEditorTable table th {
+      height: 42px;
+    }
+    .trset-FilenoEditorTable span {
+      padding: 0px 4px;
+    }
+    .trset-FilenoEditorTable .color-label {
+      width: 20px;
+      height: 63px;
+      float: left;
+    }
+  </style>
+  ##
+  var fileno = data.fileno;
+  var lastStatus = data.lastStatus;
+  var colorCode = trtrModel.fileno_status_color_code;
+  var table = tmpl.mdl.Table({fileno: data.fileno, items: data.items, thead: data.metaData, rowItemKeys: data.metaData.map((o) => o.name), rowSelectEvent: data.rowSelectEvent});
+  table.divScope = tmplScope;
+  var moveAllButton = tmpl.mdl.Button({label: '全体移動', class: 'move-all', prop: {draggable: true}, fileno: fileno, event: data.moveAllEvent});
+  moveAllButton.divScope = tmplScope;
+  var moveSelectedButton = tmpl.mdl.Button({label: '選択移動', class: 'move-selected', prop: {draggable: true}, fileno: fileno, event: data.moveSelectedEvent});
+  moveSelectedButton.divScope = tmplScope;
+  
+  tmplScope.getTable = function() {
+    return table;
+  }
+  var trs = table.element.querySelectorAll('tbody tr');
+  for (var i=0, length = trs.length; i < length; i++) {
+    trs[i].draggable = true;
+  }
+  
+  var filenoChangeButton = tmpl.mdl.Button({label: fileno + ' ' + data.item.filenoLabel + '(' + data.items.length + ')', class: 'fileno-change', event: () => {
+    var dialogContent = tmpl.trset.FilenoEditorDialogContent({fileno: fileno, filenoStatusData: data.item, callback: function(result) {
+      conn.trtr.reset().reqUpdateOperator('update', {fileno: fileno}, {$set: {fileno: result.fileno}}).request(updateResult => {
+        data.items.forEach(obj => obj.fileno = result.fileno);
+        tmplScope.reflash({fileno: result.fileno, item: Object.assign(data.item, result)});
+        dialog.remove();
+      });
+    }});
+    var dialog = tmpl.mdl.Dialog({
+      class: 'app-dialog',
+      content: dialogContent,
+      close: function() {
+        dialog.remove();
+      },
+      actions: {
+        items: [{
+          label: '登録', class: 'left', options: ['raised', 'colored'],
+          event: () => {
+            dialogContent.submit();
+          }
+        }]
+      }
+    });
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  ##
+  <div class="trset-FilenoEditorTable" data-bridge-event="##:data.event##">
+    <div class="headerDiv">
+      <div style="background-color: ##=data.markerColor##;" class="color-label">##%tmpl.mdl.Button({icon: 'pin_drop', class: 'remove-select', options: ['icon'], event: (e)=>{
+        data.items.forEach(item => {
+          if (item.pointed) {
+            item.click();
+          }
+        });
+      }})##</div>
+      <span style="width: 100%; display: block;">##%fileno == 'uid_list' ? fileno : filenoChangeButton##</span>
+      <span style="color: ##=colorCode[lastStatus.status]##;" class="status-label">##=lastStatus.status##</span>
+      ##%moveAllButton##
+      ##%moveSelectedButton##
+    </div>
+    <div class="tableDiv">
+    ##%table##
+    </div>
+  </div>
+</template>
+
+  <template id="trset-FilenoEditor-DialogContent">
+  <style id="style-trset-Trtr-FilenoEditor-DialogContent">
+  </style>
+  ##
+  var fileno = data.fileno;
+  var pageSize = data.pageSize || 10;
+  var callback = data.callback;
+  var filenoStatusData = data.filenoStatusData;
+  var structures = trtrModel.trtr_fileno_status_structures;
+  var structures_list = trtrModel.trtr_fileno_status_list_structures;
+  
+  var filenoStatus = [];
+  ['fileno', 'filenoLabel', 'filenoIcon'].forEach(function(key) {
+    var stru = structures[key];
+    var inputType = bridge.tmpl(stru.inputType);
+    if (inputType) filenoStatus.push(inputType({structure: stru, value: filenoStatusData[key]}));
+  });
+  
+  var filenoInput = filenoStatus[0].element.querySelector('input');
+  if (!filenoInput.value) {
+    filenoInput.value = fileno;
+  }
+  
+  var filenoStatusDiv = tmpl.br.Div({content: filenoStatus});
+  tmplScope.submit = () => {
+    var formObj = bridge.form.editor(filenoStatusDiv.element, structures);
+    conn.trtrFilenoStatus.reset().reqList('isExist', {fileno: formObj.values.fileno, _id: {$ne: filenoStatusData._id}}).request(result1 => {
+      if (result1.isExist.length > 0) {
+        alert(formObj.values.fileno + ' はすでに存在している fileno です。');
+        return;
+      }
+      if (formObj.validate()) {
+        if (filenoStatusData._id) {
+          conn.trtrFilenoStatus.reset().reqUpdate('update', filenoStatusData._id, formObj.values).request(function(result2) {
+            if (callback) callback(result2.update);
+          });
+        } else {
+          conn.trtrFilenoStatus.reset().reqSave('save', Object.assign({statusList: []}, formObj.values)).request(function(result2) {
+            if (callback) callback(result2.save);
+          });
+        }
+      }
+    });
+  }
+  ##
+  <div class="trset-Trtr-FilenoStatusPanel-DialogContent">
+    ##%filenoStatusDiv##
+  </div>
+</template>
+
+</body>

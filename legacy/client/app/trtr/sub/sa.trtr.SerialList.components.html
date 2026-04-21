@@ -1,0 +1,501 @@
+<body>
+
+  <template id="satrtr-SerialList">
+  <style id="style-satrtr-SerialList">
+    .satrtr-SerialList {
+      background-color: #00000024;
+      height: 100%;
+      position: relative;
+    }
+    .satrtr-SerialList .serialListArea {
+      position: absolute;
+      top: 30px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-y: auto;
+      /*scroll-snap-type: y mandatory;*/
+    }
+    .satrtr-SerialList.smooth-scroll .serialListArea {
+      -webkit-overflow-scrolling: touch;
+    }
+    .satrtr-SerialList.large-scroll-bar .serialListArea::-webkit-scrollbar {
+      width: 60px;
+      height: 60px;
+    }
+  </style>
+  ##
+  tmplScope.clearSerialListArea = () => clearElement(serialListArea);
+
+  tmplScope.add = (fileno, filenoData) => {
+    let list = tmpl.satrtr.SerialListContent({
+      fileno: fileno,
+      items: filenoData
+    });
+    let showControls = tmpl.satrtr.SerialListShow({fileno: fileno, items: filenoData});
+    let id = 'fileno-area-' + fileno;
+    let filenoAreaDiv = tmpl.br.Div({content: [showControls.element, list.element], class: 'fileno-area', id: 'fileno-area-' + fileno}).element;
+    let beforeTarget = Array.prototype.find.call(serialListArea.querySelectorAll('.fileno-area'), (target) => target.id > id);
+    if (beforeTarget) {
+      beforeTarget.parentElement.insertBefore(filenoAreaDiv, beforeTarget);
+    } else {
+      serialListArea.appendChild(filenoAreaDiv);
+    }
+  }
+
+  tmplScope.reset = (filenos, filenoDatas) => {
+    serialSelectorDatas = null;
+    clearElement(serialListArea);
+    if (!filenos) {
+      comp.routeHelper.reset(null, null);
+      return;
+    }
+    option.reflash();
+    let targetDatas = Object.values(filenoDatas);
+    // status.filenoElement = status.filenoElement || [];
+    filenos.forEach(fileno => {
+      let items = targetDatas.filter((item) => {
+        return item.data && item.data.fileno == fileno;
+      }); /*.sort((a, b) => {
+        return a.data.serial > b.data.serial ? 1 : -1;
+      });*/
+      if (!items) return;
+      // let itemsArray = {};
+      let list = tmpl.satrtr.SerialListContent({
+        fileno: fileno,
+        items: items
+      });
+      let showControls = tmpl.satrtr.SerialListShow({fileno: fileno, items: items});
+      let filenoAreaDiv = tmpl.br.Div({content: [showControls.element, list.element], class: 'fileno-area', id: 'fileno-area-' + fileno}).element;
+      serialListArea.appendChild(filenoAreaDiv);
+    });
+    comp.routeHelper.reset(filenos, filenoDatas);
+  };
+
+  tmplScope.toggle = (fileno) => {
+    let filenoAreaDiv = document.getElementById('fileno-area-' + fileno);
+    filenoAreaDiv.style.display = filenoAreaDiv.style.display != 'none' ? 'none' : '';
+    return filenoAreaDiv.style.display != 'none' ? true : false;
+  }
+
+  let option = tmpl.satrtr.SerialListOption({});
+  ##
+  <div class="satrtr-SerialList">
+    ##%option##
+    <div class="serialListArea display_tune" data-bridge-var="##:serialListArea##"></div>
+  </div>
+</template>
+
+  <template id="satrtr-SerialList-Option">
+  <style id="style-satrtr-SerialList-Option">
+    .satrtr-SerialList-Option {
+      padding: 0px 0px 0px 0px;
+      /*border: 1px solid #cccccc;*/
+      position: absolute;
+      background-color: #424242;
+      width: 100%;
+      height: 30px;
+      z-index: 99;
+      color: white;
+    }
+    .satrtr-SerialList-Option .mdl-button {
+      min-width: 30px;
+      width: 30px;
+      height: 30px;
+      line-height: 30px;
+      padding: 0px 8px;
+      color: #ffffff;
+    }
+    .satrtr-SerialList-Option .mdl-icon-toggle.is-checked .mdl-icon-toggle__label {
+      color: #bdbdbd;
+    }
+
+    .satrtr-SerialList-Option .fileno-buttons-area {
+      float: right;
+      overflow-x: auto;
+      white-space: nowrap;
+      width: calc(100% - 200px);
+      text-align: right;
+      margin-right: 40px;
+      /*
+      background: linear-gradient(90deg, #424242 0%, rgba(255,255,255,0)),
+                  linear-gradient(-90deg, #424242 0%, rgba(255,255,255,0)) 100% 0,
+                  radial-gradient( farthest-side at 0% 50%, rgba(255, 255, 255, 0.3), rgba(0,0,0,0) ),
+                  radial-gradient( farthest-side at 100% 50%, rgba(255, 255, 255, 0.3), rgba(0,0,0,0) ) 100% 0%;
+      background-repeat: no-repeat;
+      background-size: 100px 100%, 100px 100%, 24px 100%, 24px 100%;
+      background-attachment: local, local, scroll, scroll;
+      */
+    }
+    .satrtr-SerialList-Option .fileno-buttons-area::-webkit-scrollbar {
+      display: none;
+    }
+    .satrtr-SerialList-Option .fileno-buttons-area .mdl-button {
+      width: auto;
+    }
+    .satrtr-SerialList-Option .fileno-buttons-area .mdl-button.close {
+      color: #e0e0e061;
+    }
+  </style>
+  ##
+  var resizeDrag = tmpl.satrtr.ResizeButton({id: 'serialResizeDrag'});
+  var resizeDragTip = tmpl.mdl.Tooltip({for: 'serialResizeDrag', content: '< - > 幅調整', options: ['left']});
+
+  // 全体選択
+  var fullShowFlag = true;
+  var selectAllButton = tmpl.mdl.Button({icon: 'select_all', id: 'serialSelectAllButton', class:'icon material-icons', options: ['icon'],
+      prop: {style: fullShowFlag ? 'color: #e0e0e061' : ''},
+      event: (e, edata, tmplElem) => {
+    fullShowFlag = !fullShowFlag;
+    Object.values(selectedTrtrData()).forEach((trtrObj) => {
+      trtrObj.showInfo(fullShowFlag);
+    });
+    selectAllButton.reflash({prop: {style: fullShowFlag ? 'color: #e0e0e061' : ''}});
+  }});
+  var selectAllButtonTip = tmpl.mdl.Tooltip({for: 'serialSelectAllButton', content: '全体選択', options: ['bottom']});
+
+  // 訪問対象のみ選択
+  var exceptionShowFlag = true;
+  var clearExceptionButton = tmpl.mdl.Button({icon: 'check_box', id: 'serialClearException', options: ['icon'],
+      prop: {style: exceptionShowFlag ? 'color: #e0e0e061' : ''},
+      event: (e, edata, tmplElem) => {
+    exceptionShowFlag = !exceptionShowFlag;
+    Object.values(selectedTrtrData()).forEach((trtrObj) => {
+      if (trtrObj.data.status_visit == '訪問完了' || trtrObj.status.isTodayVisited) {
+        trtrObj.showInfo(exceptionShowFlag);
+      }
+    });
+    clearExceptionButton.reflash({prop: {style: exceptionShowFlag ? 'color: #e0e0e061' : ''}});
+  }});
+  var clearExceptionButtonTip = tmpl.mdl.Tooltip({for: 'serialClearException', content: '訪問対象のみ選択', options: ['bottom']});
+
+  // satrtr-SerialList-Show 固定設定
+  var stickyButton = tmpl.mdl.Button({icon: 'menu', id: 'stickyButton', options: ['icon'],
+      prop: {style: trtrUserSetting.serialListArea.serialListShowSticky ? '' : 'color: #e0e0e061'},
+      event: (e, edata, tmplElem) => {
+    if (!trtrUserSetting.serialListArea) trtrUserSetting.serialListArea = {serialListShowSticky: true};
+    trtrUserSetting.serialListArea.serialListShowSticky = !trtrUserSetting.serialListArea.serialListShowSticky;
+    saveUserSetting();
+    Array.prototype.forEach.call(document.querySelectorAll('.satrtr-SerialList-Show'),
+        element => element.classList[trtrUserSetting.serialListArea.serialListShowSticky ? 'add' : 'remove']('sticky'));
+    stickyButton.reflash({prop: {style: trtrUserSetting.serialListArea.serialListShowSticky ? '' : 'color: #e0e0e061;'}});
+  }});
+  var stickyButtonTip = tmpl.mdl.Tooltip({for: 'stickyButton', content: 'fileno区域番号固定有無', options: ['bottom']});
+
+  var filenosButtonDiv = tmpl.br.Div({class: 'fileno-buttons-area'}).element;
+
+  var filenoDataAreaToggleHandler = folders => {
+    while (filenosButtonDiv.firstChild) { filenosButtonDiv.removeChild(filenosButtonDiv.firstChild); };
+    Object.values(folders).forEach(folder => filenosButtonDiv.appendChild(tmpl.mdl.Button({label: folder.fileno, event: (e, edata, tmplElem) => {
+      let flag = comp.serialList.toggle(folder.fileno);
+      Object.values(selectedFilenoDatas).filter(trtrObj => trtrObj.data.fileno == folder.fileno).forEach((trtrObj) => {
+        trtrObj.showInfo(flag);
+      });
+      tmplElem.classList[flag ? 'remove' : 'add']('close');
+    }}).element));
+  };
+  // filenoDataAreaToggleHandler(selectedFilenos);
+  // filenoResetHandler.push(filenoDataAreaToggleHandler);
+
+  var withExceptionButton = tmpl.mdl.IconToggle({icon: 'all_inclusive', id: 'withExceptionButton', checked: searchOption.withException, options: ['icon', 'colored'], event: function(e, edata, tmplElem) {
+    searchOption.withException = e.target.checked;
+    resetFilenoData();
+    snack(e.target.checked ? '訪問対象外を表示' : '訪問対象外を非表示');
+  }});
+  var withExceptionButtonTip = tmpl.mdl.Tooltip({for: 'withExceptionButton', content: '訪問対象外表示切り替え', options: ['bottom']});
+  ##
+  <div class="satrtr-SerialList-Option" data-bridge-var="##:buttonArea##">##%[resizeDrag, resizeDragTip, selectAllButton, selectAllButtonTip, clearExceptionButton, clearExceptionButtonTip, stickyButton, stickyButtonTip, filenosButtonDiv, withExceptionButton, withExceptionButtonTip]##</div>
+</template>
+
+  <template id="satrtr-SerialList-Show">
+  <style id="style-satrtr-SerialList-Show">
+    .satrtr-SerialList-Show {
+      padding: 8px 8px 4px 8px;
+      /*scroll-snap-align: start;*/
+      max-height: 100px;
+      overflow: auto;
+    }
+    .satrtr-SerialList .satrtr-SerialList-Show.sticky {
+      position: -webkit-sticky; /* Safari */
+      position: sticky;
+      top: 0px;
+      z-index: 1;
+    }
+    .satrtr-SerialList-Show .mdl-button {
+      min-width: 30px;
+      line-height: 30px;
+      height: 30px;
+      padding: 0px;
+      margin-right: 2px;
+      margin-bottom: 2px;
+      border-radius: 50%;
+    }
+    .satrtr-SerialList-Show .mdl-button.mdl-button--colored {
+      text-shadow: 1px 1px 1px dimgrey,
+                   -1px 1px 1px dimgrey,
+                   1px -1px 1px dimgrey,
+                   -1px -1px 1px dimgrey;
+    }
+    .satrtr-SerialList-Show .mdl-button.fileno {
+      min-width: 62px;
+      font-size: 20px;
+      background-color: white;
+      border-radius: 4px;
+    }
+    .satrtr-SerialList-Show .mdl-button.today {
+      /*text-decoration: red line-through;*/
+      -webkit-text-decoration-line: line-through;
+      -webkit-text-decoration-color: red;
+      text-decoration-line: line-through;
+      text-decoration-color: red;
+    }
+  </style>
+  ##
+  var fileno = data.fileno;
+  var items = data.items;
+  var fullShowFlag = true;
+  ##
+  <div class="satrtr-SerialList-Show ##=(trtrUserSetting.serialListArea || {serialListShowSticky: true}).serialListShowSticky ? 'sticky' : ''##" style="background-color: ##=selectFilenoColor({fileno: fileno}, 1)##;">
+    ##%tmpl.mdl.Button({label: fileno, class: 'fileno', options: ['raised'], event: () => {
+      fullShowFlag = !fullShowFlag;
+      items.forEach((trtrObj) => {
+        trtrObj.showInfo(fullShowFlag);
+      });
+    }})##
+    ##items.forEach((trtrObj, index) => {
+      trtrObj.data.serial = index + 1;
+      trtrObj.showButton = tmpl.mdl.Button({label: trtrObj.data.serial, class: trtrObj.status.isTodayVisited ? 'today' : '',  prop: {style: 'background-color: ' + selectColor(trtrObj.data, 'status_visit')}, options: ['raised', trtrObj.status.show ? 'colored' : ''], event: (e, edata, tmplElem, scope) => {
+        trtrObj.showInfo(!trtrObj.status.show);
+      }});
+      trtrObj.reflashShowButton = () => {
+        trtrObj.showButton.reflash({class: trtrObj.status.isTodayVisited ? 'today' : ''});
+      };
+    ##
+      ##%trtrObj.showButton##
+    ##})##
+  </div>
+</template>
+
+
+  <template id="satrtr-SerialList-Content">
+  <style id="style-satrtr-SerialList-Content">
+    .satrtr-SerialList-Content {
+      margin: 0px;
+      padding: 1px;
+    }
+    /*
+    .satrtr-SerialList-Content > li {
+      border: 1px solid #cccccc;
+      padding: 10px;
+    }
+    */
+    .satrtr-SerialList-Content > li {
+      border: solid;
+      border-width: 0px 0px 0px 0px;
+      padding: 8px 8px 3px 8px;
+      margin: 8px 6px 6px 6px;
+      border-color: #aaa;
+      box-shadow: 0px 1px 2px 0px rgba(0,0,0,0.7);
+    }
+    .satrtr-SerialList-Content li:nth-child(odd) .infoArea {
+      /*background-color: #F3F3F3;*/
+      background-color: #F3F3F3bd;
+    }
+    .satrtr-SerialList-Content li:nth-child(even) .infoArea {
+      /*background-color: #f9f9f9;*/
+      background-color: #f9f9f97a;
+    }
+    .satrtr-SerialList-Content li,
+    .satrtr-SerialList-Content .infoArea > * {
+      display: block;
+      height: 100%;
+    }
+    .satrtr-SerialList-Content .infoArea {
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    .satrtr-SerialList-Content li > *,
+    .satrtr-SerialList-Content .infoArea > * {
+      padding: 2px;
+    }
+    .satrtr-SerialList-Content .border {
+      border: 1px solid black;
+    }
+    .satrtr-SerialList-Content .uid,
+    .satrtr-SerialList-Content .serial,
+    .satrtr-SerialList-Content .notice,
+    .satrtr-SerialList-Content .category,
+    .satrtr-SerialList-Content .lang
+    {
+      border-radius: 4px;
+      margin-right: 4px;
+      margin-bottom: 2px;
+    }
+    .satrtr-SerialList-Content .serial {
+      float: left;
+      /*min-width: 60px;*/
+      text-align: left;
+    }
+    .satrtr-SerialList-Content .category,
+    .satrtr-SerialList-Content .uid,
+    .satrtr-SerialList-Content .lang {
+      float: left;
+    }
+    .satrtr-SerialList-Content .name {
+      float: right;
+      font-weight: bold;
+      text-align: end;
+    }
+    .satrtr-SerialList-Content .status,
+    .satrtr-SerialList-Content .address {
+      clear: both;
+      width: 100%;
+    }
+    .satrtr-SerialList-Content .status {
+      font-size: 12px;
+    }
+    .satrtr-SerialList-Content .tel {
+      color: Green;
+      font-style: oblique;
+    }
+    .satrtr-SerialList-Content .desc {
+      clear: both;
+      width: 100%;
+      font-size: 10px;
+    }
+    .satrtr-SerialList-Content .lastagesex {
+      font-size: 10px;
+    }
+    .satrtr-SerialList-Content .notice {
+      float: left;
+      background-color: Maroon;
+      color: #fff;
+    }
+    .satrtr-SerialList-Content .type {
+      float: right;
+      font-size: 10px;
+    }
+    .satrtr-SerialList-Content hr {
+      margin: 4px 0 -1px 0;
+      border-color: #ddd;
+    }
+    .satrtr-SerialList-Content .controlArea {
+      height: 17px;
+      background-color: #f0f8ff;
+      padding-top: 8px;
+      border-radius: 5px;
+    }
+    .satrtr-SerialList-Content .controlArea button.right {
+      float: right;
+    }
+    .satrtr-SerialList-Content .controlArea .mdl-button--icon {
+      margin-top: -10px;
+    }
+  </style>
+  ##
+  var fileno = data.fileno;
+  var items = data.items;
+  ##
+  <ul class="satrtr-SerialList-Content" style="background-color: ##=selectFilenoColor({fileno: fileno})##;">
+    ##items.forEach((trtrObj) => {##
+      ##%tmpl.satrtr.SerialListContentLI({trtrObj: trtrObj})::true##
+    ##});##
+  </ul>
+</template>
+
+  <template id="satrtr-SerialList-Content-LI">
+  <style id="style-satrtr-SerialList-Content-LI">
+    .mdl-list__item .lastmet.today {
+      color: red;
+    }
+  </style>
+  ##
+  var trtrObj = data.trtrObj;
+  var item = trtrObj.data;
+  var lang = trtrModel.trtr_preset.map.lang.map[item.lang];
+  var color1 = selectColor(item, 'category');
+  var color2 = selectColor(item, 'status_reson');
+  var color3 = selectColor(item, 'status_visit');
+  var iconColor = selectIconColor(item);
+  var lastagesexKeys = Object.keys(item.lastagesex || {});
+  trtrObj.showSerialList = (show) => {
+    show = show == undefined ? trtrObj.status.show : show;
+    li.style.display = show ? '' : 'none';
+    trtrObj.status.show = show;
+  }
+  trtrObj.reflashSerialList = () => {
+    tmplScope.reflash();
+  }
+  var display = trtrObj.status.show ? '' : 'display: none;';
+  ##
+  <li class="mdl-list__item mdl-list__item--two-line" style="background-color: ##=color3 || '#ffffff'##; ##=display##" data-bridge-var="##:li##" style="display: ##=trtrObj.status.show ? 'block' : 'none'##;">
+    <div class="infoArea" data-bridge-event="##:trtrObj.markerSelectEvent##">
+      <span class="uid border" style="background-color: ##=iconColor##;">##%item.uid##</span>
+      <span class="serial border" style="background-color: ##=color1##;">##%item.fileno## - ##%item.serial##</span>
+      <span class="category border" style="background-color: ##=color2##; color: ##=color1##">##%item.category##</span>
+      ##if (item.lang === 'unidentified') {##<span class="lang border" style="background-color: ##=lang.color##;">##=lang.label##</span>##}##
+      ##if (item.notice || item.type) {##
+      <span class="notice border">##%item.notice##</span>
+      <span class="type">##%item.type##</span>
+      ##}##
+      <span class="name">##=item.name##</span>
+      <span class="status">■ ##=[selectLabel(item, 'status'), selectLabel(item, 'status_visit'), item.return_visitor, item.status_reson != 'undefined' ? selectLabel(item, 'status_reson') : null].filter(Boolean).join(' / ')##</span>
+      <span class="address">##%toAddressNoAddress2(item)##</span>
+      <span class="address">##%item.address2##</span>
+      <span class="tel">##=item.tel##</span>
+      <span class="desc">##%item.description##</span>
+      <span class="lastmet ##=trtrObj.status.isTodayVisited ? 'today': ''##">
+        ##=[!item.lastvisit ? null : custom_func.yyyyMMddHHmm(item.lastvisit), !item.lastmet ? null : custom_func.yyyyMMddHHmm(item.lastmet)].filter(Boolean).join(', ')##
+      </span>
+      <span class="lastagesex">
+      ##=lastagesexKeys.map((key) => {
+        return '[ ' + key + ' ' + bridge.date.dateStr.format('yy-MM-dd hh:mm', custom_func.toDate(item.lastagesex[key])) + ' ]';
+      }).join(' ')##
+      </span>
+      ##%tmpl.satrtr.SerialListContentLITags({trtrObj: trtrObj})##
+    </div>
+    <hr>
+    <div class="controlArea">
+      ##%tmpl.mdl.Button({icon: 'assignment', class: 'left', options: ['icon', 'colored'], event: () => {
+        trtrObj.clickEvent();
+      }})##
+      ##%tmpl.mdl.Button({icon: 'layers_clear', class: 'right', options: ['icon', 'colored'], event: () => {
+        trtrObj.showInfo(false);
+        snack('非表示', 400);
+      }})##
+      ##%tmpl.mdl.Button({icon: 'center_focus_strong', class: 'right', options: ['icon', 'colored'], event: () => {
+        trtrObj.focus(19);
+      }})##
+      ##%tmpl.mdl.Button({icon: 'center_focus_weak', class: 'right', options: ['icon', 'colored'], event: () => {
+        trtrObj.focus(14);
+      }})##
+      ##%tmpl.mdl.Button({icon: 'navigation', class: 'right', options: ['icon', 'colored'], event: () => {
+        trtrObj.navigation();
+      }})##
+    </div>
+  </li>
+</template>
+
+  <template id="satrtr-SerialList-Content-LI-Tags">
+  <style id="style-satrtr-SerialList-Content-LI-Tags">
+    .satrtr-SerialList-Content-LI-Tags {
+      border: 1px solid #dddddd94;
+      border-radius: 3px;
+      margin: 2px;
+      padding: 2px;
+      font-size: 14px;
+    }
+  </style>
+  ##
+  let trtrObj = data.trtrObj;
+  let trtrData = trtrObj.data;
+  let tagsData = trtrData.tags || [];
+  let isShow = tagsData.length == 0 ? 'display: none' : '';
+  ##
+  <div class="satrtr-SerialList-Content-LI-Tags" style="##=isShow##">
+    ##tagsData.forEach(tag => {##
+    <span>・##=tag##</span>
+    ##})##
+  </div>
+</template>
+</body>

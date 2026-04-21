@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <title>TEST3</title>
+  <script src="/lib/bridge/js/bridge.template.js"></script>
+</head>
+
+<body>
+  <script type="text/javascript">
+    /*
+      if (window.location.port) {
+        var script = document.createElement('script');
+        script.src = "/lib/bridge/js/util/bridge.loader.js";
+        script.async = '';
+        script.onload = function() {
+          bridge.loader.load(['/socket.io/socket.io.js'], function() {
+            bridge.liveReload.start();
+          });
+        }
+        document.head.appendChild(script);
+      }
+    */
+    var br = bridge;
+    bridge.tmplTool.addTmplByUrl(
+      [
+        '/lib/bridge/template/bootstrap3/bridge.bootstrap3.components.html',
+      ], function () {
+        console.log('load end.');
+      });
+  </script>
+</body>
+
+</html>

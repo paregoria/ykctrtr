@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <title>区域管理</title>
+  <meta charset="utf-8" />
+  <meta name="theme-color" content="#ff7700" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="application-name" content="TERRITORY APP SETTING" />
+  <meta name="msapplication-TileColor" content="#ff7700" />
+  <meta name="msapplication-square70x70logo" content="/img/tile_trtr_small.png" />
+  <meta name="msapplication-square150x150logo" content="/img/tile_trtr_medium.png" />
+  <meta name="msapplication-wide310x150logo" content="/img/tile_trtr_wide.png" />
+  <meta name="msapplication-square310x310logo" content="/img/tile_trtr_large.png" />
+  <meta name="viewport" id="viewport" content="width=device-width initial-scale=1 maximum-scale=1.0 user-scalable=no" />
+
+  <link rel="icon" sizes="192x192" href="favicon_trtr.png" />
+  <link rel="shortcut icon" href="/favicon_trtr.ico" type="image/vnd.microsoft.icon" />
+  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="favicon_trtr.png" />
+
+  <link
+    href="https://fonts.googleapis.com/css?family=Noto+Sans+JP:100,300,400|Noto+Sans+KR:100,300,400&amp;subset=japanese,korean"
+    rel="stylesheet">
+  <link href="../../lib/dialog-polyfill/dialog-polyfill.min.css" rel="stylesheet" />
+  <script src="../../lib/dialog-polyfill/dialog-polyfill.min.js"></script>
+
+  <!-- Material Design icons -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="../../lib/mdl/material.min.css">
+  <!-- <script defer src="../../lib/mdl/material.min.js"></script> -->
+
+  <link rel="stylesheet" href="../../lib/codemirror/codemirror.min.css" />
+  <script src="../../lib/codemirror/codemirror.min.js"></script>
+  <script src="../../lib/codemirror/mode/javascript/javascript.min.js"></script>
+  <link rel="stylesheet" href="../sa.css" />
+
+  <script type="text/javascript">
+    bridge = {
+      tmplTool: { debugError: true }
+    };
+  </script>
+  <style>
+    html,
+    body {
+      font-family: 'Noto Serif JP', 'Noto Sans KR', sans-serif;
+      font-weight: 400;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .page-content {
+      width: 100%;
+      height: 100%;
+    }
+
+    .marker-label {
+      opacity: 1;
+      pointer-events: none;
+      text-align: center;
+      /*width: 20px;*/
+      white-space: nowrap;
+
+      text-shadow: 1px 1px 1px dimgrey, -1px 1px 1px dimgrey, 1px -1px 1px dimgrey, -1px -1px 1px dimgrey;
+      color: white;
+      border-radius: 5px;
+      border: 1px solid #3c3c3c8f;
+      padding: 0 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <script
+    src="//maps.googleapis.com/maps/api/js?key=AIzaSyBtk4tgOa4kZuK87JYcR01DgizIxhPI6oc&v=3.exp&libraries=geometry&language=ja&region=JP"></script>
+  <script src="/lib/bridge/js/bridge.template.js"></script>
+  <script src="/lib/bridge/js/util/bridge.date.js"></script>
+  <script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+  <script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+  <script src="/lib/bridge/js/data/bridge.data.webStroage.js"></script>
+  <script src="/app/material.forbridge.js"></script>
+  <script src="/app/markerwithlabel_packed.js"></script>
+  <script src="/app/md5.js"></script>
+  <script src="/app/color-hash.js"></script>
+  <script src="/app/sa.app.common.js"></script>
+  <link href="/app/js/jsoneditor/jsoneditor.min.css" rel="stylesheet" type="text/css">
+  <script src="/app/js/jsoneditor/jsoneditor.min.js"></script>
+  <script>
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "/lib/bridge/js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['/socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+        });
+      }
+      document.head.appendChild(script);
+    };
+    var selectTrtrIcon = (item) => {
+      let markerSetting = managerUserSetting.marker;
+      return selectIcon(window[markerSetting.fill1](item), window[markerSetting.fill2](item), markerSetting.iconWidth, markerSetting.iconHeight);
+    }
+
+    var localStroageSettingKey = 'app.manager.user_setting';
+    var managerUserSetting = localStorage.getItem(localStroageSettingKey);
+    while (true) {
+      try {
+        managerUserSetting = managerUserSetting ? JSON.parse(managerUserSetting) : {};
+      }
+      catch (e) {
+        break;
+      }
+    }
+
+    var trtrUserSetting = localStorage.getItem(localStroageSettingKey);
+    while (true) {
+      try {
+        trtrUserSetting = trtrUserSetting ? JSON.parse(trtrUserSetting) : {};
+      }
+      catch (e) {
+        break;
+      }
+    }
+
+    var settingSetting = {
+      mapOptions: {
+        center: { lat: 35.5399387, lng: 139.644975 },
+      },
+      snackbar: {
+        timeout: 2000
+      },
+      screen: {
+        viewport: 1,
+      },
+      marker: {
+        fill1: 'selectLangColor',
+        fill2: 'selectStatusColor',
+        labelColor: 'selectFilenoColor',
+        iconWidth: 17,
+        iconHeight: 33,
+        labelText: ['fileno'],
+      }
+    };
+
+    Object.keys(settingSetting).forEach(function (key) {
+      var detailSetting = settingSetting[key];
+      if (!managerUserSetting[key]) managerUserSetting[key] = {};
+      managerUserSetting[key] = Object.assign({}, detailSetting, managerUserSetting[key]);
+    });
+
+    var saveSettingSetting = function () {
+      localStorage.setItem(localStroageSettingKey, JSON.stringify(managerUserSetting));
+    }
+    saveSettingSetting();
+
+    var isAdoptedStatus = {
+      adopted: { label: '反映済', class: 'adopted' },
+      unadopted: { label: '反映前', class: 'unadopted' }
+    };
+
+    bridge.tmplTool.addTmplByUrl(
+      [
+        '/lib/bridge/template/bridge.ui.components.html',
+        '/lib/bridge/template/googleapis/maps/bridge.googleapis.map.components.html',
+        '/lib/bridge/template/Material-Design-Lite/bridge.mdl.components.html',
+        'sa.trset.components.html',
+        '../sa.app.common.components.html',
+        '../sa.app.Input.components.html',
+        'sub/sa.trset.DbStatus.components.html',
+        'sub/sa.trset.DbBackup.components.html',
+        'sub/sa.trset.AppSetting.components.html',
+        'sub/sa.trset.Zipcode.components.html',
+        'sub/sa.trset.Trtr.components.html',
+        'sub/sa.trset.Search.components.html',
+        'sub/sa.trset.User.components.html',
+        'sub/sa.trset.Fileno.components.html',
+        'sub/sa.trset.GeoFileno.components.html',
+        '../trtr/sub/sa.trtr.Search.components.html',
+        '../statistics/statistics.components.html',
+      ],
+      function () {
+        loginChecker(function () {
+          appCommonInit(function () {
+            settingInit(function () {
+              document.body.appendChild(tmpl.trset.Base({}).element);
+            });
+          });
+        }, function () {
+          location.href = '../';
+        });
+      });
+
+    var settingInit = function (callback) {
+      //cachedSetting(conn.trtrSetting, function(settingData) {
+      conn.appSetting.reset()
+        .reqData('reqList', "setting_setting")
+        .request(function (result, textStatus, jqXHR) {
+          if (result.error) {
+            //log(result.error);
+            console.log(result.error);
+            return;
+          }
+          callback(result.reqList);
+        });
+    }
+
+    var snack = function (message, timeout) {
+      comp.snackbar.showSnackbar({ message: message, timeout: timeout || settingSetting.snackbar.timeout });
+    }
+
+    if (window.screen.orientation) {
+      window.screen.orientation.onchange = function () {
+        if (this.type.startsWith('landscape')) {
+          document.querySelector('.trset-Base').webkitRequestFullscreen();
+        }
+        else {
+          document.webkitExitFullscreen();
+        }
+      };
+    };
+
+    var statusEditor = function (statusData, callback) {
+      var structures = trtrModel.trtr_fileno_status_structures;
+      var structures_list = trtrModel.trtr_fileno_status_list_structures;
+
+      var filenoStatusEditor = [];
+      ['status', 'date', 'person', 'memo'].forEach(function (key) {
+        var stru = structures_list[key];
+        var inputType = bridge.tmpl(stru.inputType);
+        if (inputType) filenoStatusEditor.push(inputType({ structure: stru, value: statusData[key] }));
+      });
+
+      var dialog = tmpl.mdl.Dialog({
+        class: 'app-dialog status-editor-dialog',
+        content: filenoStatusEditor,
+        close: function () {
+          dialog.remove();
+        },
+        actions: {
+          items: [{
+            label: '登録',
+            class: 'left',
+            options: ['raised', 'colored'],
+            event: function () {
+              var statusForm = bridge.form.editor(dialog.element, structures_list);
+              if (statusForm.validate()) {
+                var updateQuery = {};
+                var updateKey = null;
+                if (statusData._index) {
+                  updateKey = statusData._id;
+                  updateQuery['statusList.' + statusData._index] = Object.assign(statusForm.values, { updated: new Date().toLocaleString() });
+                  conn.trtrFilenoStatus.reset().reqUpdate('update', updateKey, updateQuery).request(function (result) {
+                    if (callback) callback(result);
+                    dialog.remove();
+                  });
+                }
+                else if (statusData._ids[0] == undefined) {
+                  updateQuery = {
+                    fileno: statusData.fileno,
+                    filenoLabel: '',
+                    filenoIcon: '',
+                    statusList: [
+                      Object.assign(statusForm.values, { updated: new Date().toLocaleString() })
+                    ]
+                  };
+                  conn.trtrFilenoStatus.reset().reqSave('save', updateQuery).request(function (result) {
+                    if (callback) callback(result);
+                    dialog.remove();
+                  });
+                }
+                else {
+                  //updateKey = {_id: {$in: Object.keys(statusData._ids)}};
+                  updateKey = { _id: { $in: statusData._ids } };
+                  updateQuery = {
+                    $push: {
+                      statusList: {
+                        $each: [Object.assign(statusForm.values, { updated: new Date().toLocaleString() })],
+                        $sort: { date: 1 }
+                      }
+                    }
+                  };
+                  conn.trtrFilenoStatus.reset().reqUpdateOperator('update', updateKey, updateQuery).request(function (result) {
+                    if (callback) callback(result);
+                    dialog.remove();
+                  });
+                }
+              }
+            }
+          }]
+        }
+      });
+      document.body.appendChild(dialog.element);
+      dialog.showModal();
+    }
+
+    var json2csv2 = (json) => {
+      var header = Object.keys(json[0]).join(',') + "\n";
+      var body = json.map(function (d) {
+        return Object.keys(d).map(function (key) {
+          let value = d[key]
+          return typeof value == 'string' ? '"' + value + '"' : value
+        }).join(',')
+      }).join("\n")
+      return header + body
+    }
+
+    var JSON2CSV = function (objArray, withHeader, quote, newline) {
+      var withHeader = withHeader || true;
+      var quote = quote || true;
+      var newline = newline || '\n';
+      var array = typeof objArray != 'object' ? JSON.parse(objArray) : objArray;
+
+      var str = '';
+      var line = '';
+
+      var headArry = [];
+      if (withHeader) {
+        if (Array.isArray(withHeader)) {
+          headArry = withHeader;
+        }
+        else {
+          var head = array[0];
+          for (var key in head) {
+
+            headArry.push(key);
+          }
+        }
+
+        if (quote) {
+          line = '"' + headArry.join('","') + '"';
+        }
+        else {
+          line = headArry.join(',');
+        }
+        str += line + newline;
+      }
+
+      var obj = null;
+      for (var i = 0; i < array.length; i++) {
+        obj = array[i];
+        var line = '';
+
+        if (quote) {
+          for (var index in headArry) {
+            var value = (obj[headArry[index]] || '') + "";
+            line += '"' + value.replace(/"/g, '""') + '",';
+          }
+        }
+        else {
+          for (var index in headArry) {
+            line += (obj[headArry[index]] || '') + ',';
+          }
+        }
+
+        line = line.slice(0, -1);
+        str += line + newline;
+      }
+      return str;
+    }
+
+    var formatBytes = (bytes, decimals = 2) => {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const dm = decimals < 0 ? 0 : decimals;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    }
+
+  </script>
+</body>
+
+</html>

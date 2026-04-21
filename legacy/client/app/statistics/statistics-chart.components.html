@@ -1,0 +1,395 @@
+<template id="brtr-Statistics-Report">
+    <style id="style-brtr-Statistics-Report">
+      .brtr-Statistics-Report {
+        overflow: auto;
+        height: 100%;
+      }
+      .brtr-Statistics-Report th {
+        font-size: 14px;
+      }
+      .brtr-Statistics-Report .agesex-sub-table th,
+      .brtr-Statistics-Report .agesex-sub-table td {
+        font-size: 10px;
+        height: 12px;
+        width: 33%;
+      }
+      .brtr-Statistics-Report .agesex-sub-table {
+        margin-bottom: 0px;
+      }
+      .brtr-Statistics-Report .agesex-sub-table .week {
+        color: #ff9800;
+      }
+      
+      .brtr-Statistics-Report td, .brtr-Statistics-Report th {
+        text-align: center;
+      }
+      .brtr-Statistics-Report td.numO,
+      .brtr-Statistics-Report tr:not(:first-child) th.numO {
+        background-color: #FDFDFD;
+      }
+      .brtr-Statistics-Report td.numX,
+      .brtr-Statistics-Report tr:not(:first-child) th.numX {
+        background-color: #f9f9f9;
+      }
+      .brtr-Statistics-Report td.numP,
+      .brtr-Statistics-Report tr:not(:first-child) th.numP {
+        background-color: #eaeaea;
+      }
+      .brtr-Statistics-Report td.totalO {
+        background-color: #eff6fc;
+      }
+      .brtr-Statistics-Report td.totalX {
+        background-color: #deecf9;
+      }
+      .brtr-Statistics-Report td.totalP {
+        background-color: #b3d6f2;
+      }
+      .brtr-Statistics-Report .rangeTitle {
+        display: inline-block;
+      }
+      .brtr-Statistics-Report .rangeTitle > * {
+        float: left;
+      }
+      .brtr-Statistics-Report .rangeTitle .form-group {
+        width: 200px;
+      }
+      .brtr-Statistics-Report .form-group.category-checkbox,
+      .brtr-Statistics-Report .form-group.lang-checkbox {
+        width: 100%;
+      }
+      .brtr-Statistics-Report .form-group.category-checkbox .checkbox-inline,
+      .brtr-Statistics-Report .form-group.lang-checkbox .checkbox-inline
+      {
+        width: 200px;
+        margin-left: 0px;
+      }
+      .brtr-Statistics-Report .form-group.category-checkbox label:first-child,
+      .brtr-Statistics-Report .form-group.lang-checkbox label:first-child {
+        width: 100%;
+      }
+      .brtr-Statistics-Report .table>thead>tr>th,
+      .brtr-Statistics-Report .table>tbody>tr>th,
+      .brtr-Statistics-Report .table>tfoot>tr>th,
+      .brtr-Statistics-Report .table>thead>tr>td,
+      .brtr-Statistics-Report .table>tbody>tr>td,
+      .brtr-Statistics-Report .table>tfoot>tr>td {
+        padding: 1px;
+      }
+    </style>
+    ##
+    var filenoStr = data.filenoStr;
+    var matchCond = data.matchCond;
+    var monthlyTable = tmpl.bs.Table({typeClass: 'bordered'});
+    var timeWeekTable = tmpl.bs.Table({typeClass: 'bordered'});
+    var agesexTable = tmpl.bs.Table({typeClass: 'bordered'});
+
+    var ho = '○'; //{label: '○', class: 'numO'};
+    var hx = '×'; //{label: '×', class: 'numX'};
+    var hp = '%'; //{label: '%', class: 'numP'};
+    var hm = '男';
+    var hf = '女';
+
+    if (!matchCond) conn.trtr
+      .reqCount('total', {})
+      .reqCount('alive', {status: "visit"})
+      .reqCount('aliveRS', {status: "visit", fileno: {$regex: '^[a-zA-Z]{2}'}})
+      .request(function(result) {
+      setTimeout(() => {
+        tmplScope.element.querySelector('.serialTotal').innerHTML = result.total;
+        tmplScope.element.querySelector('.serialAlive').innerHTML = result.alive + ' (店:' + result.aliveRS + ')';
+      }, 0);
+    });
+
+    conn.trtr_visit
+        .reqList('min', [matchCond ? matchCond : {}, {sort: {visit_date: 1}, limit: 1}])
+        .reqList('max', [matchCond ? matchCond : {}, {sort: {visit_date: -1}, limit: 1}]);
+        
+    if (!matchCond) conn.trtr_visit.reqAggregate('count', [{$group: {_id: "$trtr_id"} }, 
+                                               {$group: {_id: 1, count: {$sum: 1 }}}] );
+    conn.trtr_visit.request(function(result) {
+      if (matchCond) {
+        dateStart.input.value = matchCond.visit_date.$gt;
+        dateEnd.input.value = matchCond.visit_date.$lt;
+      } else {
+        dateStart.input.value = result.min[0].visit_date;
+        dateEnd.input.value = result.max[0].visit_date;
+      }
+    });
+
+    var dateStart = tmpl.bs.Field({label: '開始日', value: '', placeholder: 'ex) 2015-01-01'});
+    var dateEnd = tmpl.bs.Field({label: '終了日', value: '', placeholder: 'ex) 2015-01-01'});
+    var filenoInput = tmpl.bs.Field({label: '区域番号', placeholder: '01,12,RS01 (未指定=全区域)', value: data.filenoStr});
+    var categoryInput = tmpl.bs.Field({label: '訪問先分類', name: 'category', class: 'category-checkbox', type: 'checkbox', inline: true, options: trtrModel.trtr_preset.map.category.list.map(o => {
+      return {label: o.label, icon: 'lens', value: o.value, checked: (data.categoryArray || []).indexOf(o.value) > -1};
+    })});
+    var langInput = tmpl.bs.Field({label: '言語分類', name: 'lang', class: 'lang-checkbox', type: 'checkbox', inline: true, options: trtrModel.trtr_preset.map.lang.list.map(o => {
+      return {label: o.label, icon: 'lens', value: o.value, checked: (data.langArray || []).indexOf(o.value) > -1};
+    })});
+
+    var searchButton = tmpl.bs.Button({label: '検索', styleClass: 'primary', event: () => {
+      let cond = {visit_date: {$gt: dateStart.value(), $lt: dateEnd.value()}};
+      let category = document.querySelectorAll('[name="category"]:checked');
+      let categoryArray = Array.prototype.map.call(category, function(o) {
+        return o.value;
+      });
+      
+      
+      let lang = document.querySelectorAll('[name="lang"]:checked');
+      let langArray = Array.prototype.map.call(lang, function(o) {
+        return o.value;
+      });
+
+      if (filenoInput.value() || categoryArray.length > 0 || langArray.length > 0) {
+        let trtrCond = {};
+        let addCond = (key, value) => {if (value.length > 0) trtrCond[key] = {$in: value}};
+        //let trtrCond = {fileno: {$in: filenoInput.value().split(',')}, category: {$in: categoryArray}};
+        if (filenoInput.value()) addCond('fileno', filenoInput.value().split(','));
+        if (categoryArray) addCond('category', categoryArray);
+        if (langArray) addCond('lang', langArray);
+        conn.trtr.reqList('ids', [trtrCond, {'_id':1}]).request(result => {
+          cond.trtr_id = {$in: result.ids.map(o => o._id)};
+          tmplScope.reflash({matchCond: cond, filenoStr: filenoInput.value(), categoryArray: categoryArray, langArray: langArray});
+        });
+      } else {
+        tmplScope.reflash({matchCond: cond, filenoStr: '', categoryArray: [], langArray: []});
+      }
+    }});
+    
+    var round = function(number, precision) {
+      var shift = function (number, precision, reverseShift) {
+        if (reverseShift) {
+          precision = -precision;
+        }  
+        var numArray = ("" + number).split("e");
+        return +(numArray[0] + "e" + (numArray[1] ? (+numArray[1] + precision) : precision));
+      };
+      return shift(Math.round(shift(number, precision, false)), precision, true);
+    }
+    
+    let match = {visit_result: {$in: ['○', '×']}};
+    if (matchCond) searchCond1 = Object.assign(match, matchCond);
+    
+    var searchCond1 = [ 
+      {$match: match},
+      {$group: {
+          _id : {visit_date: {$substr: ["$visit_date", 0, 7]}, visit_result: "$visit_result"},
+          count:  { $sum : 1} }}
+      , { $sort : { _id : 1 } }];
+
+    conn.trtr_visit.reqAggregate('data', searchCond1).request(function(result) {
+      if (!result.data) return;
+
+      var resultData = result.data, header = [' '], headerOX = [' '], rowCount = ['総計'], tr = null;
+      var tbody = Array.apply(null, {length: 12}).map((v,i) => [i + 1 + '月']);
+
+      resultData.forEach(function (v, i) {
+        var year = v._id.visit_date.slice(0, 4);
+        var month = parseInt(v._id.visit_date.slice(5, 7));
+        if (header.indexOf(year) < 0) {
+          header.push(year);
+          headerOX.push(ho, hx, hp);
+        }
+
+        var colIndex = 1 + ((header.indexOf(year) - 1) * 3) + (v._id.visit_result == '×' ? 1 : 0);
+        rowCount[colIndex] ? rowCount[colIndex].label += v.count
+                           : rowCount[colIndex] = {label: v.count, class: colIndex % 2 == 0 ? 'totalX' : 'totalO'};
+        tbody[month - 1][colIndex] = {label: v.count, class: v._id.visit_result == '×' ? 'numX' : 'numO'};
+      });
+      tbody.push(rowCount);
+      
+      var headerLangth = header.length * 3;
+      tbody.forEach(function(line, ii) {
+        line[headerLangth - 2] = {label: 0, class: 'totalO'};
+        line[headerLangth - 1] = {label: 0, class: 'totalX'};
+        for (var i=1, length=line.length-2; i < length; i++) {
+          if (line[i]) line[(headerLangth) - (i % 3 == 1 ? 2 : 1)].label += line[i].label;
+          if (i % 3 == 0) {
+            var o = line[i-2] ? line[i-2].label : 0;
+            var x = line[i-1] ? line[i-1].label : 0;
+            var p = round( (o  * 100 / (o + x)), 1);
+            line[i] = {label:  p ? p + '%' : '', class: ii == tbody.length-1 ? 'totalP' : p ? 'numP' : ''};
+          }
+        };
+        line[headerLangth] = {label: round((((line[headerLangth - 2].label / (line[headerLangth - 1].label + line[headerLangth - 2].label)) || 0) * 100), 1) + '%', class: 'totalP'};
+      });
+
+      header.push('総計');
+      headerOX.push('○', '×', '%');
+      monthlyTable.reflash({
+        thead: [
+          header.map(function(v, i) {return {label: v, colspan: i == 0 ? 1 : 3}}),
+          headerOX.map(function(v) {return v})
+        ],
+        tbody: tbody
+      });
+    });
+
+    //-------------------------------------------------------------------------------------------------------------------------------------
+
+    var searchCond2 = [
+      {$match: match},
+      {$group: {
+        _id : {visit_time: {$substr: ["$visit_date", 11, 2]}, visit_result: "$visit_result", visit_week_day: "$visit_week_day"},
+        count:  { $sum : 1},
+      }},
+      { $sort : { _id : 1 } }];
+
+    conn.trtr_visit.reqAggregate('data', searchCond2).request(function(result) {
+      var tbody = [], rowCount = ['総計'], tr = null;
+      if (!result.data) return;
+      for (var i=0, resultData=result.data, length=resultData.length; i < length; i++) {
+        if (i == 0 || resultData[i]._id.visit_time != resultData[i-1]._id.visit_time) {
+          tr = [resultData[i]._id.visit_time + '時'];
+          tbody.push(tr);
+        }
+        var index = 1 + (resultData[i]._id.visit_week_day * 3) + (resultData[i]._id.visit_result == '×' ? 1 : 0);
+        tr[index] = {label: resultData[i].count, class: resultData[i]._id.visit_result == '×' ? 'numX' : 'numO'};
+        if (!rowCount[index]) rowCount[index] = {label: 0, class: index % 2 == 0 ? 'totalX' : 'totalO'};
+        rowCount[index].label = (rowCount[index].label) + resultData[i].count;
+      }
+      tbody.push(rowCount);
+
+      for (var ii=0, ilength=tbody.length; ii < ilength; ii++) {
+        var line = tbody[ii];
+        var countO = 0, countX = 0;
+        for (var i=1, length=23; i < length; i++) {
+          line[i] && (i % 3 == 1 ? countO += line[i].label : countX += line[i].label);
+
+          if (i % 3 == 0) {
+            var o = line[i-2] ? line[i-2].label : 0;
+            var x = line[i-1] ? line[i-1].label : 0;
+            var p = round((o * 100 / (o + x) || 0) , 1);
+
+            line[i] = {label:  p != NaN ? p + '%' : '', class: ii == tbody.length-1 ? 'totalP' : p != NaN ? 'numP' : ''};
+          }
+        };
+
+        line[22] = {label: countO || '', class: 'totalO'};
+        line[23] = {label: countX || '', class: 'totalX'};
+        line[24] = {label: round(countO * 100 / (countO + countX) , 1) + '%', class: 'totalP'};
+      }
+
+      //var times = Array.apply(null, {length: 23}).map(function(v,i){return i + 0});
+      timeWeekTable.reflash({
+        thead: [
+          [' ', '日', '月', '火', '水', '木', '金', '土', '総計'].map(function(v, i) {return {label: v, colspan: i == 0 ? 1 : 3}}),
+          [' ',ho, hx, hp, ho, hx, hp, ho, hx, hp, ho, hx, hp, ho, hx, hp, ho, hx, hp, ho, hx, hp, ho, hx, hp].map(function(v) {return v})
+        ],
+        tbody: tbody
+      });
+    });
+    
+    
+    //-------------------------------------------------------------
+
+    var searchCond3 = [
+      {$match: match},
+      {$unwind: "$visit_status"},
+      {$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+      {$group: {
+        _id : {visit_time: {$substr: ["$visit_date", 11, 2]}, visit_status: "$visit_status", visit_week_day: "$visit_week_day"},
+        count:  { $sum : 1},
+      }},
+      { $sort : { _id : 1 } }];
+
+    conn.trtr_visit.reqAggregate('data', searchCond3).request(function(result) {
+      var tbody = [], tr = null;
+      if (!result.data) return;
+      for (var i=0, resultData=result.data, length=resultData.length; i < length; i++) {
+        if (i == 0 || resultData[i]._id.visit_time != resultData[i-1]._id.visit_time) {
+            tr = [resultData[i]._id.visit_time + '時', [], [], [], [], [], [], []];
+            tbody.push(tr);
+        }
+        var index = 1 + resultData[i]._id.visit_week_day;
+        tr[index].push(resultData[i]);
+      }
+      var zeroCount = {count: ''};
+      var m = '男性';
+      var w = '女性';
+      var weekHeader = [' ', '日', '月', '火', '水', '木', '金', '土'];
+      for (var ii=0, ilength=tbody.length; ii < ilength; ii++) {
+        var line = tbody[ii];
+        var countO = 0, countX = 0;
+        for (var i=1, length=8; i < length; i++) {
+          let lineData = line[i];
+          let body = ['?', '1', '2', '3', '4', '5', '6', '7', '8', '9'].map((v,y) => {
+            let label = v + '0代'
+            return [
+              label,
+              {label: (lineData.find(o => o._id.visit_status == label + m) || zeroCount).count, class: 'numO'},
+              {label: (lineData.find(o => o._id.visit_status == label + w) || zeroCount).count, class: 'numX'},
+            ];
+          })
+                        
+          let tm = lineData.filter(o => o._id.visit_status.indexOf(m) > -1);
+          let tw = lineData.filter(o => o._id.visit_status.indexOf(w) > -1);
+          body.unshift([
+            '総計',
+            {label: tm.length > 0 ? tm.map(o => o.count).reduce((a,b) => a + b, 0) : '', class: 'totalO'},
+            {label: tw.length > 0 ? tw.map(o => o.count).reduce((a,b) => a + b, 0) : '', class: 'totalX'},
+          ]);
+          
+          line[i] = tmpl.bs.Table({
+            trNonblocking: false,
+            typeClass: 'bordered',
+            class: 'agesex-sub-table',
+            thead: [
+              [{label: weekHeader[i], class: 'week'}, {label: '男'}, {label: '女'}],
+            ],
+            tbody: body
+          });
+        };
+      }
+
+      agesexTable.reflash({
+        thead: [
+          weekHeader.map(function(v, i) {return {label: v, colspan: 1}}),
+        ],
+        tbody: tbody
+      });
+    });
+    
+    ##
+    <div class="brtr-Statistics-Report">
+        ##if (!matchCond) {##区域総計: <span class="serialTotal"></span>, 訪問中: <span class="serialAlive"></span>, 訪問記録あり区域: <span class="serialVisit"></span>##}##
+        <br/>
+        <h5 class="rangeTitle">
+          ##%dateStart####%dateEnd####%filenoInput####%categoryInput####%langInput##
+          ##%searchButton##
+        </h5>
+        <h4 style="clear: both;">年月</h4>
+        ##%monthlyTable##
+        <h4>週・時間帯</h4>
+        ##%timeWeekTable##
+        <h4>年齢・性別</h4>
+        ##%agesexTable##
+
+    </div>
+</template>
+
+</body>
+
+
+is_adopted: "adopted"
+trtr_data: [{…}]
+trtr_id: "KWS5185972727"
+visit_date: "2019-04-13 12:00:00"
+visit_memo: "한글読めない、話せない、3살때 오셨다고 함(87세)"
+visit_result: "○"
+visit_status: (3) ["80代女性", "日本語で会話", "招待状×"]
+visit_visiter: "허민영"
+visit_week_day: 6
+_id: "5cb151c925d5e600048b00ac"
+
+visit_status: Array(3)
+0: "80代女性"
+1: "日本語で会話"
+2: "招待状×"
+
+
+      trtr_visit.aggregate([
+        {$match: {trtr_id: trtr_id}},
+        {$unwind: "$visit_status"},
+        {$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+        {$group: {_id: "$visit_status", "visit_date": {$max:"$visit_date"}}}
+      ], {

@@ -1,0 +1,307 @@
+<body>
+<template id="brsb-Learner">
+	<style id="style-brsb-Learner">
+		.brsb-WolBase .command-button-area button {
+			height: 18px;
+	    line-height: 18px;
+	  }
+    .brsb-WolBase .command-button-area .active i {
+			color: blue;
+    }
+    .brsb-WolBase audio {
+      width: 100%;
+      position: sticky;
+      z-index: 1;
+      top: 0px;
+      height: 30px;
+    }
+
+    .brsb-WolBase .tooltip-translation {
+		  position: relative;
+		}
+		/*
+		.brsb-WolBase .tooltip-translation:hover::before{
+		  top: 16px;
+		  opacity: 1;
+		}
+		*/
+
+		/*.brsb-WolBase .tooltip-translation::before,*/
+		.brsb-WolBase .tooltip-translation::after {
+		  position: absolute;
+		  transition: all 0.3s ease 0s;
+		  opacity: 0;
+		}
+		/*
+		.brsb-WolBase .tooltip-translation::before {
+		  content: "";
+		  border: 10px solid transparent;
+		  border-bottom-color: #000;
+		  top: 10px;
+		  left: 10px;
+		}
+		*/
+		.brsb-WolBase .tooltip-translation:after {
+		  content: attr(data-tooltip);
+		  display: block;
+		  padding: 2px 4px;
+		  background: #000;
+		  color: #fff;
+		  border-radius: 5px;
+		  top: 0px;
+		  left: 0;
+		  z-index: 4;
+		  white-space: nowrap;
+		  height: 0px;
+		  width: 0px;
+		}
+		.brsb-WolBase .tooltip-translation:hover:after{
+		  top: 22px;
+		  font-size: 15px;
+		  opacity: 1;
+		  line-height: 22px;
+		  height: 22px;
+		  width: fit-content;
+		}
+	</style>
+  ##
+  let pidFunc = data.pidFunc;
+  let contentArea = data.contentArea;
+  let pageElement = data.pageElement;
+  let locale = data.locale;
+  let url = data.url;
+
+	let escapeChar = /[()'"’”.,]/g
+  let dic = {};
+  let contentLibLangSym = pageElement.getElementById('contentLibLangSym');
+  let pubMediaServer = pageElement.getElementById('pubMediaServer');
+  let jsonUrl = null;
+	if (!contentLibLangSym || !pubMediaServer) {
+		console.log('no media');
+	} else {
+	  let jsonUrlBase = `${pubMediaServer.value}?langwritten=${contentLibLangSym.value}&txtCMSLang=${contentLibLangSym.value}`;
+	  let segment = url.split(/[\/#]/);
+	  let segmentIdx = /\/d\//.test(url) ? 6 : 8;
+	  jsonUrl = `${jsonUrlBase}&docid=${segment[segmentIdx]}`;
+	}
+
+	let timeStringToFloat = (time) => {
+	  let hoursMinutes = time.split(/[.:]/);
+	  let hours = parseInt(hoursMinutes[0], 10);
+	  let minutes = hoursMinutes[1] ? parseInt(hoursMinutes[1], 10) : 0;
+	  let second = parseInt(hoursMinutes[2], 10);
+	  let milliseconds = parseInt(hoursMinutes[3], 10) / 1000;
+	  return (hours * 60 * 60) + (minutes * 60) + second + milliseconds;
+	}
+/*
+	let context = new AudioContext();
+	let source = context.createBufferSource();
+	let audioLoad = (url) => {
+	  var request = new XMLHttpRequest();
+	  request.open('GET', url, true);
+	  request.responseType = 'arraybuffer';
+
+	  // Decode asynchronously
+	  request.onload = function() {
+	    context.decodeAudioData(request.response, (buffer) => {
+	      source.buffer = buffer;
+	    }, (err) => {
+				console.log(err);
+	    });
+	  }
+	  request.send();
+	  source.connect(context.destination);
+	  source.start(0);
+	}
+*/
+	let collectTextNode = (target, array) => {
+		if (target.childNodes.length > 0) {
+			target.childNodes.forEach(n => collectTextNode(n, array));
+		} else if (target.nodeType == Node.TEXT_NODE) {
+			array.push(target);
+		}
+	}
+
+	let findTextNode = (elem) => {
+		let textNodes = [];
+		collectTextNode(elem, textNodes);
+		return textNodes;
+	}
+
+	let translateLoad = (elem, buttonDiv, playButton, loopButton, translateButton, sourceTexts) => {
+		// let compactSourceTexts = [...new Set(sourceTexts)];
+		let translations = sourceTexts.map(t => dic[t]);
+
+		let idx = 0;
+		let textNodes = findTextNode(elem);
+		let replaceTexts = textNodes.map(t => {
+			let main = document.createElement('span');
+			main.innerHTML = t.textContent.split(' ').map(tt => {
+				if (!tt) return;
+				idx = idx + 1;
+// console.log(sourceTexts[idx], tt, dic[tt])
+				return '<span class="tooltip-translation" data-tooltip="' + dic[tt].translatedText + '">' + tt + '</span>'
+			}).join(' ');
+			return main;
+		});
+		textNodes.forEach((t, i) => t.replaceWith(replaceTexts[i]));
+
+		let table = tmpl.brsb.LearnerTranslate({sourceTexts: sourceTexts, translations: translations});
+		buttonDiv.element.appendChild(table.element);
+		translateButton.element.classList.add('active');
+	}
+
+	let audioTag = new Audio();
+	let playData = {
+		doLoop: null,
+		startTime: null,
+		endTime: null,
+		duration: null,
+	};
+	let endTime = null;
+	//let playPromise = null;
+	audioTag.controls = true;
+	audioTag.preload = 'none';
+	audioTag.addEventListener('play', (event) => {
+		console.log('play');
+	});
+	audioTag.addEventListener('pause', (event) => {
+		console.log('pause');
+		playData.endTime = null;
+	});
+	audioTag.addEventListener('timeupdate', (event) => {
+		if (playData.endTime && audioTag.currentTime >= playData.endTime) {
+			if (playData.doLoop) {
+				audioTag.currentTime = playData.startTime;
+			} else {
+				audioTag.pause();
+			}
+		}
+	});
+
+	//let articleArea = pageElement.querySelector('#article');
+
+	let audioTagLoad = (json) => {
+
+		let mp3Json = null;
+		if (json.files) {
+			contentArea.insertBefore(audioTag, contentArea.firstChild);
+			mp3Json = json.files[contentLibLangSym.value]['MP3'][0];
+			audioTag.src = mp3Json.file.url;
+		}
+
+		let playButtonEvent = (pid, doLoop) => {
+			let target = mp3Json.markers.markers.find(m => m.mepsParagraphId == pid);
+			playData.startTime = timeStringToFloat(target.startTime);
+			console.log(playData.startTime, target.startTime);
+			audioTag.pause();
+			playData.duration = timeStringToFloat(target.duration);
+			playData.endTime = playData.startTime + playData.duration;
+			playData.doLoop = doLoop;
+			audioTag.currentTime = playData.startTime;
+			audioTag.play();
+		}
+
+		let pids = contentArea.querySelectorAll("article [data-pid]");
+		pids.forEach(elem => {
+			let buttonDiv = tmpl.br.Div({class: 'command-button-area'});
+			let syncButton = tmpl.ms.Button({typeClass: 'command', icon: 'split', id: 'sync' + elem.id, event: (e) => pidFunc({target: syncButton.element})});
+			let playButton = tmpl.ms.Button({typeClass: 'command', icon: 'play', event: () => playButtonEvent(elem.dataset.pid, false)});
+			let loopButton = tmpl.ms.Button({typeClass: 'command', icon: 'refresh', event: () => playButtonEvent(elem.dataset.pid, true)});
+			let translateButton = tmpl.ms.Button({typeClass: 'command', icon: 'onlineJoin', event: () => {
+				var translateTable = elem.querySelector('.brsb-Learner-Translate');
+				if (translateTable) {
+					translateTable.remove();
+					return;
+				}
+
+				let sourceTexts = [];
+				findTextNode(elem).forEach(t => {
+					sourceTexts = sourceTexts.concat(t.textContent.split(' '));
+				});
+
+				let query = sourceTexts.filter(t => !dic[t]);
+
+				if (query.length != 0) {
+					let count = query.length / 100;
+					let finishedCount = 0;
+					while (query.length > 0) {
+						let targetQuery = query.splice(0, 100);
+						requestPost(
+							'https://translation.googleapis.com/language/translate/v2?key=AIzaSyCIEn0GWwNOqer4_mUCZliPVoeuLehA1p8',
+							{
+								'source': translationLocale[locale] || locale,
+								'target': wol.searchLocale,
+								'q': targetQuery,
+							},
+							(result) => {
+								result.data.translations.forEach((v, i) => dic[targetQuery[i]] = v);
+								finishedCount++;
+								if (finishedCount >= count) {
+									translateLoad(elem, buttonDiv, playButton, loopButton, translateButton, sourceTexts);
+								}
+							});
+					}
+
+				} else {
+					translateLoad(elem, buttonDiv, playButton, loopButton, translateButton, sourceTexts);
+				}
+			}});
+
+			buttonDiv.element.appendChild(syncButton.element);
+			if (mp3Json && mp3Json.markers) {
+				buttonDiv.element.appendChild(playButton.element);
+				buttonDiv.element.appendChild(loopButton.element);
+			}
+			if (wol.searchLocale != locale) {
+				buttonDiv.element.appendChild(translateButton.element);
+			}
+			//elem.parentElement.insertBefore(buttonDiv.element, elem);
+			elem.insertBefore(buttonDiv.element, elem.firstChild);
+		});
+	}
+
+
+  console.log(jsonUrl)
+
+	if (jsonUrl) {
+	  wolFunc.getJsonData(jsonUrl, (json) => {
+			// audioLoad(json.files[contentLibLangSym.value]['MP3'][0].file.url);
+			setTimeout(() => {
+				audioTagLoad(json);
+			}, 100);
+	  });
+	} else {
+		audioTagLoad({});
+	}
+
+  console.log(url);
+  ##
+</template>
+
+
+<template id="brsb-Learner-Translate">
+	<style id="style-brsb-Learner-Translate">
+
+	</style>
+	##
+	var sourceTexts = data.sourceTexts;
+	var translations = data.translations;
+	var tableFields = ['sourceText', 'translatedText'];
+	var table = tmpl.ms.Table({items: sourceTexts.map((v, i) => ({sourceText: v, translatedText: translations[i].translatedText})), rowSelectEvent: (e) => {}, metaData: tableFields})
+	##
+	<div class="brsb-Learner-Translate">
+		##%table##
+	</div>
+</template>
+</body>
+
+
+
+<input type="hidden" id="pubMediaServer" value="apps.jw.org">
+
+// https://download-a.akamaihd.net/files/media_periodical/d0/w_KO_201912_06.mp3
+
+// https://apps.jw.org/GETPUBMEDIALINKS?langwritten=KO&txtCMSLang=KO&fileformat=mp3&docid=2019687
+// https://apps.jw.org/GETPUBMEDIALINKS?langwritten=KO&txtCMSLang=KO&fileformat=mp3&pub=nwt&booknum=1&track=1
+// https://apps.jw.org/GETPUBMEDIALINKS?langwritten=KO&txtCMSLang=KO&fileformat=mp3&docid=202019362

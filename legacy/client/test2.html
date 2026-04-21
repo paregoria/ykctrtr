@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>
+
+  </title>
+
+<body>
+  <div>head1</div>
+  <template id="tm-test">
+    <!-- AAA -->
+    ##
+    try {
+    var a = function() {
+    console.log("----");
+    }
+    a();
+    } catch(e) {
+    //console.log(e);
+    }
+    ##
+    tm-test
+    <!---
+          <div id="div1" ##=data.class##>
+            <button data-bridge-event="##:function() {
+              console.log('test');
+              alert('ssss');
+            }##" data-bridge-var="##:aaa##" data-bridge-scope-key="##:'aaa'##">##=data.label##</button>
+          </div>
+          ##%tmpl.bs.Button({label: 'XXX', event: function() {
+            console.log('0000000000');
+          }})##
+          ###console.log(1, tmplScope.aaa)##
+          ###console.log(2, aaa)##
+          --->
+
+  </template>
+
+
+  <br />
+
+
+  <script src="lib/jquery/jquery.min.js"></script>
+  <script type="text/javascript" src="lib/bridge/js/bridge.template.js"></script>
+  <link rel="import" href="/lib/bridge/template/bootstrap3/bridge.bootstrap3.components.html">
+  <script type="text/javascript">
+
+    var html = bridge.tmplTool.addTmpls(document.body, false);
+
+    document.body.appendChild(tmpl.tm.test({ label: 'ABC' }).element);
+
+  </script>
+</body>
+
+</html>

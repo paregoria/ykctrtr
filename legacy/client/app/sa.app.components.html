@@ -1,0 +1,326 @@
+<body>
+
+  <template id="sa-App-Run">
+  <style id="style-sa-App-Run">
+    .sa-App-Run {
+      background-color: #555555;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: calc(100vh);
+    }
+  </style>
+  ##
+  loginChecker(function() {
+    var login_after_url = sessionStorage.getItem('login_after_url');
+    if (login_after_url) {
+      sessionStorage.removeItem('login_after_url');
+      location.href = login_after_url;
+      return;
+    }
+    layoutArea.appendChild(tmpl.sa.AppMenu({}).element);
+  }, function() {
+    layoutArea.appendChild(tmpl.sa.AppLoginForm({}).element);
+  });
+  ##
+  <div class="sa-App-Run" data-bridge-var="##:layoutArea##"></div>
+</template>
+
+
+  <template id="sa-App-Login-Form">
+  <style id="style-sa-App-Login-Form">
+    .sa-App-Login-Form .wrapper {
+      background: #ffffff url('favicon.png') no-repeat no-repeat center 14px;
+      border-radius: 10px;
+      width: 300px;
+      padding: 24px 24px 24px;
+      box-shadow: 0 2px 2px 0 rgba(0,0,0,0.14), 0 3px 1px -2px rgba(0,0,0,0.12), 0 1px 5px 0 rgba(0,0,0,0.2);
+    }
+    .sa-App-Login-Form .title {
+      margin-bottom: 200px;
+      color: #ffffff;
+      text-align: center;
+      /* font-size: 12pt; */
+      background-color: rgba(255, 119, 0, 0.7);
+      width: 100px;
+      float: right;
+      border-radius: 10px;
+    }
+    .sa-App-Login-Form .mdl-textfield {
+      padding: 10px 0;
+    }
+    .sa-App-Login-Form .mdl-textfield__label {
+      top: 14px;
+    }
+    .sa-App-Login-Form .mdl-textfield__label:after {
+      bottom: 10px;
+    }
+    .sa-App-Login-Form .mdl-button {
+      margin-top: 10px;
+    }
+    .sa-App-Login-Form .messageArea {
+      color: red;
+    }
+  </style>
+  ##
+  var id = tmpl.mdl.TextField({label: 'ID', name: 'login_id'});
+  var password = tmpl.mdl.TextField({label: 'PASSWORD', name: 'password', type: 'password'});
+  var loginButton = tmpl.mdl.Button({label: 'Login', options: ['raised', 'colored'], event: function() {
+    messageArea.reflash({content: ''});
+    var form = bridge.form.editor(loginElement, {
+      login_id: {label: 'ID', rule : {isNullAble : false}},
+      password: {label: 'PASSWORD', rule : {isNullAble : false}}
+    });
+
+    if (form.validate()) conn.common.reqExecMethod('reqExecLogin', 'login', form.values).request(function(data) {
+      var _id = data.reqExecLogin._id;
+      if (_id) {
+        loginChecker(function(session) {
+          location.reload();
+        }, function() {
+
+        });
+      } else {
+        messageArea.reflash({content: data['reqExecLogin'].warm});
+      }
+    });
+  }});
+  var messageArea = tmpl.br.Div({content: '', class: 'messageArea'});
+  ##
+  <div class="sa-App-Login-Form" data-bridge-var="##:loginElement##">
+    <div class="wrapper">
+      <div class="title">Service App</div>
+      ##%id##
+      ##%password##
+      ##%messageArea##
+      ##%loginButton##
+    </div>
+  </div>
+</template>
+
+  <template id="sa-App-Account-Edit">
+  <style id="style-sa-App-Account-Edit">
+    .sa-App-Login-Form .wrapper {
+      background: #ffffff url('favicon.png') no-repeat no-repeat center 14px;
+      border-radius: 10px;
+      width: 300px;
+      padding: 24px 24px 24px;
+      box-shadow: 0 2px 2px 0 rgba(0,0,0,0.14), 0 3px 1px -2px rgba(0,0,0,0.12), 0 1px 5px 0 rgba(0,0,0,0.2);
+    }
+    .sa-App-Account-Edit .title {
+      margin-bottom: 200px;
+      color: #ffffff;
+      text-align: center;
+      /* font-size: 12pt; */
+      background-color: rgba(255, 119, 0, 0.7);
+      width: 100px;
+      float: right;
+      border-radius: 10px;
+    }
+    .sa-App-Account-Edit .mdl-textfield {
+      padding: 10px 0;
+    }
+    .sa-App-Account-Edit .mdl-textfield__label {
+      top: 14px;
+    }
+    .sa-App-Account-Edit .mdl-textfield__label:after {
+      bottom: 10px;
+    }
+    .sa-App-Account-Edit .mdl-button {
+      margin-top: 10px;
+    }
+    .sa-App-Login-FormAccount-Edit .messageArea {
+      color: red;
+    }
+  </style>
+  ##
+  var id = tmpl.mdl.TextField({label: 'ID', name: 'login_id'});
+  var password = tmpl.mdl.TextField({label: 'PASSWORD', name: 'password', type: 'password'});
+  var loginButton = tmpl.mdl.Button({label: 'Login', options: ['raised', 'colored'], event: function() {
+    messageArea.reflash({content: ''});
+    var form = bridge.form.editor(loginElement, {
+      login_id: {label: 'ID', rule : {isNullAble : false}},
+      password: {label: 'PASSWORD', rule : {isNullAble : false}}
+    });
+
+    if (form.validate()) conn.common.reqExecMethod('reqExecLogin', 'login', form.values).request(function(data) {
+      var _id = data.reqExecLogin._id;
+      if (_id) {
+        loginChecker(function(session) {
+          location.reload();
+        }, function() {
+
+        });
+      } else {
+        messageArea.reflash({content: data['reqExecLogin'].warm});
+      }
+    });
+  }});
+  var messageArea = tmpl.br.Div({content: '', class: 'messageArea'});
+  ##
+  <div class="sa-App-Login-Form" data-bridge-var="##:loginElement##">
+    <div class="wrapper">
+      <div class="title">Service App</div>
+      ##%id##
+      ##%password##
+      ##%messageArea##
+      ##%loginButton##
+    </div>
+  </div>
+</template>
+
+
+  <template id="sa-App-Menu">
+  <style id="style-sa-Menu">
+    .sa-App-Menu {
+      width: 400px;
+    }
+    .sa-App-Menu > * {
+      width: 100%;;
+    }
+    .sa-App-Menu .mdl-chip {
+      padding: 10px;
+      width: calc(100% - 20px);
+      cursor: pointer;
+    }
+    .sa-App-Menu .mdl-chip__text {
+      width: calc(100% - 72px);
+    }
+    .sa-App-Menu .mdl-button {
+      border-radius: 16px;
+      height: 52px;
+      margin: 2px;
+    }
+  </style>
+  ##
+  var menu = [
+    tmpl.mdl.Chip({
+      label: 'TERRITORY APP',
+      options: ['deletable', 'contact'],
+      img: 'favicon.png',
+      action: {icon: 'exit_to_app'},
+      event: function() {
+        location.href = '/app/trtr/';
+      }
+    }),
+    tmpl.mdl.Chip({
+      label: 'BOARD',
+      options: ['deletable', 'contact'],
+      img: 'board/baseline_developer_board_black_48dp.png',
+      //action: {icon: 'border_color'},
+      event: function() {
+        location.href = './board';
+      }
+    }),
+    tmpl.mdl.Chip({
+      label: 'STATISTICS APP',
+      options: ['deletable', 'contact'],
+      img: 'statistics/chart_black_48dp.png',
+      // action: {icon: 'border_color'},
+      event: function() {
+        location.href = './statistics';
+      }
+    }),
+    tmpl.mdl.Chip({
+      label: 'FIND APP',
+      options: ['deletable', 'contact'],
+      img: 'find/twotone_find_in_page_black_48dp.png',
+      // action: {icon: 'border_color'},
+      event: function() {
+        location.href = './find';
+      }
+    }),
+
+    (!auth('trtr_setting'))
+      ? null
+      : tmpl.mdl.Chip({
+          label: 'Manager',
+          options: ['deletable', 'contact'],
+          img: 'manager/twotone_settings_black_48dp.png',
+          // action: {icon: 'border_color'},
+          event: function() {
+            location.href = './manager';
+          }
+        }),
+
+    tmpl.mdl.Chip({
+      label: 'RESET APP',
+      options: ['deletable', 'contact'],
+      img: 'baseline_history_black_48dp.png',
+      //action: {icon: 'border_color'},
+      event: function() {
+        localStorage.clear();
+        sessionStorage.clear();
+        alert('設定をリセットしました。');
+      }
+    }),
+
+    /*tmpl.mdl.Card({
+      class: 'demo-card-event',
+      shadow: 2,
+      title: {
+        type: 'h4',
+        class: '',
+        options: ['expand'],
+        content: '区域アプリ'
+      },
+      actions: {
+        options: ['border'],
+        items: [
+          {href: '/app/trtr', label: '実行', options: ['colored']},
+          '<div class="mdl-layout-spacer"></div>',
+          '<i class="material-icons">event</i>'
+        ]
+      }
+    }),*/
+
+    tmpl.mdl.Button({label: 'Change Password', options: ['raised', 'accent'], prop: {style: 'float: right;'}, event: () => {
+      let passwordInput = tmpl.mdl.TextField({label: '新しいパスワード', type:'password', options: ['floating-label']});
+      let passwordInput2 = tmpl.mdl.TextField({label: '新しいパスワード(確認)', type:'password', options: ['floating-label']});
+      let dialog = tmpl.mdl.Dialog({
+        title: 'パスワード変更',
+        class: 'app-dialog password-change-dialog',
+        content: [passwordInput, passwordInput2],
+        actions: {
+          items: [{
+            label: '更新', class: 'left', options: ['raised', 'colored'],
+            event: () => {
+              if (!passwordInput.value()) {
+                return;
+              }
+              if (passwordInput.value() != passwordInput2.value()) {
+                alert('パスワードが一致しません。');
+                return;
+              }
+              if (!confirm('パスワードを変更します。よろしいでしょうか？')) {
+                return;
+              }
+              conn.loginUser
+                .reset()
+                .reqExecMethod('reqExecUpdateLoginUserPassword', 'updateLoginUserPassword', {password: passwordInput.value(), password2: passwordInput2.value()})
+                .request(function(result) {
+                  if (result.error) {
+                    alert(result.error);
+                  } else {
+                    alert('パスワードを更新しました。');
+                    dialog.remove();
+                  }
+              });
+            }
+          }]
+        },
+        close: function() {
+          dialog.remove();
+        }
+      });
+      document.body.appendChild(dialog.element);
+      dialog.showModal();
+
+    }}),
+    tmpl.mdl.Button({label: 'Logout', options: ['raised', 'colored'], prop: {style: 'float: right;'}, event: logout})
+  ];
+  ##
+  <div class="sa-App-Menu">##%menu##</div>
+</template>
+
+</body>

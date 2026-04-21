@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="theme-color" content="#ff7700" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width initial-scale=1.0 maximum-scale=1.0 user-scalable=yes" />
+  <script src="repo/webcomponentsjs/0.7.12/webcomponents.min.js"></script>
+
+  <script src="lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+  <script src="lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+  <script src="lib/bridge/polyfill/MDN.polyfill.Element.js"></script>
+
+  <script src="lib/bridge/js/bridge.template.js"></script>
+  <script src="lib/bridge/js/connector/bridge.connector.js"></script>
+
+  <script type="text/javascript">
+    var run = function () {
+      bridge.idName = '_id';
+      Login.loginChecker(function (session) {
+        tmpl.kca.Base({}, document.body);
+      });
+    }
+  </script>
+  <link rel="import" href="template/kca.components.html" onload="run();">
+
+  <style>
+    html,
+    body {
+      height: 100%;
+      margin: 0px;
+    }
+
+    textarea {
+      height: 100%;
+      width: 100%;
+    }
+
+    #login {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin: auto;
+      width: 300px;
+      height: 300px;
+    }
+  </style>
+
+  <script type="text/javascript">
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "lib/bridge/js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+        });
+      }
+      document.head.appendChild(script);
+    }
+  </script>
+
+</head>
+
+<body>
+
+</body>
+
+</html>

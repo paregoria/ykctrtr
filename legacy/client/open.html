@@ -1,0 +1,67 @@
+
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>전화 구역 찾기</title>
+    <meta name="viewport" content="initial-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" type="text/css" href="//paregoria.ddns.net/trtr/css/classic.css">
+    <script src="//paregoria.ddns.net/trtr/js/jquery.min.js"></script>
+    <script src="//paregoria.ddns.net/trtr/js/jquery.columns.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $.ajax({
+                url: '//ykctrtr.herokuapp.com/bridge',
+                type:'POST',
+                data: {req : [ {"key":"data","method":"openList","parm":{},"dataName":"trtr"}]},
+                dataType: 'json',
+                success: function (json) {
+                    example8 = $('#columns').columns({
+                        data: json.data,
+                        schema: [
+                            {
+                                "header": "tel",
+                                "key": "tel"
+                            },
+                            {
+                                "header": "name",
+                                "key": "name"
+                            },
+                            {
+                                "header": "class",
+                                "key": "class"
+                            },
+                            {
+                                "header": "town",
+                                "key": "town"
+                            },
+                            {
+                                "header": "chome",
+                                "key": "chome"
+                            },
+                            {
+                                "header": "banchi",
+                                "key": "banchi"
+                            },
+                            {
+                                "header": "gou",
+                                "key": "gou"
+                            },
+                            {
+                                "header": "address2",
+                                "key": "address2"
+                            }
+                        ]
+                    });
+                }
+            });
+        });
+    </script>
+</head>
+
+<body>
+    <div id="columns"></div>
+</body>
+
+</html>

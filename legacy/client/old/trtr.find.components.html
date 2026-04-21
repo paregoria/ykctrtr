@@ -1,0 +1,902 @@
+<script src="/lib/bridge/js/bridge.template.js"></script>
+<script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+<script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+<script src="/js/kanaConverter.js"></script>
+
+<link rel="import" href="/lib/bridge/template/bridge.ui.components.html">
+<link rel="import" href="/lib/bridge/template/bootstrap3/bridge.bootstrap3.components.html">
+<link rel="import" href="/lib/bridge/template/googleapis/maps/bridge.googleapis.map.components.html">
+<link rel="import" href="/template/d3js.components.html">
+<link rel="import" href="/template/login.bs.components.html">
+
+<body>
+  <template id="trfi-Base">
+    <style id="style-trfi-Base">
+      .trfi-Base {
+        height: calc(100% - 1px);
+      }
+
+      .trfi-Base .navbar-nav>li>a,
+      .navbar-brand {
+        padding-top: 10px !important;
+        padding-bottom: 0 !important;
+        height: 40px;
+      }
+
+      .trfi-Base .navbar {
+        min-height: 40px !important;
+
+      }
+
+      .trfi-Base .navbar-toggle {
+        margin-top: 2px;
+        margin-bottom: 0px;
+      }
+
+      .trfi-Base .container-fluid {
+        height: calc(100% - 58px);
+        padding-top: 10px;
+        overflow-y: auto;
+      }
+
+      .trfi-Base .class-name {
+        z-index: 100;
+        position: relative;
+      }
+    </style>
+    ##
+    var findResult = tmpl.trfi.FindResult({});
+    var finAddressData = tmpl.trfi.FindAddressData({});
+    var editFindTrtr = tmpl.trfi.EditFindTrtr({});
+    commonObj.findResult = findResult;
+    commonObj.finAddressData = finAddressData;
+    commonObj.editFindTrtr = editFindTrtr;
+
+    var menuButtonGroup = commonObj.menuButtonGroup = tmpl.bs.ButtonGroups({
+    typeClass: 'justified',
+    active: true,
+    items: [
+    {label: '기존 구역 확인', event: function(e) {
+    mainArea.replaceChild(finAddressData.element, mainArea.firstElementChild);
+    }},
+    {label: '찾은 구역', event: function(e) {
+    mainArea.replaceChild(findResult.element, mainArea.firstElementChild);
+    findResult.searchReflash();
+    }},
+    {label: '구역 추가', class: 'active', event: function(e) {
+    mainArea.replaceChild(editFindTrtr.element, mainArea.firstElementChild);
+    editFindTrtr.mapReflash();
+    }}
+    ]
+    });
+    tmplScope.moveTo = function(scope) {
+    mainArea.replaceChild(scope.element, mainArea.firstElementChild);
+    }
+    ##
+    <div class="trfi-Base">
+      <div class="container-fluid">
+        <div class="mainArea" data-bridge-var="##:mainArea##">
+          ##%editFindTrtr##
+        </div>
+      </div>
+      ##%tmpl.bs.Label({label: FIND_CLASS, typeClass: 'info', class: 'class-name'})##
+      ##%menuButtonGroup##
+    </div>
+  </template>
+
+  <template id="trfi-FindAddressData">
+    <style id="style-trfi-FindAddressData">
+      .trfi-FindAddressData .row {}
+
+      .trfi-FindAddressData .search ul {
+        border: 1px solid #dddddd;
+        overflow-y: auto;
+        height: 180px;
+      }
+
+      .trfi-FindAddressData .row ul li {
+        padding: 5px;
+      }
+    </style>
+    ##
+    //var kusQuery = [{"$group": {"_id": {'city_name': '$city_name', 'city_furi': '$city_furi'}}}];
+    zipcodeConn.reqDistinct('kus', 'city_name', {city_name: {$regex: '^(川崎|横浜).*'}}).request(function(result) {
+    /*
+    result.machis.sort(function (a, b) {
+    return a._id.city_furi.localeCompare(b._id.city_furi);
+    });
+    */
+    kuSelect.appendChild(tmpl.bs.ListGroup({
+    items: result.kus, active: true,
+    /*content: function(obj) {
+    return obj._id.city_name;
+    },*/
+    event: function(e, city) {
+
+    var machisQuery = [{$match: {city_name: city, town_name: {$ne: ''}} }, {"$group": {"_id": {'town_name':
+    '$town_name', 'town_furi': '$town_furi'}}}];
+    zipcodeConn.reqAggregate('machis', machisQuery).request(function(result) {
+    result.machis.sort(function (a, b) {
+    return a._id.town_furi.localeCompare(b._id.town_furi);
+    });
+    result.machis.unshift({_id: {town_name: '전체 선택'}});
+    machiSelect.replaceChild(tmpl.bs.ListGroup({
+    items: result.machis, active: true,
+    content: function(obj) {
+    return obj._id.town_name;
+    },
+    badge: function(obj) {
+    //return obj._id.town_furi;
+    return kanaConverter.convertKanaToOneByte(obj._id.town_furi);
+    },
+    event: function(e, town) {
+    var query = {cityward: city};
+    if (town._id && town._id.town_name != '전체 선택') query['town'] = town._id.town_name;
+    searchTrtr(query, nearbyLabel, nearbyList);
+    }}).element, machiSelect.firstElementChild);
+    });
+    }}).element);
+    });
+    var nearbyLabel = null;
+    ##
+    <div class="trfi-FindAddressData">
+      <div class="row search">
+        <div class="col-xs-6" data-bridge-var="##:kuSelect##"></div>
+        <div class="col-xs-6" data-bridge-var="##:machiSelect##">
+          <ul></ul>
+        </div>
+      </div>
+      ##%nearbyLabel = tmpl.bs.Label({})##
+      <div class="row">
+        <div class="col-xs-12" data-bridge-var="##:nearbyList##">
+          <ul></ul>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="trfi-FindResult">
+    <style id="style-trfi-FindResult">
+      .trfi-FindResult .search ul {
+        border: 1px solid #dddddd;
+        overflow-y: auto;
+        height: 180px;
+      }
+
+      .trfi-FindResult .row ul li {
+        padding: 5px;
+      }
+
+      .trfi-FindResult .result ul li {
+        display: flow-root;
+      }
+
+      .trfi-FindResult {
+        padding-bottom: 300px;
+      }
+
+      .trfi-FindResult .list-group-item .label {
+        float: right;
+        font-size: 100%;
+        margin-left: 4px;
+      }
+    </style>
+    ##
+    var query = null;
+    var extender = {
+    content: function(edata) {
+    var contentArray = [fullAddress(edata)];
+    if (edata._update.first_update_user === loginChecker._id || loginChecker._auth.trtr._write == 10) {
+    contentArray.push(tmpl.bs.Label({label: '삭제', typeClass: 'danger', event: function() {
+    if (confirm(edata.uid + ' 을 삭제 합니까?')) {
+    trtrConn.reqDelete('delete', edata._id).request(function(result) {
+    if (query) searchTrtr(query, nearbyLabel, nearbyList, extender);
+    alert('삭제 하였습니다.');
+    });
+    }
+    }}));
+    contentArray.push(tmpl.bs.Label({label: '수정', typeClass: 'success', event: function() {
+    //commonObj.base.moveTo(commonObj.editFindTrtr);
+    commonObj.menuButtonGroup.buttons[2].element.click();
+    commonObj.editFindTrtr.resetForEdit(edata);
+    }}));
+    }
+    contentArray.push(tmpl.bs.Badge({label: edata.name}));
+    return contentArray;
+    },
+    badge: null
+    }
+    zipcodeConn.reqDistinct('kus', 'city_name', {city_name: {$regex: '^(川崎|横浜).*'}}).request(function(result) {
+    result.kus.unshift('전체선택');
+    kuSelect.appendChild(tmpl.bs.ListGroup({items: result.kus, active: true, event: function(e, city) {
+    query = {fileno: FIND_FILE_NO};
+    if (city == '전체선택') {
+    delete query['cityward'];
+    } else {
+    query['cityward'] = city;
+    }
+    searchTrtr(query, nearbyLabel, nearbyList, extender);
+    }}).element);
+    });
+
+    tmplScope.searchReflash = function() {
+    if (query) searchTrtr(query, nearbyLabel, nearbyList, extender);
+    }
+
+    var nearbyLabel = null;
+    ##
+    <div class="trfi-FindResult">
+      <div class="row search">
+        <div class="col-xs-12" data-bridge-var="##:kuSelect##"></div>
+      </div>
+      ##%nearbyLabel = tmpl.bs.Label({})##
+      <div class="row result">
+        <div class="col-xs-12" data-bridge-var="##:nearbyList##">
+          <ul></ul>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="trfi-EditFindTrtr">
+    <style id="style-trfi-EditFindTrtr">
+    </style>
+    ##
+    var form = tmpl.brbs.Form({
+    //class: 'form-horizontal',
+    fieldData: trtr_fields,
+    formData: {}
+    });
+
+    var formObj = bridge.form.editor(form.element, trtr_fields);
+    form.data.formObj = formObj;
+    var addressLabel = tmpl.bs.Label({label: ''});
+    var mapScope = bridge.tmpl('google-map-basic')({
+    height: '300px',
+    //center: new google.maps.LatLng(35.5394635, 139.6449921),
+    marker: {
+    draggable: true
+    }
+    });
+    var editFindTrtrSearch = tmpl.trfi.EditFindTrtrSearch({formObj: formObj, addressLabel: addressLabel, mapScope:
+    mapScope, nextEvent: function() {
+    editFindTrtrSearch.replace(editFindTrtrEditor);
+
+    var center = new google.maps.LatLng(formObj.get('lat').target.value, formObj.get('lng').target.value);
+    google.maps.event.trigger(form.mapScope.map, 'resize');
+    form.mapScope.map.setCenter(center);
+    form.mapScope.marker.setPosition(center);
+    }});
+    var clearSearch = function() {
+    editFindTrtrSearch.addressSelect.reflash({items:[]});
+    var nearbyList = editFindTrtrSearch.nearbyList;
+    while (nearbyList.firstElementChild) nearbyList.removeChild(nearbyList.firstElementChild);
+    }
+    var editFindTrtrEditor = tmpl.trfi.EditFindTrtrEditor({formObj: formObj, addressLabel: addressLabel, form: form,
+    prevEvent: function() {
+    editFindTrtrEditor.replace(editFindTrtrSearch);
+    var center = new google.maps.LatLng(formObj.get('lat').target.value, formObj.get('lng').target.value);
+    google.maps.event.trigger(mapScope.map, 'resize');
+    mapScope.map.setCenter(center);
+    mapScope.marker.setPosition(center);
+    }, formOkCallback: function() {
+    clearSearch();
+    //form.reflash();
+    //formObj = bridge.form.editor(form.element, trtr_fields);
+    formObj.clearAll();
+    editFindTrtrEditor.replace(editFindTrtrSearch);
+    }});
+
+    tmplScope.mapReflash = function() {
+    google.maps.event.trigger(mapScope.map, 'resize');
+    }
+    tmplScope.resetForEdit = function(edata) {
+    //formObj = bridge.form.editor(form.element, trtr_fields);
+    formObj.clearAll();
+    Object.keys(edata).forEach(function(key) {
+    var input = formObj.get(key);
+    if (input) input.target.value = edata[key];
+    });
+    //formObj = bridge.form.editor(form.element, trtr_fields);
+    try {
+    editFindTrtrSearch.replace(editFindTrtrEditor);
+    } catch(e) {
+    }
+
+    clearSearch();
+    var center = new google.maps.LatLng(edata.lat, edata.lng);
+    google.maps.event.trigger(form.mapScope.map, 'resize');
+    form.mapScope.map.setCenter(center);
+    form.mapScope.marker.setPosition(center);
+    }
+    ##
+    <div class="trfi-EditFindTrtr">
+      ##%tmpl.bs.Alerts({styleClass: 'info', content: '<b>① ~ ④ 의 과정을 거쳐서 마지막에 등록 버튼을 눌러 주세요.</b>'})##
+      ##%editFindTrtrSearch##
+      ##%editFindTrtrEditor##
+    </div>
+    ###
+    setTimeout(function() {
+    editFindTrtrEditor.replace(editFindTrtrSearch);
+    }, 10);
+    ##
+  </template>
+  <template id="trfi-EditFindTrtr-Search">
+    <style id="style-trfi-EditFindTrtr-Search">
+      .trfi-EditFindTrtr-Search ul {
+        border: 1px solid #dddddd;
+        overflow-y: auto;
+        height: 180px;
+      }
+
+      .trfi-EditFindTrtr-Search ul li {
+        padding: 5px;
+      }
+
+      .trfi-EditFindTrtr-Search .btn-group-justified {
+        position: fixed;
+        bottom: 37px;
+        left: 0;
+      }
+
+      .trfi-EditFindTrtr-Search .reverse-geocoding-button {
+        margin-bottom: 10px;
+      }
+    </style>
+    ##
+    var formObj = data.formObj;
+    var addressLabel = data.addressLabel;
+    var mapScope = data.mapScope;
+
+    var inputAddress = tmpl.bs.Field({type: 'text', label: '지도 검색 주소 입력', placeholder: '예) 川島町１４０４'});
+    var geocodingButton = bridge.tmpl('google-map-geocoding-button')({
+    tmpl: tmpl.bs.Button,
+    styleClass: 'primary',
+    label: '주소 -> 좌표 변환',
+    map: mapScope.map,
+    marker: mapScope.marker,
+    address: function() {
+    return inputAddress.input.value;
+    },
+    event: function(e) {
+    var value = inputAddress.input.value.trim();
+    if (!value) {
+    alert('지도 검색용 주소를 입력해 주세요.');
+    e.stopImmediatePropagation();
+    }
+    },
+    /*
+    callback: function(latLang, marker) {
+    formObj.get('lat').target.value = latLang.lat();
+    formObj.get('lng').target.value = latLang.lng();
+    }
+    */
+    });
+
+    var reverseGeocodingButton = bridge.tmpl('google-map-reverse-geocoding-button')({
+    tmpl: tmpl.bs.Button,
+    class: 'reverse-geocoding-button',
+    styleClass: 'primary',
+    label: '좌표 -> 주소 변환',
+    latLng: function(eData) {
+    return mapScope.marker.getPosition();
+    },
+    callback: function(result) {
+    var items = new Array();
+    result.forEach(function(obj) {
+    items.push({formatted_address: obj.formatted_address, value: obj});
+    });
+    addressSelect.reflash({
+    //metaData: [{name: 'formatted_address', label: 'Address'}],
+    //thead: [{label: '주소 선택'}],
+    content: function(obj) {
+    return obj.formatted_address;
+    },
+    items: items
+    });
+    }
+    });
+
+    var addressSelect = tmpl.bs.ListGroup({class:'addressSelect', active: true, event: function(e, edata) {
+    var selected = edata;
+
+    var name = formObj.get('name').target.value;
+    var tel = formObj.get('tel').target.value;
+    var description = formObj.get('description').target.value;
+
+    addressLabel.reflash({label: selected.formatted_address});
+    addressParser(selected.value, formObj);
+    zipToAddress(formObj.get('zipcode').target.value, formObj);
+    var cityward = formObj.get('cityward').target.value;
+    var town = formObj.get('town').target.value;
+
+    searchTrtr({cityward: cityward, town: town}, nearbyLabel, nearbyList);
+
+    var latLng = mapScope.marker.getPosition();
+    formObj.get('lat').target.value = latLng.lat();
+    formObj.get('lng').target.value = latLng.lng();
+
+    //formObj.get('name').target.value = inputName.input.value;
+    //formObj.get('tel').target.value = inputTel.input.value;
+    formObj.get('fileno').target.value = FIND_FILE_NO;
+    formObj.get('supplier').target.value = FIND_SUPPLIER;
+    formObj.get('class').target.value = FIND_CLASS;
+    formObj.get('notice').target.value = FIND_NOTICE;
+
+    formObj.get('name').target.value = name;
+    formObj.get('tel').target.value = tel;
+    formObj.get('description').target.value = description;
+    }});
+    tmplScope.addressSelect = addressSelect;
+    var nearbyLabel = null;
+    ##
+    <div class="trfi-EditFindTrtr-Search">
+      ##%tmpl.bs.Label({typeClass: 'success', label: '① 대략적인 주소로 지도 검색'})##
+      ##%inputAddress##
+      ##%geocodingButton##
+      <br /><br />
+      ##%tmpl.bs.Label({typeClass: 'success', label: '② 필요한 경우 지도에서 정확한 좌표로 마커를 이동'})##
+      ##%mapScope##
+      <br />
+      ##%tmpl.bs.Label({typeClass: 'success', label: '③ 마커 좌표로 부터 입력용 주소 검색 & 선택'})##
+      ##%tmpl.bs.Label({typeClass: '', label: '주소 선택을 변경하시면 ④ 의 주소 관련 입력란이 리셋됩니다.'})##
+      <br />
+      ##%reverseGeocodingButton##
+      ##%addressSelect##
+      ##%tmpl.bs.Label({label: '기존 구역과의 중복 확인'})##
+      ##%nearbyLabel = tmpl.bs.Label({})##
+      <div data-bridge-var="##:nearbyList##" data-bridge-scope-key="##:'nearbyList'##">
+        <ul></ul>
+      </div>
+      ##%tmpl.bs.ButtonGroups({
+      typeClass: 'justified',
+      items: [{label: '다음 ▶︎', event: [function(e) {
+      var selected = addressSelect.element.querySelector('li.active');
+      if (!selected) {
+      e.stopImmediatePropagation();
+      alert('③ 에서 주소를 선택해 주세요.');
+      }
+      }, data.nextEvent], styleClass: 'warning'}]})##
+      <br><br>
+    </div>
+  </template>
+  <template id="trfi-EditFindTrtr-Editor">
+    <style id="style-trfi-EditFindTrtr-Editor">
+      .trfi-EditFindTrtr-Editor .well {
+        border: 1px solid #dddddd;
+        /*overflow-y: auto;
+      height: 500px;*/
+      }
+
+      .trfi-EditFindTrtr-Editor .form-control[disabled],
+      .form-control[readonly],
+      fieldset[disabled] .form-control {
+        background-color: #eee;
+        opacity: 1;
+      }
+
+      .trfi-EditFindTrtr-Editor .btn-group-justified {
+        position: fixed;
+        bottom: 37px;
+        left: 0;
+      }
+    </style>
+    ##
+    var formObj = data.formObj;
+    var addressLabel = data.addressLabel;
+    var form = data.form;
+    var formOkCallback = data.formOkCallback;
+
+    var formOkEvent = function() {
+    formObj.flash();
+    if (formObj.validate()) {
+    trtrConn.reset().reqAggregate('uid', [{"$group": {"_id": "", "max_uid": {"$max":
+    "$uid"}}}]).request(function(result) {
+    var uid = parseInt(result.uid[0].max_uid || 0) + 1;
+    var isNew = !formObj.values.uid;
+    if (isNew) formObj.values.uid = uid.toString();
+    trtrConn.reset().reqSave('reqSave', formObj.values).request(function(saveData) {
+    if (result.error) {
+    alert(result.error);
+    return;
+    }
+    if (isNew) {
+    alert('uid: ' + uid + ' 로 신규 등록 되었습니다.');
+    } else {
+    alert('수정 하였습니다.');
+    }
+    if (formOkCallback) formOkCallback();
+    });
+    });
+    }
+    };
+    ##
+    <div class="trfi-EditFindTrtr-Editor">
+      ##%tmpl.bs.Label({typeClass: 'success', label: '④ 기존 구역과 중복 되지 않으면 추가 정보 (호실, 이름 등) 입력'})##
+      ##%addressLabel##
+      <div class="well">
+        ##%form##
+      </div>
+      ##%tmpl.bs.ButtonGroups({
+      typeClass: 'justified',
+      items: [
+      {label: '◀︎ 이전', event: data.prevEvent, styleClass: 'warning'},
+      {label: '⑤ 구역 정보 등록', event: formOkEvent, styleClass: 'primary'}
+      ]})##
+      <br /><br />
+    </div>
+  </template>
+</body>
+
+<style>
+  @keyframes fadeIn {
+    0% {
+      opacity: 0
+    }
+
+    1% {
+      height: 100%;
+    }
+
+    100% {
+      opacity: 1
+    }
+  }
+
+  @keyframes fadeOut {
+    0% {
+      opacity: 1
+    }
+
+    99% {
+      height: 100%
+    }
+
+    100% {
+      opacity: 0;
+      height: 0;
+    }
+  }
+
+  .fadeIn {
+    animation-duration: .367s;
+    animation-name: fadeIn;
+    animation-fill-mode: both;
+  }
+
+  .fadeOut {
+    animation-duration: .367s;
+    animation-name: fadeOut;
+    animation-fill-mode: both;
+  }
+
+
+  .btn-circle {
+    width: 30px;
+    height: 30px;
+    text-align: center;
+    padding: 6px 0;
+    font-size: 12px;
+    line-height: 1.428571429;
+    border-radius: 15px;
+  }
+
+  .btn-circle.btn-lg {
+    width: 50px;
+    height: 50px;
+    padding: 10px 16px;
+    font-size: 18px;
+    line-height: 1.33;
+    border-radius: 25px;
+  }
+
+  .btn-circle.btn-xl {
+    width: 70px;
+    height: 70px;
+    padding: 10px 16px;
+    font-size: 30px;
+    line-height: 1.33;
+    border-radius: 35px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    /*background: #f0f0f0 !important;*/
+    background: rgba(240, 240, 240, 1) !important;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #888888 !important;
+  }
+
+  .col-xs-1,
+  .col-sm-1,
+  .col-md-1,
+  .col-lg-1,
+  .col-xs-2,
+  .col-sm-2,
+  .col-md-2,
+  .col-lg-2,
+  .col-xs-3,
+  .col-sm-3,
+  .col-md-3,
+  .col-lg-3,
+  .col-xs-4,
+  .col-sm-4,
+  .col-md-4,
+  .col-lg-4,
+  .col-xs-5,
+  .col-sm-5,
+  .col-md-5,
+  .col-lg-5,
+  .col-xs-6,
+  .col-sm-6,
+  .col-md-6,
+  .col-lg-6,
+  .col-xs-7,
+  .col-sm-7,
+  .col-md-7,
+  .col-lg-7,
+  .col-xs-8,
+  .col-sm-8,
+  .col-md-8,
+  .col-lg-8,
+  .col-xs-9,
+  .col-sm-9,
+  .col-md-9,
+  .col-lg-9,
+  .col-xs-10,
+  .col-sm-10,
+  .col-md-10,
+  .col-lg-10,
+  .col-xs-11,
+  .col-sm-11,
+  .col-md-11,
+  .col-lg-11,
+  .col-xs-12,
+  .col-sm-12,
+  .col-md-12,
+  .col-lg-12 {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+</style>
+
+<script>
+
+  if (window.location.port) {
+    var script = document.createElement('script');
+    script.src = "lib/bridge/js/util/bridge.loader.js";
+    script.async = '';
+    script.onload = function () {
+      bridge.loader.load(['socket.io/socket.io.js'], function () {
+        bridge.liveReload.start();
+      });
+    }
+    document.head.appendChild(script);
+  }
+
+  if (bridge.tmplTool) {
+    var HTMLImports = HTMLImports;
+    bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+        : (document._currentScript || document.currentScript).ownerDocument.body);
+    console.log('trtr.find.components.html');
+  }
+
+  var masterScope = {
+    dataList: [],
+  };
+  var setting = sessionStorage.getItem('trtr_setting');
+  var saveSetting = function (parm) {
+    Object.assign(setting, parm);
+    sessionStorage.setItem('trtr_setting', JSON.stringify(setting));
+  }
+  var allClose = function () {
+    masterScope.baseTop.close();
+    masterScope.baseMenu.close();
+  }
+  var loginChecker = null;
+  Login.loginChecker(function (session) {
+    loginChecker = JSON.parse(localStorage.getItem('loginChecker'));
+    if (!setting) {
+      new bridge.Connector({ dataName: 'trtr_setting' })
+        .reqList('settings', {}).request(function (result) {
+          if (result.error) {
+            alert(result.error);
+            return;
+          }
+          setting = { toggle: {} };
+          result.settings.forEach(function (parm) {
+            setting[parm._id] = parm.value;
+          });
+          saveSetting();
+          commonObj.base = tmpl.trfi.Base({});
+          document.body.appendChild(commonObj.base.element);
+        });
+    } else {
+      try {
+        setting = JSON.parse(setting);
+        commonObj.base = tmpl.trfi.Base({});
+        document.body.appendChild(commonObj.base.element);
+      } catch (e) {
+        setting = null;
+        sessionStorage.removeItem('trtr_setting');
+        location.reload();
+      }
+    }
+  });
+
+  var fullAddress = function (data) {
+    //place.searchLabel = '#' + place.uid + '# ' + place.cityward + place.town 
+    //  + [place.chome, place.banchi, place.gou].filter(Boolean).join('-') 
+    //  + ' ' + place.address2 + ' ' + place.name;
+    return data.fileno + '-' + data.serial + '(' + data.uid + ') ' + data.prefecture + data.cityward + data.town
+      + [data.chome, data.banchi, data.gou].filter(Number).join('-') + ' ' + data.address2; // + ' ' + data.name;
+  }
+
+  var trtr_fields = {
+    _id: { label: '#_id', readonly: true },
+    uid: { label: '#uid', readonly: true },
+    fileno: { label: '#区域番号', readonly: true },
+    serial: { label: '#serial', readonly: true },
+    supplier: { label: '#情報元', readonly: true, type: 'search', options: [] },//supplier},
+    class: { label: '#class', readonly: true },
+    map: {
+      custom: function (selected, values, data, tmplScope) {
+        var mapScope = tmplScope.mapScope = bridge.tmpl('google-map-basic')({
+          style: ' ',
+          height: '200px',
+          marker: {
+            lat: parseFloat(values.lat || 1), lng: parseFloat(values.lng || 1), draggable: true, event: {
+              dragend: function (e) {
+                data.formObj.get('lat').target.value = e.latLng.lat();
+                data.formObj.get('lng').target.value = e.latLng.lng();
+              }
+            }
+          },
+          header: [bridge.tmpl('google-map-geocoding-button')({
+            tmpl: tmpl.bs.Button,
+            label: '주소에서 좌표 찾기', icon: 'mapMarker', typeClass: 'command',
+            map: function (eData) {
+              return mapScope.map;
+            },
+            address: function (eData) {
+              data.formObj.flash();
+              var address = data.formObj.values;
+              return address.prefecture + address.cityward + address.town
+                + [address.chome, address.banchi, address.gou].filter(Boolean).join('-') + ' ' + address.address2
+            },
+            marker: function (eData) {
+              return mapScope.marker;
+            },
+            callback: function (latLang, marker) {
+              data.formObj.get('lat').target.value = latLang.lat();
+              data.formObj.get('lng').target.value = latLang.lng();
+              //tmplScope.mapScope.marker = marker;
+            }
+          })]
+        });
+        return tmplScope.mapScope;
+      }
+    },
+    lat: { label: '#緯度', readonly: true },
+    lng: { label: '#経度', readonly: true },
+    notice: { label: '#notice', readonly: true },
+    zipcode: {
+      label: '郵便番号', address_component_key: 'postal_code', event: {
+        change: function (e, edata, tmplElem, tmplScope) {
+          var formObj = tmplScope.mapScope.data.formObj;
+          var zipcode = e.target.value || '';
+          zipToAddress(zipcode, formObj);
+        }
+      }
+    },
+    prefecture: { label: '都道府県', rule: { isNullAble: false }, address_component_key: 'administrative_area_level_1' },
+    cityward: { label: '市区名', rule: { isNullAble: false }, address_component_key: 'locality' },
+    town: { label: '町名', rule: { isNullAble: false }, address_component_key: 'sublocality_level_1' },
+    phonetic_town: { label: '町名フリガナ' },
+    chome: { label: '丁目' },
+    banchi: { label: '番地', address_component_key: 'sublocality' },
+    gou: { label: '号' },
+    address2: { label: '住所2 (号室など)', address_component_key: 'premise' },
+    name: { label: '名前' },
+    tel: { label: '電話番号' },
+    description: { label: '備考' },
+    renderMessage: function (strArray) {
+      this.target.insertAdjacentHTML('afterend', '<span>' + strArray.join('<br/>') + '</span>');
+      this.target.parentElement.classList.add('has-error');
+    },
+    clearError: function (strArray) {
+      var desc = this.target.parentElement.querySelector('span');
+      if (desc) desc.remove();
+      this.target.parentElement.classList.remove('has-error');
+    }
+  }
+
+  var fieldKeys = Array.prototype.filter.call(Object.keys(trtr_fields), function (key) {
+    return trtr_fields[key].address_component_key;
+  });
+  var addressParser = function (address, formObj) {
+    formObj.clearAll();
+    var locality = new Array();
+    var sublocality = new Array();
+    address.address_components.forEach(function (addr) {
+      if (addr.types.includes('locality')) {
+        if (addr.types.includes('ward')) {
+          locality[1] = addr.long_name;
+        } else {
+          locality[0] = addr.long_name;
+        }
+      } else if (addr.types.includes('sublocality_level_3') || addr.types.includes('sublocality_level_4') || addr.types.includes('sublocality_level_5')) {
+        sublocality.push(toHan(addr.long_name));
+      } else if (addr.types.includes('sublocality_level_2')) {
+        formObj.get('chome').target.value = toHan(addr.long_name);
+      }
+    });
+    fieldKeys.forEach(function (fieldKey) {
+      formObj.get(fieldKey).target.value = null;
+      address.address_components.forEach(function (addr) {
+        if (addr.types.includes(trtr_fields[fieldKey].address_component_key)) {
+          formObj.get(fieldKey).target.value = addr.long_name;
+        }
+      });
+    });
+    formObj.get('cityward').target.value = locality.join('');
+    sublocality.reverse();
+    formObj.get('banchi').target.value = sublocality[0] || '';
+    formObj.get('gou').target.value = (sublocality[1] || '') + (sublocality[2] ? "-" + sublocality[2] : "");
+    formObj.get('zipcode').target.value = (formObj.get('zipcode').target.value || '').replace(/\-/g, '');
+  }
+
+  var zipToAddress = function (zipcode, formObj) {
+    zipcode = zipcode.replace(/\-/g, '');
+    zipcodeConn.reqData('addressData', parseInt(zipcode + '00')).request(function (cdata) {
+      if (cdata.addressData) {
+        formObj.get('phonetic_town').target.value = kanaConverter.convertKanaToOneByte(cdata.addressData.town_furi);
+      }
+    });
+  }
+
+  var toHan = function (str) {
+    if (str.match(/[^0-9a-zA-Z]/)) {
+      str = str.replace(/[^０-９]/g, '').replace(/[０-９]/g, function (s) {
+        return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+      });
+      return str;
+    }
+    return str;
+  }
+
+  var searchTrtr = function (query, countLabel, datalist, dataListExtend) {
+    while (datalist.firstElementChild) datalist.removeChild(datalist.firstElementChild);
+    countLabel.reflash({ label: '검색중..' });
+    trtrConn.reqList('search', query).request(function (result) {
+      countLabel.reflash({ label: '검색수: ' + result.search.length });
+      while (datalist.firstElementChild) datalist.removeChild(datalist.firstElementChild);
+      datalist.appendChild(
+        tmpl.bs.ListGroup(Object.assign({
+          items: result.search,
+          active: true,
+          event: {
+            load: function (target, edata) {
+              if (edata.serial === "0") {
+                target.classList.add('disabled');
+              }
+            }
+          },
+          content: function (edata) {
+            return fullAddress(edata);
+          },
+          badge: function (edata) {
+            return edata.name;
+          },
+        }, dataListExtend)).element);
+    });
+  }
+
+  var commonObj = {};
+  var zipcodeConn = new bridge.Connector({ dataName: 'zipcode' });
+  var trtrConn = new bridge.Connector({ dataName: 'trtr' });
+</script>

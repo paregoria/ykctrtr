@@ -1,0 +1,18 @@
+git submodule add https://github.com/wadolsh/bridge-js.git bridge-js
+
+
+mount bridge-js
+
+https://auth0.com/blog/four-types-of-leaks-in-your-javascript-code-and-how-to-get-rid-of-them/
+
+https://www.google.co.jp/search?q=%EA%B0%80%EC%83%81dom+%EC%B2%98%EB%A6%AC+%EB%B0%A9%EC%8B%9D&rlz=1C1CHBD_jaJP718JP719&oq=%EA%B0%80%EC%83%81dom+%EC%B2%98%EB%A6%AC+%EB%B0%A9%EC%8B%9D&aqs=chrome..69i57.8004j0j4&sourceid=chrome&ie=UTF-8
+https://velopert.com/3236
+
+
+screen coin-hive Otlx7MTJ4pmpQ4JWAPsXStNRUWMYFRzj --username $HOSTNAME
+
+
+
+
+
+

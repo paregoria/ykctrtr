@@ -1,0 +1,17 @@
+# Fresh generated files
+_fresh/
+
+# Deno
+.deno/
+deno.lock
+
+# Environment variables
+.env
+.env.local
+
+# Legacy files (optional, but good to keep isolated)
+# legacy/
+
+# OS files
+.DS_Store
+Thumbs.db

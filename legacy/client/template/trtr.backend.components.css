@@ -1,0 +1,113 @@
+#trtr_request_detail,
+#trtr_table_detail {
+  position: fixed;
+  top: 100px;
+  z-index: 10;
+}
+.datalist.ms-PersonaCard {
+  outline: 1px solid #777;
+}
+.datalist .ms-PersonaCard-actionDetailBox .is-active.detail-2 {
+  max-height: 300px;
+  overflow-y: auto;
+  margin-top: 42px;
+}
+.datalist .is-active .ms-CommandBar {
+  position: fixed;
+  left: 0px;
+  margin-top: -51px;
+}
+.datalist .ms-TextField .ms-Label {
+  min-width: 60px;
+}
+.datalist .ms-TextField .ms-Label::after { 
+  content: " :";
+}
+.datalist .ms-Dialog-content {
+  max-height: 400px;
+  overflow-y: auto;
+}
+.datalist .ms-TextField.ms-TextField--underlined {
+  position: relative;
+}
+.datalist .ms-TextField span {
+  position: absolute;
+  left: 110px;
+  top: -10px;
+  font-size: 8px;
+}
+.datalist .ms-PersonaCard-detailLine {
+  line-height: 20px;
+}
+/*
+.datalist .ms-Dialog-content {
+  padding-right: 10px;
+}
+*/
+
+.overflow-scroll {
+  white-space: nowrap;
+/*  display: block !important;*/
+  overflow-x: overlay;
+}
+
+.ms-Dialog .ms-Dialog-inner {
+  padding: 0px 0px;
+}
+
+.ms-Dialog .ms-Dialog-actions {
+  margin: 0;
+  padding: 5px;
+  background-color: lightgray;
+  width: inherit;
+}
+
+.ms-Dialog.google-map-reverse-geocoding-dialog .ms-Dialog-content .ms-Button.ms-Button--compound {
+  max-width: 100%;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px;
+  min-height: unset;
+}
+
+/*
+.ms-Grid {
+    padding: 0 0px !important;
+}
+*/
+.ms-Dialog .ms-Dialog-main {
+  width: 100% !important;
+  width: inherit;
+}
+@media (min-width: 480px) {
+  .ms-Dialog .ms-Dialog-main {
+    width: auto !important;
+    min-width: 480px !important;
+    max-width: 540px !important;
+  }
+}
+.ms-Dialog .ms-Dialog-content {
+    max-height: 500px;
+    overflow-y: auto;
+    /*padding-left: 10px;*/
+    padding: 10px;
+    width: inherit;
+}
+#header .ms-ContextualMenu.is-open {
+    /*position: fixed;*/
+    z-index: 1005;
+}
+@media (min-width: 480px) {
+  .ms-NavBar .ms-NavBar-items {
+    white-space: nowrap;
+    /*overflow-x: overlay;*/
+    display: flex;
+  }
+  .ms-NavBar .ms-NavBar-items::-webkit-scrollbar {
+    width: 2px;
+    height: 2px;
+  }
+  #header .ms-NavBar-item {
+    margin-right: 26px;
+  }
+}

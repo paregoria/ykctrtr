@@ -1,0 +1,263 @@
+<script src="/lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+<script src="/lib/bridge/polyfill/MDN.polyfill.Element.js"></script>
+<script src="/lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+<script src="/lib/bridge/polyfill/promise.Polyfill.js"></script>
+
+<script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+<script src="/lib/bridge/js/bridge.template.js"></script>
+<script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+<script src="../lib/ace/ace.js"></script>
+
+<link rel="import" href="/lib/bridge/template/bridge.ui.components.html">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.components.html">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.extend.components.html">
+
+<link rel="stylesheet" href="/repo/fabric/2.4.1/fabric.min.css" />
+<link rel="stylesheet" href="/repo/fabric/2.4.1/fabric.components.min.css" />
+
+<style>
+  .brui-Window .content .ace_editor {
+    height: 100%;
+  }
+</style>
+
+<template id="brtm-Login">
+  ##
+  //var data = {};
+  data.doLogin = function(e, edata, tmplElem) {
+  var form = bridge.form.editor(tmplElem.tmplScope.parentScope.element, {
+  login_id: {label: 'ID', rule : {isNullAble : false}},
+  password: {label: 'パスワード', rule : {isNullAble : false}}
+  });
+
+  if (form.validate()) commonConn.reqExecMethod('reqExecLogin', 'login', form.values).request(function(data) {
+  var _id = data.reqExecLogin._id;
+  if (_id) {
+  loginChecker(function(success) {
+  loginForm.reflash({mode:'info', info: tmpl.ms.Label({label: success.name})});
+  }, function(fail) {
+  console.log('login FAIL');
+  });
+  } else {
+  console.log('login FAIL');
+  }
+  });
+  }
+
+  var loginForm = tmpl.msbr.Login(data);
+  console.log(1, loginForm._id);
+  ##
+
+  ##%loginForm##
+
+</template>
+
+<template id="brtm-base">
+  ##
+  var loginArea = tmpl.brtm.Login();
+  var loginWindow = tmpl.brui.Window({
+  content: loginArea
+  });
+  var style = ";background: red;"
+  ##
+  <div class="brtm-base" style="aaa:##=style##">
+    <div>
+      ##%tmpl.ms.NavBar({
+      fixedComponet: bridge.tmpl('brui-Viewport')({}),
+      items: [
+      {label: 'Login', event: function() {
+      loginChecker(function(success) {
+      loginArea.reflash({mode: 'info', info: tmpl.ms.Label({label: success.name})});
+      }, function(fail) {
+      loginArea.reflash({mode: 'login'});
+      });
+      document.getElementById('main').appendChild(loginWindow.element);
+      }},
+
+      {label: 'Add', event: function() {
+      tmpl.brtm.TemplateGroupWindow({});
+      }},
+
+      {label: 'Splitter Window', event: function() {
+      var window = tmpl.brui.Window({
+      style: 'width: 300px; height:300px',
+      content: tmpl.brui.SplitterLayout({
+      items:[
+      tmpl.ms.Label({label:'Div1'}),
+      {
+      splitter: {
+      minMax: {side: 'next', style: 'opacity: 0.8'}
+      },
+      content : tmpl.brui.SplitterLayout({
+      direction: 'vertical',
+      items: [
+      tmpl.ms.Label({label:'Div2'}),
+      tmpl.brui.SplitterLayout({
+      direction: '',
+      items: [
+      tmpl.ms.Label({label:'Div3-1'}),
+      tmpl.ms.Label({label:'Div3-2'}),
+      tmpl.ms.Label({label:'Div3-3'})
+      ]
+      }),
+      tmpl.ms.Label({label:'Div4'})
+      ]
+      })
+      },
+      {
+      splitter: {
+      minMax: {side: 'prev', style: 'opacity: 0.8'},
+      style: 'opacity: 1;'
+      },
+      content: [
+      tmpl.ms.Label({label:'Div5'}),
+      tmpl.ms.Button({label: 'MinMax', event: function() {
+      window.data.content.splitters[1].toMax();
+      }})
+      ]}
+      ]
+      })
+      });
+      document.getElementById('main').appendChild(window.element);
+      }}
+      ]
+      })##
+    </div>
+    <div id="main"></div>
+  </div>
+  --->
+</template>
+
+
+<template id="brtm-TemplateGroupWindow">
+  ##
+  var editorArea = tmpl.brui.Tag(['div', {style: 'padding: 8px;'}]);
+  var crudTable = tmpl.msbr.CrudTable({
+  style: 'padding: 4px;',
+  conn: {dataName: 'template_group'},
+  table: {
+  metaData: templateGroupTableModel,
+  },
+  fieldData: templateGroupModel,
+  attachEditor: function(formElem, formOkElem, formCancelElem) {
+  /*
+  var window = tmpl.brui.Window({
+  //style: '',
+  content: [formElem, formOkElem, formCancelElem]
+  });
+  document.getElementById('main').appendChild(window.element);
+  return window;
+  */
+
+  while (editorArea.firstChild) {
+  editorArea.removeChild(editorArea.firstChild);
+  }
+
+  var editorBase = tmpl.brui.Tag(['div']);
+  editorArea.appendChild(editorBase.element);
+
+  editorBase.appendChild(formElem);
+  editorBase.appendChild(formOkElem);
+  editorBase.appendChild(formCancelElem);
+  return editorBase;
+  },
+  addButton: {
+  }
+  });
+
+
+  var window = tmpl.brui.Window({
+  content: tmpl.brui.SplitterLayout({
+  widthMargin: '10px',
+  items: [{
+  span: 0,
+  content: crudTable
+  }, {
+  span: 2,
+  content: editorArea
+  }]
+  })
+  });
+  document.getElementById('main').appendChild(window.element);
+  ##
+</template>
+
+<style>
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    background: #eee;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #888
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+  }
+
+  #main {
+    position: relative;
+    height: calc(100% - 46px);
+  }
+</style>
+
+
+<script>
+
+  var templateGroupTableModel = [
+    { name: 'tmpl_group_name', label: 'tmpl_group_id' },
+  ];
+
+  var templateGroupModel = [
+    { name: '_id', label: 'id', class: 'is-disabled' },
+    { name: 'tmpl_group_name', label: 'tmpl_group_id' },
+    { name: 'dependencies', label: 'dependencies' }
+  ];
+
+
+  var templateModel = [
+    { name: '_id', label: 'id', class: 'is-disabled' },
+    { name: 'tmpl_group_id', label: 'tmpl_group_id' },
+    { name: 'tmpl_id', label: 'tmpl id' },
+    { name: 'tmpl_version', label: 'tmpl version' },
+    { name: 'template_text', label: 'template text' },
+    { name: 'dependencies', label: 'dependencies' }
+  ];
+
+
+  var loginChecker = function (success, fail) {
+    commonConn.reqExecMethod('loginChecker', 'loginChecker').request(function (data) {
+      var session = data.loginChecker;
+      if (session._id) {
+        if (success) success(session);
+      } else if (fail) {
+        fail(session);
+      }
+    });
+  };
+
+  var commonConn = new bridge.Connector({ url: "/bridge" });
+
+  var isEdge = function () {
+    var myNav = navigator.userAgent.toLowerCase();
+    return (myNav.indexOf('edge') != -1) ? true : false;
+  }
+
+  if (bridge.tmplTool) {
+    var HTMLImports = HTMLImports;
+    bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+        : (document._currentScript || document.currentScript).ownerDocument.body);
+    console.log('trtr.temlplate.components.html');
+
+
+    document.body.appendChild(tmpl.brtm.base({}).element);
+  }
+
+</script>

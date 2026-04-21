@@ -1,0 +1,133 @@
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  /*background: #f0f0f0 !important;*/
+  background: rgba(240, 240, 240, 1) !important;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888888 !important;
+}
+
+* {
+  -webkit-overflow-scrolling: touch;
+  overflow-scrolling: touch;
+}
+
+.app-dialog {
+  padding: 0px;
+  max-height: 99vh;
+  max-width: 99vw;
+  width: fit-content;
+  overflow: auto;
+  top: calc(50%);
+  bottom: calc(50% + 00px);
+  /*background: transparent;*/
+}
+
+.app-dialog a>* {
+  padding: 0px;
+}
+
+.app-dialog .mdl-dialog__title {
+  padding: 0px;
+  text-align: center;
+  font-size: 1.5rem;
+  color: black;
+  border-bottom: 1px solid #0a0a0a1f;
+}
+
+.app-dialog .mdl-dialog__content {
+  padding: 0px 4px;
+  display: block;
+  max-height: calc(99vh - 170px);
+  overflow: auto;
+  /*background-color: #fefefee0;*/
+}
+
+.app-dialog .mdl-dialog__actions {
+  margin-top: 1px;
+  border-top: 1px solid #0a0a0a1f;
+  padding: 0px 0px 0px 0px;
+  clear: both;
+  padding: 0px;
+  display: block;
+  height: 32px;
+  /*background-color: #fefefee0;*/
+}
+
+.app-dialog .mdl-dialog__actions>* {
+  float: right;
+}
+
+.app-dialog .mdl-dialog__actions .right {
+  float: right;
+}
+
+.app-dialog .mdl-dialog__actions .left {
+  float: left;
+}
+
+.app-dialog .mdl-dialog__actions .center {
+  text-align: center;
+}
+
+.app-dialog .mdl-dialog__actions button {
+  height: 24px;
+  line-height: 24px;
+  border: 1px solid;
+  margin-right: 0px;
+  margin: 4px;
+  padding: 0 10px;
+}
+
+.app-dialog .mdl-dialog__actions button.clear {
+  display: none;
+}
+
+.mdl-button--fab.mdl-button--colored-blue {
+  background: #3f51b5;
+  color: white;
+}
+
+.spacer {
+  flex-grow: 1 !important;
+}
+
+.mdl-button--fab.px24 {
+  min-height: 24px;
+  height: 24px;
+  min-width: 24px;
+  width: 24px;
+  border: 1px solid #ff4081;
+  background-color: transparent;
+}
+
+.mdl-button--fab.px24:hover {
+  background-color: #ff408130;
+}
+
+.mdl-button--fab.px24 .material-icons {
+  line-height: 18px;
+  width: 18px;
+  font-size: 18px;
+  transform: translate(-9px, -9px);
+  color: #ff4081;
+}
+
+.right {
+  float: right;
+}
+
+.left {
+  float: left;
+}
+
+.solid-button {
+  line-height: 24px;
+  height: 24px;
+  min-width: 40px;
+  border: 1px solid;
+  margin: 2px;
+  padding: 0 4px;
+}

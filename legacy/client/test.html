@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>
+
+  </title>
+  <style type="text/css" media="screen">
+    body {
+      overflow: hidden;
+    }
+
+    #editor {
+      margin: 0;
+      width: 400px;
+      height: 400px;
+      position: absolute;
+      top: 100;
+      bottom: 100;
+      left: 100;
+      right: 100;
+    }
+
+    #drag {
+      left: 400px;
+      position: absolute;
+      z-index: 10;
+      width: 100px;
+      height: 100px;
+      border: solid 1px #000000;
+      background-color: #FFFFFF;
+    }
+  </style>
+</head>
+
+<body>
+  <div>head1</div>
+
+  <div id="drag"></div>
+
+  <template id="tm-test">
+
+    <style>
+      div {
+        color: red;
+        font-size: 20px;
+      }
+    </style>
+    tm-test
+    <div id="div1">
+
+      <template id="tm-test1">
+        <div>123
+          ##
+          var fixed = "fi: ";
+          var a = function() {
+          }
+          ##
+          ##=data.name##<br />
+          ##=fixed + data.address##
+        </div>
+      </template>
+      ##%div=bridge.tmpl('tm-test1')(data)##
+
+      <div id="drage" style="position:absolute;right:20px">
+
+      </div>
+
+
+      <textarea type="text" data-bridge-event="##:{load:function(target) {
+
+              }, 'input' :function(e, edata, tmplElem) {
+
+                div.reflash({address: this.value});
+              }}##">##=data.address##</textarea>
+      <button data-bridge-event="##:data.click##">test button</button>
+    </div>
+  </template>
+
+  <template id="tm-sdtemplate">
+    <style>
+      p {
+        color: orange;
+      }
+    </style>
+    <p>I'm in Shadow DOM. My markup was stamped from a &lt;template&gt;.</p>
+  </template>
+
+  <br />
+  <div id="testArea">
+    testArea
+  </div>
+  <br />
+  <tm-test1 data-tmpldata='{"name": "test", "address": "address test"}'></tm-test1>
+  <br />
+  <x-foo></x-foo>
+  <br />
+  <div id="test">
+    test
+  </div>
+
+
+  <div id="editor"></div>
+
+
+  <template id="test-dialog">
+    ##%bridge.tmpl('brui-Dialog')({
+    content: [
+    bridge.tmpl('tm-test')({name: 'test1 name.', address: 'test1 address.'})
+    ]
+    })##
+  </template>
+
+
+  <script type="text/javascript" src="lib/bridge/js/bridge.template.js"></script>
+  <script type="text/javascript">
+    fetch('lib/bridge/template/bridge.ui.components.html').then(function (response) {
+      return response.text();
+    }).then(function (text) {
+      bridge.tmplTool.addTmpls(text);
+      document.getElementById('drag').appendChild(bridge.tmpl('brui-WindowDrag')({}));
+      document.getElementById('drag').appendChild(bridge.tmpl('brui-WindowResize')({}));
+
+      document.body.appendChild(bridge.tmpl('test-dialog')());
+    });
+
+
+    var html = bridge.tmplTool.addTmpls(document.body, false);
+    document.body.appendChild(html);
+    var i = 0;
+    var tmtest = bridge.tmpl('tm-test')({ name: 'test name.', address: 'test address.' });
+    tmtest.reflash({
+      name: '1111111', click: function (e, edata, tmplElem) {
+        var a = 1245;
+        console.log(aaa);
+        tmplElem.tmplScope.div.reflash({ name: i++ });
+      }
+    });
+    //tmtest.setAttribute('style', 'color: blue;');
+    //tmtest.setAttribute('data-tmpldata', '{"name": "test1", "address": "address test1"}');
+    //tmtest.setAttribute('data-tmpldata', '{"name": "test2", "address": "address test2"}');
+    document.getElementById('testArea').appendChild(tmtest);
+
+    var proto = Object.create(HTMLElement.prototype, {
+      createdCallback: {
+        value: function () {
+          var t = document.querySelector('#tm-sdtemplate');
+          var clone = document.importNode(t.content, true);
+          this.createShadowRoot().appendChild(clone);
+        }
+      }
+    });
+    var XFoo = document.registerElement('x-foo', { prototype: proto });
+
+    document.getElementById('test').appendChild(new XFoo());
+
+
+
+  </script>
+</body>
+
+</html>

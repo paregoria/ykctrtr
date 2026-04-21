@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="theme-color" content="#ff7700" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width initial-scale=1.0 maximum-scale=1.0 user-scalable=yes" />
+
+    <link rel="stylesheet" href="lib/bootstrap/css/bootstrap.min.css" />
+    <script src="lib/jquery/jquery.min.js"></script>
+    <script src="lib/bootstrap/js/bootstrap.min.js"></script>
+
+    <script src="lib/ace/ace.js"></script>
+    <script src="lib/ace/ext-beautify.js"></script>
+    <script src="lib/ace/mode-javascript.js"></script>
+    <script src="lib/ace/mode-json.js"></script>
+
+    <script src="lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+    <script src="lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+    <script src="lib/bridge/polyfill/MDN.polyfill.Element.js"></script>
+
+    <script src="/lib/bridge/js/bridge.template.js"></script>
+    <script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+    <script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+
+    <link rel="import" href="/lib/bridge/template/bootstrap3/bridge.bootstrap3.components.html">
+    <link rel="import" href="/lib/bridge/template/googleapis/maps/bridge.googleapis.map.components.html">
+    <link rel="import" href="/template/d3js.components.html">
+
+    <style>
+        html,
+        body {
+            height: 100%;
+        }
+
+        textarea {
+            height: 100%;
+            width: 100%;
+        }
+
+        .editor {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div style="height: 100%">
+        <div style="height: 40%; position: relative;">
+            <div id="code" class="editor">##=tmpl.brd3d.Graph01(data)##</div>
+        </div>
+        <div style="height: 10%; position: relative;">
+            <div id="codeData" class="editor">
+                {"datas":[{"key":"11:00","○":1},{"key":"11:10","×":1,"○":1},{"key":"13:30","×":1},{"key":"14:30","×":1}],"keys":["○","×"]}
+            </div>
+        </div>
+        <div id="codeResult" style="height: 50%;"></div>
+    </div>
+
+</body>
+
+<script type="text/javascript" src="js/builder/bridgebuilder.js"></script>
+<script type="text/javascript">
+    var bridgeBuilderConfig = {
+        builderName: 'bb',
+        repository: {
+            use: false,
+            'default': 'direct',
+        },
+        preLoadLib: null,
+    }
+    function isChrome() {
+        var myNav = navigator.userAgent.toLowerCase();
+        return (myNav.indexOf('chrome') != -1) ? true : false;
+    }
+
+    if (window.location.port) {
+        var script = document.createElement('script');
+        script.src = "lib/bridge/js/util/bridge.loader.js";
+        script.async = '';
+        script.onload = function () {
+            bridge.loader.load(['socket.io/socket.io.js'], function () {
+                bridge.liveReload.start();
+            });
+        }
+        document.head.appendChild(script);
+    }
+
+    // templateキャッシュー
+    var element = bridge.tmplTool.addTmpls(document.body, true);
+
+    var code = document.getElementById('code');
+    var codeData = document.getElementById('codeData');
+    var codeResult = document.getElementById('codeResult');
+
+    //code.innerHTML = localStorage.getItem('code');
+    //codeData.innerHTML = localStorage.getItem('codeData');
+
+
+    var beautify = ace.require("ace/ext/beautify");
+    var codeEditor = ace.edit("code");
+    //codeEditor.setTheme("ace/theme/monokai");
+    codeEditor.getSession().setMode("ace/mode/javascript");
+
+
+    var dataEditor = ace.edit("codeData");
+    dataEditor.setTheme("ace/theme/monokai");
+    dataEditor.getSession().setMode("ace/mode/json");
+
+    var execCode = function () {
+        var parm = null;
+        var codeValue = codeEditor.getSession().getValue();
+        var dataValue = dataEditor.getSession().getValue();
+        try {
+            parm = new Function('return (' + dataValue + ');')();
+            bridge.tmplTool.addTmpl('code-execCode', codeValue);
+        } catch (e) {
+            throw e;
+        }
+
+        localStorage.setItem('code', codeValue);
+        localStorage.setItem('codeData', dataValue);
+        tmpl.code.execCode(parm, codeResult);
+    }
+
+    codeEditor.on("blur", function (obj) {
+        execCode();
+    });
+    dataEditor.on("change", function (obj) {
+        //execCode();
+    });
+
+
+    //code.value = localStorage.getItem('code');
+    //codeData.value = localStorage.getItem('codeData');
+    codeEditor.getSession().setValue(localStorage.getItem('code'));
+    dataEditor.getSession().setValue(localStorage.getItem('codeData'));
+    //beautify.beautify(codeEditor.session);
+    //beautify.beautify(dataEditor.session);
+
+
+</script>
+
+</html>

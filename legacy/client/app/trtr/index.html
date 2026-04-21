@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <!-- Color the status bar on mobile devices -->
+  <meta name="theme-color" content="#ff7700" />
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="description" content="">
+  <!--<meta name="viewport" content="width=device-width, initial-scale=1.0">-->
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+
+  <title>Service App</title>
+  <!-- Disable tap highlight on IE -->
+  <meta name="msapplication-tap-highlight" content="no">
+  <!-- Web Application Manifest -->
+  <!-- <link rel="manifest" href="manifest.json">-->
+
+  <!-- Add to homescreen for Chrome on Android -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="Service App">
+  <link rel="icon" sizes="192x192" href="favicon_trtr.png">
+  <!-- Add to homescreen for Safari on iOS -->
+  <meta name="apple-mobile-web-app-capable" content="no">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="TERRITORY APP">
+  <meta name="application-name" content="TERRITORY APP">
+  <link rel="apple-touch-icon" href="favicon_trtr.png">
+
+  <link href="../../lib/dialog-polyfill/dialog-polyfill.min.css" rel="stylesheet" />
+  <script src="../../lib/dialog-polyfill/dialog-polyfill.min.js"></script>
+
+  <link
+    href="https://fonts.googleapis.com/css?family=Noto+Sans+JP:100,300,400|Noto+Sans+KR:100,300,400&amp;subset=japanese,korean"
+    rel="stylesheet">
+  <!-- Material Design icons -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="../../lib/mdl/material.min.css">
+  <!-- <script defer src="../../lib/mdl/material.min.js"></script> -->
+  <link rel="stylesheet" href="../sa.css">
+  <style type="text/css">
+    html,
+    body {
+      overscroll-behavior: contain;
+      /* https://stackoverflow.com/questions/29008194/disabling-androids-chrome-pull-down-to-refresh-feature */
+      font-family: 'Noto Serif JP', 'Noto Sans KR', sans-serif;
+      font-weight: 400;
+      height: 100%;
+      margin: 0;
+      border: 0;
+      padding: 0;
+      touch-action: none;
+    }
+
+    .is-invalid .mdl-textfield__error {
+      visibility: visible;
+    }
+
+    .marker-label {
+      opacity: 1;
+      pointer-events: none;
+      text-align: center;
+      /*width: 20px;*/
+      white-space: nowrap;
+
+      text-shadow: 1px 1px 1px dimgrey, -1px 1px 1px dimgrey, 1px -1px 1px dimgrey, -1px -1px 1px dimgrey;
+      color: white;
+      border-radius: 5px;
+      border: 1px solid #3c3c3c8f;
+      padding: 0 2px;
+    }
+
+    .mdl-button.func_button {
+      /*opacity: 0.6;
+      background-color: #424242;
+      color: #bdbdbd;*/
+      background-color: white;
+      color: #757575;
+      border-radius: 50%;
+      min-width: 36px;
+      width: 36px;
+      height: 36px;
+    }
+
+    .mdl-button.func_button:active,
+    .mdl-button.func_button.active {
+      background-color: #757575;
+      color: white;
+    }
+  </style>
+</head>
+
+<body>
+  <script type="text/javascript" src="//developers.kakao.com/sdk/js/kakao.min.js"></script>
+  <script type="text/javascript" src="../../lib/ace/ace.js"></script>
+  <script type="text/javascript"
+    src="//maps.googleapis.com/maps/api/js?key=AIzaSyBtk4tgOa4kZuK87JYcR01DgizIxhPI6oc&v=quarterly&libraries=geometry,drawing&language=ja&region=JP"></script>
+  <script src="/lib/bridge/js/bridge.template.js"></script>
+  <script src="/lib/bridge/js/util/bridge.date.js"></script>
+  <script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+  <script src="/lib/bridge/js/data/bridge.data.webStroage.js"></script>
+  <script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+  <script src="/app/material.forbridge.js"></script>
+  <script src="/app/markerwithlabel_packed.js"></script>
+  <!--<script src="/app/maplabel-compiled.js"></script>-->
+  <script src="/app/md5.js"></script>
+  <script src="/app/color-hash.js"></script>
+  <script src="/app/sa.app.common.js"></script>
+  <!--
+  <script src="/app/trtr/sa.trtr.js"></script>
+  -->
+  <script>
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "/lib/bridge/js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['/socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+        });
+      }
+      document.head.appendChild(script);
+    }
+
+    bridge.tmplTool.addTmplByUrl(
+      [
+        '/lib/bridge/template/bridge.ui.components.html',
+        '/lib/bridge/template/googleapis/maps/bridge.googleapis.map.components.html',
+        '/lib/bridge/template/Material-Design-Lite/bridge.mdl.components.html',
+        'sa.trtr.components.html',
+        '../sa.app.common.components.html',
+        '../sa.app.Input.components.html',
+        'sub/sa.trtr.FilenoSelector.components.html',
+        'sub/sa.trtr.InfoWindow.components.html',
+        'sub/sa.trtr.SerialList.components.html',
+        'sub/sa.trtr.RouteHelper.components.html',
+        'sub/sa.trtr.SettingPanel.components.html',
+        'sub/sa.trtr.Search.components.html',
+        'sub/sa.trtr.Overlay.components.html',
+        'sa.trtr.js'
+      ],
+      function () {
+
+        if (window.navigator.userAgent.indexOf('KAKAOTALK') > -1) {
+          var OS = getMobileOperatingSystem();
+          if (OS == 'Android') {
+            location.href = 'intent://' + location.href.replace(/(^https?:\/\/)/, '') + '#Intent;scheme=' + location.protocol.replace(':', '') + ';package=com.android.chrome;end';
+            setTimeout(() => {
+              location.href = 'kakaotalk://inappbrowser/close';
+            }, 100)
+          } else if (OS == 'iOS') {
+            //location.href = 'ftp://' + location.href.replace(/(^https?:\/\/)/, '');
+            //location.href = 'googlechrome://' + location.href.replace(/(^https?:\/\/)/, '');
+            location.href = 'googlechrome-x-callback://x-callback-url/open/?url=' + encodeURIComponent(location.href);
+            //location.href = 'ftp://' + location.href.replace(/(^https?:\/\/)/, '');
+            setTimeout(() => {
+              location.href = 'kakaoweb://closeBrowser';
+            }, 100)
+          }
+          return;
+        }
+
+        loginChecker(function () {
+          appCommonInit(function () {
+            trtrInit(function () {
+              restoreFromStorage();
+              document.body.appendChild(tmpl.satrtr.Run({}).element);
+              //layoutArea.appendChild((tmpl.satrtr['Layout' + (trtrUserSetting.layout.layoutMode || 'Basic')] || tmpl.satrtr['LayoutBasic'] )({}).element);
+              resetFilenoData();
+
+              if (location.hash.indexOf('#') > -1) {
+                setTimeout(() => {
+                  window.onhashchange();
+                }, 1000);
+              }
+
+              Kakao.init('382dceda7b32285d170ea4549494be1b');
+            });
+          });
+        }, function () {
+          sessionStorage.setItem('login_after_url', location.href);
+          location.href = '../';
+        });
+
+        setTimeout(function () {
+          componentHandler.upgradeDom();
+        }, 5000);
+      });
+
+    var hashParser = {
+      uid: (uids) => {
+        uids.split(',').forEach((uid) => {
+          var trtrObj = {
+            data: { uid: uid, fileno: 'UID', serial: uid },
+            status: { isTodayVisited: false },
+            navigation: function () {
+              item = trtrObj.data;
+              if (isIOS) {
+                let win = window.open(('comgooglemaps-x-callback://?q=' + item.lat + ',' + item.lng + '&zoom=17&x-success=' + location.href + '&fileno=' + item.fileno + '&x-source=Safari'), '_blank');
+              }
+              else {
+                let win = window.open(('http://maps.google.com/maps?q=' + item.lat + ',' + item.lng), '_blank');
+              }
+            },
+            reflash: function () {
+              var today = bridge.date.dateStr.format('yy-MM-dd', new Date());
+              this.status.isTodayVisited = (this.data.lastvisit || '').indexOf(today) > -1;
+            }
+          };
+          infoWindow(trtrObj);
+        });
+      },
+      'kakao-callback': () => {
+        console.log('kakao-callback');
+      }
+    }
+    var beforeHash = null;
+    window.onhashchange = function () {
+      var hashUrl = location.hash.replace('#', '');
+      if (hashUrl && hashUrl != beforeHash) {
+        beforeHash = hashUrl;
+        var searchParams = new URLSearchParams(hashUrl);
+        searchParams.forEach((v, k) => hashParser[k](v));
+      }
+    }
+
+    /*
+    (function() {
+      if ("Notification" in window) {
+        var permission = Notification.permission;
+
+        if (permission === "denied" || permission === "granted") {
+          return;
+        }
+
+        Notification
+          .requestPermission()
+          .then(function() {
+            var notification = new Notification("123Hello, world!");
+          });
+      }
+    })();
+    */
+  </script>
+</body>
+
+</html>
+
+
+</html>

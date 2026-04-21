@@ -1,0 +1,125 @@
+<script src="/lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+<script src="/lib/bridge/polyfill/MDN.polyfill.Element.js"></script>
+<script src="/lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+<script src="/lib/bridge/polyfill/promise.Polyfill.js"></script>
+
+<script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+<script src="/lib/bridge/js/bridge.template.js"></script>
+<script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+<script src="../lib/ace/ace.js"></script>
+
+<link rel="import" href="/lib/bridge/template/bridge.ui.components.html">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.components.html">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.extend.components.html">
+
+<style>
+  .brui-Window .content .ace_editor {
+    height: 100%;
+  }
+</style>
+
+
+// https://webrtc.github.io/samples/src/content/peerconnection/audio/
+<template id="brwr-base">
+  <div>
+
+    ##%tmpl.ms.NavBar({
+    fixedComponet: bridge.tmpl('brui-Viewport')({}),
+    items: [
+    {label: 'Add', event: function() {
+
+    }},
+
+    {label: 'Splitter Window', event: function() {
+    var window = tmpl.brui.Window({
+    style: 'width: 300px; height:300px',
+    content: tmpl.brui.SplitterLayout({
+    items:[
+    tmpl.ms.Label({label:'Div1'}),
+    tmpl.brui.SplitterLayout({
+    direction: 'vertical',
+    items: [
+    tmpl.ms.Label({label:'Div2'}),
+    tmpl.brui.SplitterLayout({
+    direction: '',
+    items: [
+    tmpl.ms.Label({label:'Div3-1'}),
+    tmpl.ms.Label({label:'Div3-2'}),
+    tmpl.ms.Label({label:'Div3-3'})
+    ]
+    }),
+    tmpl.ms.Label({label:'Div4'})
+    ]
+    }),
+    tmpl.ms.Label({label:'Div5'}),
+    ]
+    })
+    });
+    document.getElementById('main').appendChild(window);
+    }}
+    ]
+    })##
+  </div>
+  <div id="main"></div>
+</template>
+
+
+<style>
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+  }
+
+  #main {
+    position: relative;
+    height: calc(100% - 46px);
+  }
+</style>
+
+
+<script>
+
+  var templateGroupTableModel = [
+    { name: 'tmpl_group_name', label: 'tmpl_group_id' },
+  ];
+
+  var templateGroupModel = [
+    { name: '_id', label: 'id', class: 'is-disabled' },
+    { name: 'tmpl_group_name', label: 'tmpl_group_id' },
+    { name: 'dependencies', label: 'dependencies' }
+  ];
+
+
+  var templateModel = [
+    { name: '_id', label: 'id', class: 'is-disabled' },
+    { name: 'tmpl_group_id', label: 'tmpl_group_id' },
+    { name: 'tmpl_id', label: 'tmpl id' },
+    { name: 'tmpl_version', label: 'tmpl version' },
+    { name: 'template_text', label: 'template text' },
+    { name: 'dependencies', label: 'dependencies' }
+  ];
+
+
+
+
+  var commonConn = new bridge.Connector({ url: "/bridge" });
+
+  var isEdge = function () {
+    var myNav = navigator.userAgent.toLowerCase();
+    return (myNav.indexOf('edge') != -1) ? true : false;
+  }
+
+  if (bridge.tmplTool) {
+    var HTMLImports = HTMLImports;
+    bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+        : (document._currentScript || document.currentScript).ownerDocument.body);
+    console.log('webrtc.components.html');
+
+    document.body.appendChild(tmpl.brwr.base({}).element);
+  }
+
+</script>

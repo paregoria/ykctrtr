@@ -1,0 +1,1414 @@
+<body>
+
+  <template id="trset-Trtr">
+  <style id="style-trset-Trtr">
+    .trset-Trtr .filenoArea {
+      display: none;
+    }
+    .trset-Trtr .filenoArea .mdl-cell {
+      background-color: #D7CCC8;
+    }
+    .trset-Trtr .filenoArea .mdl-cell.title {
+      background-color: #8D6E63;
+      color: white;
+      cursor: initial;
+      overflow-y: auto;
+    }
+
+    .trset-Trtr .fileDataArea-wrapper {
+      top: 0px;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      position: absolute;
+    }
+    .trset-Trtr .fileDataArea-wrapper .title {
+      background-color: gray;
+      width: calc(100% - 8px);
+      margin: 4px;
+      padding: 4px 8px;
+      color: white;
+      text-align: end;
+    }
+    .trset-Trtr.file_select .filenoArea {
+      display: flex;
+    }
+    .trset-Trtr.file_select .fileDataArea-wrapper {
+      display: none;
+    }
+    .trset-Trtr.file_select .title {
+      width: calc(100% - 0px);
+      margin: 0px;
+    }
+    .mdl-layout__header-row .mdl-layout-title .header .searchOption {
+      background-color: #000000de;
+      border-radius: 50%;
+      margin: 0px 5px;
+    }
+
+  </style>
+  ##
+  var headerReflash = data.headerReflash;
+  var visitLimit = 10;
+  var requestLimit = 5;
+  var filenoGrid = tmpl.mdl.Grid({class: 'filenoArea'});
+  var trtrNewData = tmpl.trset.TrtrNewData({});
+  var fileDataDiv = tmpl.br.Div({class: 'fileDataArea-wrapper', content: trtrNewData});
+
+  var searchOption = {
+      withException: false
+  }
+
+  var searchOptionQuery = {
+  	withException: {
+  		false: function(query) {
+  			query.status = {$ne: 'exception'};
+  		}
+  	}
+  }
+
+  var targetFilenos = null;
+
+  var loadTrtr = function(callback) {
+    if (!targetFilenos) return;
+    if (!Array.isArray(targetFilenos)) {
+      targetFilenos = [targetFilenos];
+    }
+
+    var query = {fileno: {$in: targetFilenos}};
+    for (var key in searchOption) {
+    	var optionQuery = searchOptionQuery[key][searchOption[key]];
+    	if (optionQuery) optionQuery(query);
+    }
+
+    conn.trtr.reset().reqList('trtr', query, {sort: {fileno: 1, status: -1, town: 1, chome: 1, banchi: 1, gou: 1, address2: 1}}).request(function(result) {
+      var trtrDatas = result.trtr || [];
+      var items = [];
+      var rconn = conn.trtrRequest.reset();
+      var vconn = conn.trtrVisit.reset();
+      var trtr_ids = [];
+      trtrDatas.forEach(function(obj) {
+        trtr_ids.push(obj._id);
+        rconn.reqCount('count_' + obj._id, {trtr_id: obj._id})
+             .reqList(obj._id, {trtr_id: obj._id}, {sort : {'_update.last_update_date': -1}, limit: requestLimit});
+        vconn.reqCount('count_' + obj._id, {trtr_id: obj._id})
+             .reqList(obj._id, {trtr_id: obj._id}, {sort : {visit_date: -1}, limit: visitLimit});
+      });
+      vconn.request(function(rvdata) {
+        if (rvdata.error) alert(rdata.error);
+        rconn.request(function(rrdata) {
+          targetFilenos.forEach(function(fileno) {
+            // fileno label
+            items.push(tmpl.mdl.Grid({
+              items:[
+                {
+                  content: fileno + ' 最新入力データ',
+                  class: 'title mdl-color--indigo-200',
+                  options: ['12-col', '8-col-tablet', '4-col-phone']
+                }
+              ]
+            }));
+
+            var trtrNewData = tmpl.trset.TrtrNewData({trtr_ids: trtr_ids});
+            items.push(trtrNewData);
+
+            items.push(tmpl.mdl.Grid({
+              items:[
+                {
+                  content: fileno,
+                  class: 'title mdl-color--purple-200',
+                  options: ['12-col', '8-col-tablet', '4-col-phone']
+                }
+              ]
+            }));
+
+            trtrDatas.filter(function(obj) {
+              return obj.fileno == fileno;
+            }).forEach(function(item) {
+
+              items.push(tmpl.trset.TrtrFileDataAreaRow({
+                trtrData: item,
+                visitLimit: visitLimit,
+                filenoVisit: rvdata[item._id],
+                filenoVisitCount: rvdata['count_' + item._id],
+                requestLimit: requestLimit,
+                filenoRequest: rrdata[item._id],
+                filenoRequestCount: rrdata['count_' + item._id]
+              }));
+            });
+
+            fileDataDiv.reflash({content: items});
+            tmplScope.element.classList.remove('file_select');
+            if (callback) callback();
+          });
+        });
+      });
+    });
+  };
+
+  var filenoSelectButton = tmpl.mdl.Button({label: 'ファイル選択', options: ['raised', 'colored'], event: function() {
+    conn.trtrFilenoStatus.reset().reqList('list', [{}, {_update: 0, statusList: {$slice:-1}}]).request(function(result) {
+      var status = {};
+      (result.list || []).forEach(function(obj) {
+        status[obj.fileno] = obj;
+      });
+
+      filenoItems.forEach(function(filenoData) {
+        if (!filenoData.item) return;
+        filenoData.content =
+          tmpl.trset.TrtrFilenoStatusPanel({
+            filenoData: filenoData.item,
+            filenoStatusData: status[filenoData.item.fileno],
+            filenoSelectEvent: function() {
+              snack(filenoData.item.fileno + ' を選択しました。');
+              targetFilenos = filenoData.item.fileno;
+              loadTrtr();
+            }
+          });
+      });
+
+      fileDataDiv.reflash({content: null});
+      filenoGrid.reflash({items: filenoItems});
+      tmplScope.element.classList.add('file_select');
+      //headerReflash('区域カード管理', [multiStatusChangeButton, filenoSelectButton, recentlyDataButton]);
+    });
+  }});
+
+
+  var multiStatusChangeButton = tmpl.mdl.Button({label: 'ステータス変更ツール', options: ['raised', 'accent'], event: function() {
+    var filenos = [];
+    document.getElementsByName('status_edit_fileno').forEach(function(elem) {
+      if (elem.checked) filenos.push(elem.value);
+    });
+    var dialog = tmpl.mdl.Dialog({
+      class: 'app-dialog',
+      content: tmpl.trset.MultiStatusChangeDialogContent({
+        filenos: filenos,
+        callback: function(result) {
+          dialog.remove();
+      }}),
+      close: function() {
+        dialog.remove();
+      }
+    });
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+
+  var recentlyDataButton = tmpl.mdl.Button({label: '最新データ', options: ['raised', 'colored'], event: function() {
+    fileDataDiv.reflash({content: trtrNewData});
+    trtrNewData.reflash();
+    tmplScope.element.classList.remove('file_select');
+    //headerReflash('区域カード管理', [multiStatusChangeButton, filenoSelectButton, recentlyDataButton]);
+  }});
+
+  /*
+  var withExceptionButton = tmpl.mdl.IconToggle({icon: 'all_inclusive', class: 'searchOption', checked: searchOption.withException, options: ['icon', 'colored'], event: function(e, edata, tmplElem) {
+    searchOption.withException = e.target.checked;
+    loadTrtr(function() {
+      snack(e.target.checked ? '訪問対象外を表示' : '訪問対象外を非表示');
+    });
+  }});
+  */
+
+  var filenoItems = null;
+  var reflashFilenoItems = function() {
+    conn.trtrSetting.reset()
+      .reqData('reqList', 'foldersMeta')
+      .request(function(result, textStatus, jqXHR) {
+        if (result.error) {
+            //log(result.error);
+            console.log(result.error);
+            return;
+        };
+        filenoItems = [];
+        (result.reqList.value || []).forEach(function(odata) {
+          odata.subFolders.forEach(function(item) {
+            filenoItems.push({
+              item: item.fileno ? item : null,
+              content: (item.fileno || '-') + ' ' + item.label,
+              options: item.fileno ? ['3-col', '2-col-tablet', '2-col-phone'] : ['12-col', '8-col-tablet', '4-col-phone'],
+              class: item.fileno ? '' : 'title'
+            });
+          });
+        });
+    });
+  };
+
+  headerReflash('区域カード管理', [multiStatusChangeButton, filenoSelectButton, recentlyDataButton]);
+  reflashFilenoItems();
+  ##
+  <div class="trset-Trtr">
+    ##%filenoGrid##
+    ##%fileDataDiv##
+  </div>
+</template>
+
+  <template id="trset-MultiStatusChangeDialogContent">
+  <style id="style-trset-MultiStatusChangeDialogContent">
+    .trset-MultiStatusChangeDialogContent {
+      width: calc(100vw - 30px);
+    }
+    .trset-MultiStatusChangeDialogContent .mdl-cell {
+      margin: 2px;
+    }
+    .trset-MultiStatusChangeDialogContent .searchArea {
+      width: 640px;
+    }
+    .trset-MultiStatusChangeDialogContent .searchArea .satrtr-DatePicker {
+      width: 200px;
+    }
+    .trset-MultiStatusChangeDialogContent .statusButtonUpdateArea {
+      text-align: center;
+      width: 100%;
+      background-color: white;
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0px;
+      z-index: 100;
+      padding: 0px;
+    }
+
+    .trset-MultiStatusChangeDialogContent .mdl-data-table th:first-child,
+    .trset-MultiStatusChangeDialogContent .mdl-data-table td:first-child {
+      position: -webkit-sticky;
+      position: sticky;
+      left: -1px;
+      z-index: 102;
+      background-color: #ececec;
+      padding-left: 10px;
+      padding-right: 5px;
+      overflow: hidden;
+    }
+    .trset-MultiStatusChangeDialogContent .mdl-data-table th:first-child {
+       z-index: 103;
+    }
+    .trset-MultiStatusChangeDialogContent .mdl-data-table tr {
+      height: 36px;
+    }
+    .trset-MultiStatusChangeDialogContent .mdl-data-table th {
+      text-align: center;
+      background-color: #dddddd;
+      position: sticky;
+      top: -1px;
+      z-index: 101;
+    }
+    .trset-MultiStatusChangeDialogContent .mdl-data-table td {
+      max-width: 600px;
+      overflow-y: auto;
+      padding: 4px 6px;
+      height: 36px;
+      text-align: center;
+    }
+    .trset-MultiStatusChangeDialogContent .satrtr-Input-Checkbox-Group {
+      display: flex;
+      padding: 0px;
+    }
+    .trset-MultiStatusChangeDialogContent .satrtr-Input-Checkbox-Group > * {
+      padding: 4px;
+      height: 21px;
+    }
+    .trset-MultiStatusChangeDialogContent .satrtr-Input-Checkbox-Group .mdl-icon-toggle .mdl-icon-toggle__label {
+      border: 1px solid;
+    }
+    .trset-MultiStatusChangeDialogContent .tableWrapper {
+      overflow: auto;
+      max-height: calc(100vh - 380px);
+    }
+    .trset-MultiStatusChangeDialogContent .update-target-table button {
+      line-height: 24px;
+      height: 24px;
+      min-width: 40px;
+      border: 1px solid;
+      margin: 2px;
+      padding: 0 4px;
+    }
+    .trset-MultiStatusChangeDialogContent .update-target-table .status_visit {
+      border-color: #3f51b5;
+    }
+    .trset-MultiStatusChangeDialogContent .update-target-table .status_visit.active {
+      background-color: #3f51b5;
+      color: white;
+    }
+    .trset-MultiStatusChangeDialogContent .statusUpdateButtons button {
+      padding: 0 4px;
+      min-width: 50px;
+      margin: 0 3px;
+    }
+  </style>
+  ##
+  var presetMap = trtrModel.trtr_preset.map;
+  var statusVisitPreset = presetMap['status_visit'];
+
+  var keys = ['uid', 'fileno', 'trtr_id_row_button', 'lastvisit', 'lastmet', 'notice', 'return_visitor', 'status_date', 'lang', 'status', 'status_visit', 'status_reson', 'description'];
+
+  var filenos = data.filenos || [];
+  var targetFilenos = [filenos.join(', ')];
+
+  var startDateInput = tmpl.satrtr.DatePicker({structure: {
+  	name: "startDate",
+		label: "最終訪問日(開始)",
+		autoClose: true
+  }});
+  var endDateInput = tmpl.satrtr.DatePicker({structure: {
+  	name: "endDate",
+		label: "最終訪問日(終了)",
+		autoClose: true
+  }});
+
+  var statusInputOptions = [
+		{label: "使用中", value: "visit"},
+		{label: "制限付き訪問", value: "restricted"},
+		{label: "訪問対象外", value: "exception"},
+	];
+  var statusInput = tmpl.satrtr.InputCheckboxGroup({
+    structure: {
+      name: 'status',
+      label: '訪問区分',
+      options: statusInputOptions
+    }
+  });
+
+  var lastvisitOptions = [
+		{label: "○", value: "○"},
+		{label: "×", value: "×"},
+		{label: "投入のみ", value: "投入のみ"},
+	];
+  var lastvisitInput = tmpl.satrtr.InputCheckboxGroup({
+    structure: {
+      name: 'lastvisit',
+      label: '日付内の訪問結果',
+      options: lastvisitOptions
+    }
+  });
+
+  var statusVisitInput = tmpl.satrtr.InputCheckboxGroup({
+    structure: {
+      name: 'status_visit',
+      label: '訪問状態',
+      options: statusVisitPreset.list
+    }
+  });
+
+  var excludeDateCheckbox = tmpl.mdl.Checkbox({label: '日付外の訪問', name: 'excludeDate'});
+
+  var search = function() {
+    var formObj = bridge.form.editor(searchArea.element);
+    var values = formObj.values;
+    var query = filenos.length == 0 ? {} : {fileno: {$in: filenos}};
+
+    if (values.status.length > 0) {
+      query['status'] = {$in: values.status};
+    }
+    if (values.status_visit.length > 0) {
+      query['status_visit'] = {$in: values.status_visit};
+    }
+
+    var lastvisit = values.lastvisit;
+    if (lastvisit.length > 0) {
+      var $orCond = lastvisit.map(function(selected) {
+        var lastvisit = {};
+        if (values.startDate) lastvisit['$gte'] = selected + ' ' + values.startDate;
+        if (values.endDate) lastvisit['$lte'] = selected + ' ' + values.endDate;
+        return {lastvisit: lastvisit};
+      });
+      query['$or'] = $orCond;
+    } else {
+      var $orCond = lastvisitOptions.map(function(selected) {
+        var lastvisit = {};
+        if (values.startDate) lastvisit['$gte'] = selected.value + ' ' + values.startDate;
+        if (values.endDate) lastvisit['$lte'] = selected.value + ' ' + values.endDate;
+        return {lastvisit: lastvisit};
+      });
+      query['$or'] = $orCond;
+    }
+/*
+    if (values.excludeDate) {
+      var $orCond = [];
+      lastvisitOptions.forEach(function(option) {
+        if (values.startDate) $orCond.push({lastvisit: {$regex : option.value, '$lte': option.value + ' ' + values.startDate}});
+        if (values.endDate) $orCond.push({lastvisit: {$regex : option.value, '$gte': option.value + ' ' + values.endDate}});
+      });
+      $orCond.push({lastvisit: {$exists: false}});
+      query['$or'] = $orCond;
+    }
+*/
+    conn.trtr.reset().reqList('reqList', query).request(function(result) {
+      var dataList = dataMap(result.reqList);
+      updateTargetSelectTable.reflash({tbody: dataList});
+    });
+  }
+
+  var meta = trtrModel.trtr_structures;
+  var structures = [];
+
+  keys.forEach(function(key) {
+    structures.push(meta[key]);
+  });
+
+  var dataMap = function(dataList) {
+    return dataList.map(function(trtrData) {
+      var viewData = {};
+      trtrData['trtr_id'] = trtrData._id;
+      viewData._id = trtrData._id;
+
+      structures.forEach(function(structure) {
+        if (structure.control) {
+          viewData[structure.name] = structure.control(trtrData);
+        } else if (structure.printType) {
+          var printValue = custom_func[structure.printType](objTools.value(trtrData, structure.name), structure[structure.printType], trtrData) || '';
+          viewData[structure.name] = printValue;
+        } else {
+          var printValue = objTools.value(trtrData, structure.name) || '';
+          if (Array.isArray(printValue)) {
+            viewData[structure.name] = printValue.join(', ');
+          } else {
+            viewData[structure.name] = selectLabel(trtrData, structure.name);
+          }
+        }
+      });
+
+      if (statusVisitPreset && (trtrData.status == 'visit')) {
+        var list = viewData['status_visit'] = [];
+        statusVisitPreset.list.forEach(function(statusVisit) {
+          var button = tmpl.mdl.Button({
+            label: statusVisit.label,
+            class: 'status_visit ' + (trtrData.status_visit == statusVisit.value ? 'active' : ''),
+            options: ['colored'],
+            event: function() {
+              trtrUpdate({_id: trtrData._id, status_visit: statusVisit.value, status_date: bridge.date.dateStr.format('yyyy-MM-dd hh:mm:ss', new Date())}, function() {
+                search();
+              });
+            }
+          })
+          list.push(button);
+        });
+      }
+
+      return viewData;
+    });
+  }
+
+  var updateTargetSelectTable = tmpl.mdl.Table({
+    //shadow: 2,
+    class: 'update-target-table',
+    options: ['selectable'],
+    thead: structures.map(function(obj) {
+      return obj.label;
+    }),
+    rowItemKeys: keys,
+    checkboxValueKey: '_id'
+  });
+
+  var statusUpdateButtons = statusVisitPreset.list.map(function(statusVisit) {
+    var button = tmpl.mdl.Button({
+      label: statusVisit.label,
+      class: 'status_updater ',
+      options: ['raised', 'colored'],
+      event: function() {
+        var checkedArray = updateTargetSelectTable.element.querySelectorAll('.mdl-data-table__select.is-checked input');
+        var _ids = Array.prototype.map.call(checkedArray, function(node) {
+          return node.value;
+        });
+
+        if (_ids.length == 0) return;
+        if (!confirm(_ids.length + ' の区域情報の訪問管理区分を\n"' + statusVisit.value + '"へ変更します。よろしいでしょうか？')) return;
+
+        trtrBulkUpdate(_ids, {status_visit: statusVisit.value, status_date: bridge.date.dateStr.format('yyyy-MM-dd hh:mm:ss', new Date())},function(result) {
+          snack('"' + statusVisit.value + '"へ更新しました。');
+          search();
+        });
+      }
+    })
+    return button;
+  });
+
+  var searchButton = tmpl.mdl.Button({icon: 'search', class: 'searchButton', options: ['fab', 'mini-fab'], event: search});
+
+  var searchArea = tmpl.mdl.Grid({
+    class: 'searchArea',
+    items:[
+      {
+        content: targetFilenos,
+        options: ['12-col', '8-col-tablet', '4-col-phone']
+      },
+      {
+        content: statusInput,
+        options: ['6-col', '4-col-tablet', '4-col-phone']
+      },
+      {
+        content: lastvisitInput,
+        options: ['6-col', '4-col-tablet', '4-col-phone']
+      },
+      {
+        content: statusVisitInput,
+        options: ['12-col', '8-col-tablet', '4-col-phone']
+      },
+      {
+        content: startDateInput,
+        options: ['5-col', '4-col-tablet', '4-col-phone']
+      },
+      {
+        content: endDateInput,
+        options: ['5-col', '4-col-tablet', '4-col-phone']
+      },
+      //{
+      //  content: excludeDateCheckbox,
+      //  options: ['6-col', '4-col-tablet', '4-col-phone']
+      //},
+      {
+        content: searchButton,
+        options: ['2-col', '4-col-tablet', '4-col-phone']
+      },
+    ]
+  });
+  var statusButtonUpdateArea = tmpl.mdl.Grid({
+    class: 'statusButtonUpdateArea',
+    items: [
+      {
+        class: 'statusUpdateButtons',
+        content: statusUpdateButtons,
+        options: ['12-col', '8-col-tablet', '4-col-phone']
+      }
+    ]
+  });
+  ##
+  <div class="trset-MultiStatusChangeDialogContent">
+    <div class="searchInputArea">
+      ##%searchArea##
+      ##%statusButtonUpdateArea##
+      <div class="tableWrapper">
+      ##%updateTargetSelectTable##
+      </div>
+    </div>
+  </div>
+</template>
+
+  <template id="trset-Trtr-FilenoStatusPanel">
+  <style id="style-trset-Trtr-FilenoStatusPanel">
+    .trset-Trtr-FilenoStatusPanel .label {
+      color: #fff;
+      text-shadow: 1px 1px 1px dimgrey, -1px 1px 1px dimgrey, 1px -1px 1px dimgrey, -1px -1px 1px dimgrey;
+      padding: 4px;
+      cursor: pointer;
+    }
+    .trset-Trtr-FilenoStatusPanel .controlArea {
+      font-size: 12px;
+    }
+    .trset-Trtr-FilenoStatusPanel .controlArea .mdl-button {
+      height: 24px;
+      line-height: 24px;
+      font-size: 12px;
+      padding: 0 4px;
+    }
+    .trset-Trtr-FilenoStatusPanel .controlArea .right {
+      float: right;
+    }
+    .trset-Trtr-FilenoStatusPanel .controlArea .not-exist {
+      color: red;
+    }
+    .trset-Trtr-FilenoStatusPanel .mdl-checkbox {
+      width: auto;
+    }
+  </style>
+  ##
+  var filenoData = data.filenoData;
+  var filenoStatusData = data.filenoStatusData || {};
+  var hasStatusList = filenoStatusData.statusList && filenoStatusData.statusList.length > 0;
+  if (!hasStatusList) {
+    filenoStatusData.statusList = [{date: '-', status: '記録なし'}];
+  }
+  var filenoStatusListData = filenoStatusData.statusList[0];
+  var filenoSelectEvent = data.filenoSelectEvent;
+  var colorCode = trtrModel.fileno_status_color_code;
+
+  var statusChangeButton = tmpl.mdl.Button({label: filenoStatusListData.date + ' ' + filenoStatusListData.status, options: ['colored'], event: function() {
+    var dialog = tmpl.mdl.Dialog({
+      class: 'app-dialog',
+      content: tmpl.trset.TrtrFilenoStatusPanelDialogContent({filenoData: filenoData, filenoStatusData: filenoStatusData, callback: function(result) {
+        Object.assign(filenoStatusData, result);
+        tmplScope.reflash({filenoStatusData: filenoStatusData});
+        dialog.remove();
+      }}),
+      close: function() {
+        dialog.remove();
+      }
+    });
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+
+  var newStatusButton = tmpl.mdl.Button({icon: 'fiber_new', options: ['icon'], class: 'right ' + (!filenoStatusData.fileno ? 'not-exist' : ''), event: function() {
+    statusEditor({_ids: [filenoStatusData._id], fileno: filenoData.fileno}, function(result) {
+      var updateResult = (result.update ? result.update.$push.statusList.$each[0] : result.save.statusList[0]);
+      if (filenoStatusListData.date > updateResult.date) return;
+      filenoStatusListData.date = updateResult.date;
+      filenoStatusListData.status = updateResult.status;
+      if (!filenoStatusData.fileno) filenoStatusData.fileno = filenoData.fileno;
+      tmplScope.reflash({filenoStatusData: filenoStatusData});
+    });
+  }});
+  var selectCheckbox = tmpl.mdl.Checkbox({lab6yhtel: '', name: 'status_edit_fileno', value: filenoData.fileno});
+  ##
+  <div class="trset-Trtr-FilenoStatusPanel">
+    <div class="label" style="background-color: ##=colorCode[filenoStatusListData.status]##;" data-bridge-event="##:filenoSelectEvent##">##=(filenoData.fileno || '-') + ' ' + (filenoStatusData.filenoLabel || '')##</div>
+    <div class="controlArea">
+      ##%selectCheckbox##
+      ##%statusChangeButton##
+      ##%newStatusButton##
+    </div>
+  </div>
+</template> "update": { "$push": { "statusList": { "$each": [ { "status": "印刷完了", "date": "2018-12-27", "person": "", "memo": "", "updated": "2018/12/27 17:31:41" } ], "$sort": { "date": 1 } } },
+
+  <template id="trset-Trtr-FilenoStatusPanel-DialogContent">
+  <style id="style-trset-Trtr-FilenoStatusPanel-DialogContent">
+    .status-editor-dialog .left {
+      display: block;
+      float: left;
+    }
+
+    .status-editor-dialog .satrtr-Input-Button-Group {
+      display: grid;
+    }
+    .trset-Trtr-FilenoStatusPanel-DialogContent .mdl-data-table tr {
+      padding: 4px 4px;
+      height: 36px;
+    }
+    .trset-Trtr-FilenoStatusPanel-DialogContent .mdl-data-table td {
+      padding: 4px 4px;
+    }
+  </style>
+  ##
+  var filenoData = data.filenoData;
+  var pageSize = data.pageSize || 10;
+  var callback = data.callback;
+  var filenoStatusData = data.filenoStatusData;
+  var structures = trtrModel.trtr_fileno_status_structures;
+  var structures_list = trtrModel.trtr_fileno_status_list_structures;
+
+  var filenoStatus = [];
+  ['fileno', 'filenoLabel', 'filenoIcon'].forEach(function(key) {
+    var stru = structures[key];
+    var inputType = bridge.tmpl(stru.inputType);
+    if (inputType) filenoStatus.push(inputType({structure: stru, value: filenoStatusData[key]}));
+  });
+  var filenoInput = filenoStatus[0].element.querySelector('input');
+  filenoInput.disabled = true;
+  if (!filenoInput.value) {
+    filenoInput.value = filenoData.fileno;
+  }
+
+  var filenoStatusDiv = tmpl.br.Div({content: filenoStatus});
+  var filenoStatusUpdateButton = tmpl.mdl.Button({
+    label: 'ファイル番号 登録・修正',
+    event: function(e, edata, tmplElem) {
+
+      var formObj = bridge.form.editor(filenoStatusDiv.element, structures);
+      if (formObj.validate()) {
+        conn.trtrFilenoStatus.reset().reqSave('save', Object.assign({_id: filenoStatusData._id}, formObj.values)).request(function(result) {
+          if (callback) callback(result.save);
+        });
+      }
+    },
+    options: ['raised', 'colored']
+  });
+
+  var filenoStatusList = [];
+    ['status', 'date', 'person', 'memo', 'updated'].forEach(function(key) {
+    var stru = structures_list[key];
+    filenoStatusList.push(stru);
+  });
+
+  filenoStatusList.push({
+    label: '操作',
+    control: function(statusData) {
+      //if (auth('trtr_visit', visitData._update)) {
+        var editButton = tmpl.mdl.Button({label: '修正', class: 'edit', options: ['colored'], event: function(e, edata, tmplElem) {
+          statusEditor(statusData, function() {
+            statusReflash(keepPageIndex);
+          });
+        }});
+        var deleteButton = tmpl.mdl.Button({label: '削除', class: 'delete', options: ['accent'], event: function() {
+          if (!confirm(statusData.updated + ' の記録を削除しますか？')) {
+            return;
+          }
+          conn.trtrFilenoStatus.reqUpdateOperator('delete', {'_id': statusData._id},
+            {$pull: {statusList: {
+              status: statusData.status,
+              date: statusData.date
+            }}}).request(function(result) {
+              if (result.error) {alert(result.error); return;}
+              statusReflash(keepPageIndex);
+          });
+        }});
+        return [editButton, deleteButton];
+      //}
+      return null;
+    }
+  });
+
+  var dataMap = function(dataList) {
+    return (dataList || []).map(function(statusData) {
+      var viewData = [];
+      filenoStatusList.forEach(function(structure) {
+        if (structure.control) {
+          viewData.push(structure.control(statusData));
+        } else if (structure.printType) {
+          var printValue = custom_func[structure.printType](statusData[structure.name], structure[structure.printType], statusData) || '';
+          viewData.push(printValue);
+        } else {
+          var printValue = statusData[structure.name] || '';
+          if (Array.isArray(printValue)) {
+            viewData.push(printValue.join(', '));
+          } else {
+            viewData.push(printValue);
+          }
+        }
+      });
+      return viewData;
+    });
+  }
+
+  var statusHistory = tmpl.mdl.Table({
+    shadow: 2,
+    //options: ['selectable'],
+    thead: filenoStatusList.map(function(obj) {
+      return obj.label;
+    }),
+    //trEvent: trEvent,
+    tbody: []
+  });
+
+  var keepPageIndex = null;
+  var statusReflash = tmplScope.visitReflash = function(pageIndex) {
+    keepPageIndex = pageIndex;
+    conn.trtrFilenoStatus.reset()
+        .reqAggregate('count', [ {$match: {_id: filenoStatusData._id}}, {$project: {statusListCount: {$size: { "$ifNull": [ "$statusList", [] ] }}}}])
+        .reqList('reqList', [{_id: filenoStatusData._id}, {_update: 0, statusList: 1,  statusList: {$slice: [-(pageSize * pageIndex), pageSize]}}])
+        .request(function(result, textStatus, jqXHR) {
+      if (result.error) {
+        alert(result.error);
+        return;
+      }
+
+      var count = result.count[0].statusListCount;
+      var statusFileData = result.reqList[0];
+      var statusList = statusFileData.statusList || [];
+      statusList.forEach(function(status, idx) {
+        status._id = statusFileData._id;
+        status._index = count - Math.min(count, pageSize * pageIndex) + idx;
+      });
+
+      pageControl.reflash({totalCount: count, pageIndex: pageIndex});
+      var dataList = dataMap(statusList).reverse();
+
+      statusHistory.reflash({tbody: dataList});
+      //if (callback) callback();
+    });
+  };
+  var pageControl = tmpl.sacom.PageControl({pageSize: pageSize, pageIndex: 1, totalCount: 0, pageMoveEvent: statusReflash});
+  statusReflash(1);
+
+  var newStatusButton = tmpl.mdl.Button({label: '新規ステータス追加', event: function() {
+    statusEditor({_ids: [filenoStatusData._id]}, function() {
+      statusReflash(1);
+    });
+  }});
+  ##
+  <div class="trset-Trtr-FilenoStatusPanel-DialogContent">
+    ##%tmpl.mdl.Grid({
+      class: '',
+      items: [
+        {
+          content: filenoStatusDiv,
+          options: ['6-col', '4-col-tablet', '4-col-phone'],
+          class: 'filenoEditor'
+        },
+        {
+          content: filenoStatusUpdateButton,
+          class: 'control',
+          options: ['6-col', '4-col-tablet', '4-col-phone']
+        }
+      ]
+    })##
+    <div class="statusEditor">
+      ##%newStatusButton##
+      ##%statusHistory##
+      ##%pageControl##
+    </div>
+  </div>
+</template>
+
+  <template id="trset-Trtr-NewData">
+  <style id="style-trset-Trtr-NewData">
+    .trset-Trtr-NewData tr.clicked {
+      background-color: #e0e0e0;
+    }
+    .trset-Trtr-NewData .statusUpdateButtonArea {
+      padding: 4px;
+      text-align: center;
+      background-color: white;
+      width: 100%;
+    }
+    .trset-Trtr-NewData .statusUpdateButtonArea button {
+      margin: 4px;
+    }
+  </style>
+  ##
+  var trtr_ids = data.trtr_ids;
+  var recentEditHistory = tmpl.satrtr.TrtrEditHistory({trtrData: {}, query: (trtr_ids ? {trtr_id: {$in: trtr_ids}} : null), pageSize: 20, callback: null});
+
+  var recentVisit = tmpl.satrtr.VisitHistory({
+    selectable: true,
+    query: (trtr_ids ? {trtr_id: {$in: trtr_ids}} : {}),
+    sort: {'_update.last_update_date': -1},
+    pageSize: 20,
+    keys: ['trtr_data_fileno', 'trtr_data_uid', 'is_adopted_button', 'trtr_data_status_date', 'trtr_data_lang', 'trtr_data_status', 'trtr_data_status_visit', 'trtr_id_row_button', 'visit_date', 'visit_week_day', 'visit_result', 'visit_visiter', 'visit_status', 'visit_memo', 'last_update_date', 'last_update_name', 'first_update_date', 'first_update_name'],
+    trEvent: function(e, edata, tmplElem, scope) {
+      var before = e.currentTarget.parentElement.querySelector('.clicked');
+      if (before) before.classList.remove('clicked');
+      e.currentTarget.classList.add('clicked');
+    },
+    editCallback: function(visitData) {
+      var visitEditor = tmpl.satrtr.VisitEditor({trtrData: null, visitData: visitData});
+      var dialog = tmpl.mdl.Dialog({
+        title: '区域情報',
+        class: 'app-dialog',
+        content: visitEditor,
+        actions: {
+          agree: {label: '更新', event: function() {
+            visitEditor.save();
+            recentVisit.reflash({tableData : null});
+            dialog.remove();
+          }}
+        }
+      });
+      document.body.appendChild(dialog.element);
+      dialog.showModal();
+  }});
+
+  var statusVisitPreset = trtrModel.trtr_preset.map['status_visit'];
+  var statusUpdateButtons = statusVisitPreset.list.map(function(statusVisit) {
+    var button = tmpl.mdl.Button({
+      label: statusVisit.label,
+      class: 'status_updater ',
+      options: ['raised', 'colored'],
+      event: function() {
+        var selectedItems = recentVisit.selectedItems() || [];
+        var _ids = selectedItems.filter(o => o.trtr_data[0].status == 'visit').map(o => o.trtr_id);
+        if (selectedItems.length == 0) return;
+        if (!confirm(_ids.length + ' の区域情報の訪問管理区分を\n"' + statusVisit.value + '"へ変更します。よろしいでしょうか？')) return;
+
+        trtrBulkUpdate(_ids, {status_visit: statusVisit.value, status_date: bridge.date.dateStr.format('yyyy-MM-dd hh:mm:ss', new Date())},function(result) {
+          snack('"' + statusVisit.value + '"へ更新しました。');
+          recentVisit.visitReflash();
+        });
+      }
+    })
+    return button;
+  });
+  ##
+  <div class="trset-Trtr-NewData">
+    <div class="statusUpdateButtonArea">##%statusUpdateButtons##</div>
+    ##%recentVisit##
+    ##%recentEditHistory##
+  </div>
+</template>
+
+
+  <template id="trset-Trtr-FileDataArea-Row-IsAdoptedButton">
+  <style id="style-trset-Trtr-FileDataArea-Row-IsAdoptedButton">
+    .trset-Trtr-FileDataArea-Row-IsAdoptedButton .adopted {
+      background-color: gray
+    }
+  </style>
+  ##
+  var visitData = data.tmplValues;
+  var isAdopted = visitData.is_adopted;
+  var thisStatus = isAdoptedStatus[isAdopted] || isAdoptedStatus['unadopted'];
+  ##
+  <div class="trset-Trtr-FileDataArea-Row-IsAdoptedButton">
+    ##%tmpl.mdl.Button({label: thisStatus.label, class: thisStatus.class, event: function () {
+      var updateValue = isAdopted == 'adopted' ? 'unadopted' : 'adopted';
+      conn.trtrVisit.reset().reqUpdate('update', visitData._id, {is_adopted: updateValue}).request(function(result) {
+        visitData.is_adopted = result.update.is_adopted;
+        tmplScope.reflash();
+      }, {headers: {last_update: false}});
+    }})##
+  </div>
+</template>
+
+  <template id="trset-Trtr-FileDataArea-Row-OpenButton">
+  <style id="style-trset-Trtr-FileDataArea-Row-OpenButton">
+    .trset-Trtr-FileDataArea-Row-OpenButton {
+
+    }
+  </style>
+  ##
+  var visitLimit = 10 || data.visitLimit;
+  var requestLimit = 10 || data.requestLimit;
+  var trtr_id = data.tmplValues.trtr_id;
+  ##
+  <div class="trset-Trtr-FileDataArea-Row-OpenButton">
+    ##%tmpl.mdl.Button({label: '区域情報', event: function(e) {
+      var trElement = e.currentTarget.parentElement.parentElement.parentElement;
+      var before = trElement.parentElement.querySelector('.clicked');
+      if (before) before.classList.remove('clicked');
+      trElement.classList.add('clicked');
+
+      var tconn = conn.trtr.reset();
+      var rconn = conn.trtrRequest.reset();
+      var vconn = conn.trtrVisit.reset();
+
+      tconn.reqData(trtr_id, trtr_id);
+
+      rconn.reqCount('count_' + trtr_id, {trtr_id: trtr_id})
+           .reqList(trtr_id, {trtr_id: trtr_id}, {sort : {'_update.last_update_date': -1}, limit: requestLimit});
+      vconn.reqCount('count_' + trtr_id, {trtr_id: trtr_id})
+           .reqList(trtr_id, {trtr_id: trtr_id}, {sort : {visit_date: -1}, limit: visitLimit});
+
+      tconn.request(function(trdata) {
+        vconn.request(function(rvdata) {
+          if (rvdata.error) alert(rdata.error);
+          rconn.request(function(rrdata) {
+
+            var row = tmpl.trset.TrtrFileDataAreaRow({
+              trtrData: trdata[trtr_id],
+              visitLimit: visitLimit,
+              filenoVisit: rvdata[trtr_id],
+              filenoVisitCount: rvdata['count_' + trtr_id],
+              requestLimit: requestLimit,
+              filenoRequest: rrdata[trtr_id],
+              filenoRequestCount: rrdata['count_' + trtr_id]
+            });
+
+            var dialog = tmpl.mdl.Dialog({
+              class: 'app-dialog',
+              content: row,
+              close: function() {
+                dialog.remove();
+              }
+            });
+            //tmplScope.element.appendChild(dialog.element);
+            document.body.appendChild(dialog.element);
+            dialog.showModal();
+
+          });
+        });
+      });
+
+    }})##
+  </div>
+</template>
+
+
+  <template id="trset-Trtr-FileDataArea-Row">
+  <style id="style-trset-Trtr-FileDataArea-Row">
+    .trset-Trtr-FileDataArea-Row:nth-child(odd) {
+      background-color: #cccccc;
+    }
+    .trset-Trtr-FileDataArea-Row:nth-child(even) {
+      background-color: #e0e0e0;
+    }
+    .trset-Trtr-FileDataArea-Row .mdl-data-table tbody tr {
+      height: 100%;
+    }
+    .trset-Trtr-FileDataArea-Row .mdl-data-table th,
+    .trset-Trtr-FileDataArea-Row .mdl-data-table td {
+      line-height: 24px;
+      font-size: 11px;
+      padding: 0px 6px;
+      height: unset;
+      text-align: center;
+    }
+    .trset-Trtr-FileDataArea-Row .mdl-data-table button {
+      font-size: 11px;
+      text-align: center;
+      height: 24px;
+      line-height: 24px;
+      min-width: 40px;
+      box-shadow: unset;
+      margin: 2px;
+      padding: 0 4px;
+    }
+    @media (min-width: 840px) {
+      .trset-Trtr-FileDataArea-Row.mdl-grid {
+        padding: 2px;
+      }
+    }
+    @media (max-width: 839px) and (min-width: 480px) {
+      .trset-Trtr-FileDataArea-Row.mdl-grid {
+        padding: 2px;
+      }
+      .trset-Trtr-FileDataArea-Row > .mdl-cell {
+        margin: 2px;
+        width: calc(50% - 4px);
+      }
+    }
+  </style>
+  ##
+  var trtrData = data.trtrData;
+  var requestLimit = data.requestLimit;
+  var visitLimit = data.visitLimit;
+  var filenoRequest = data.filenoRequest;
+  var filenoVisit = data.filenoVisit;
+  var filenoVisitCount = data.filenoVisitCount;
+  var filenoRequestCount = data.filenoRequestCount;
+
+  tmplScope.trtrReflash = function() {
+    conn.trtr.reset().reqData('trtrData', trtrData._id).request(function(result) {
+      data.trtrData = result.trtrData;
+      delete data.filenoRequest;
+      tmplScope.reflash();
+    });
+  }
+
+  var addressSCope = tmpl.trset.TrtrFileDataAreaInfo({trtrData: trtrData});
+  var controlScope = tmpl.trset.TrtrFileDataAreaControl({trtrData: trtrData, rowScope: tmplScope});
+  var requestScope = tmpl.trset.TrtrFileDataAreaRequest({trtrData: trtrData, filenoRequest: filenoRequest, requestLimit: requestLimit, filenoRequestCount: filenoRequestCount});
+  var visitScope = tmpl.trset.TrtrFileDataAreaVisit({trtrData: trtrData, filenoVisit: filenoVisit, visitLimit: visitLimit, filenoVisitCount: filenoVisitCount});
+  ##
+  ##%tmpl.mdl.Grid({
+    class: 'trset-Trtr-FileDataArea-Row',
+    items: [
+      {
+        content: addressSCope,
+        event: function() {
+
+        },
+        options: ['6-col', '4-col-tablet', '4-col-phone'],
+        class: 'address'
+      },
+      {
+        content: controlScope,
+        class: 'control',
+        options: ['6-col', '4-col-tablet', '4-col-phone']
+      },
+      {
+        content: requestScope,
+        class: 'history',
+        options: ['6-col', '4-col-tablet', '4-col-phone']
+      },
+      {
+        content: visitScope,
+        class: 'visit',
+        options: ['6-col', '4-col-tablet', '4-col-phone']
+      }
+    ]
+  })##
+</template>
+
+  <template id="trset-Trtr-FileDataArea-Info">
+  <style id="style-trset-Trtr-FileDataArea-Info">
+    .trset-Trtr-FileDataArea-Info .info {
+      background-color: white;
+      padding: 4px;
+      margin: 2px;
+      font-size: 11px;
+    }
+    .trset-Trtr-FileDataArea-Info .mdl-grid,
+    .trset-Trtr-FileDataArea-Info .mdl-cell {
+      padding: 0px;
+      margin: 0px;
+    }
+    .trset-Trtr-FileDataArea-Info .mdl-grid .mdl-button.mdl-button--colored {
+      font-size: 11px;
+      text-align: center;
+      height: 24px;
+      line-height: 24px;
+      min-width: 40px;
+      box-shadow: unset;
+      margin: 2px;
+      padding: 0 4px;
+      background-color: #616161;
+    }
+  </style>
+  ##
+  var trtrData = data.trtrData;
+  var meta = trtrModel.trtr_structures;
+  var updateCallback = function(result) {
+    tmplScope.reflash();
+  }
+
+  var fileno = (trtrData.fileno || '-') + '  ' + ' / ' + (trtrData.uid || '-');
+  var filenoChange = tmpl.mdl.Button({label: fileno, options: ['raised', 'colored'], event: function() {
+    var content = tmpl.satrtr.TrtrEditorUpdateText({trtrData: trtrData, updateCallback: updateCallback, keys: ['fileno'], options: ['floating-label']});
+    var dialog = tmpl.mdl.Dialog({
+      class: 'app-dialog',
+      content: content,
+      close: function() {
+        dialog.remove();
+      }
+    });
+    //tmplScope.element.appendChild(dialog.element);
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+
+  var address = trtrData.cityward + ' ' + trtrData.town + '(' + trtrData.phonetic_town + ') ' + [trtrData.chome, trtrData.banchi, trtrData.gou].filter(Boolean).join('-') + ' ' + trtrData.address2;
+  var addressChange = tmpl.mdl.Button({label: address, options: ['raised', 'colored'], event: function() {
+    var content = tmpl.satrtr.TrtrEditorUpdateText({
+      trtrData: trtrData,
+      updateCallback: updateCallback,
+      header: tmpl.satrtr.InputAddressMap({
+        structure: meta['addressMap'],
+        values: trtrData
+      }),
+      keys: ['lat', 'lng', 'zipcode', 'prefecture', 'cityward', 'town', 'phonetic_town', 'chome', 'banchi', 'gou', 'address2']
+    });
+    var dialog = tmpl.mdl.Dialog({
+      class: 'app-dialog',
+      content: content,
+      close: function() {
+        dialog.remove();
+      }
+    });
+    //tmplScope.element.appendChild(dialog.element);
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+
+  var name = trtrData.name + (trtrData.tel ? ' / Tel: ' + trtrData.tel : '');
+  var nameChange = tmpl.mdl.Button({label: name, options: ['raised', 'colored'], event: function() {
+    var content = tmpl.satrtr.TrtrEditorUpdateText({trtrData: trtrData, updateCallback: updateCallback, keys: ['name', 'tel'], options: ['floating-label']});
+    var dialog = tmpl.mdl.Dialog({
+      class: 'app-dialog',
+      content: content,
+      close: function() {
+        dialog.remove();
+      }
+    });
+    //tmplScope.element.appendChild(dialog.element);
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+
+
+  var desc = 'ラベル: [' + (trtrData.notice || '') + '] 備考: [' +  (trtrData.description || '') + '] 再訪問: [' + (trtrData.return_visitor || '') + ']';
+  var descChange = tmpl.mdl.Button({label: desc, options: ['raised', 'colored'], event: function() {
+    var content = tmpl.satrtr.TrtrEditorUpdateText({trtrData: trtrData, updateCallback: updateCallback, keys: ['notice', 'description', 'return_visitor'], options: ['floating-label']});
+    var dialog = tmpl.mdl.Dialog({
+      class: 'app-dialog',
+      content: content,
+      close: function() {
+        dialog.remove();
+      }
+    });
+    //tmplScope.element.appendChild(dialog.element);
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  ##
+  <div class="trset-Trtr-FileDataArea-Info">
+    <div class="mdl-shadow--2dp info">
+      ##%[tmpl.mdl.Grid({
+        items:[
+          {
+            content: [
+              filenoChange,
+              addressChange,
+              nameChange
+            ],
+            class: 'fileno address',
+            options: ['12-col', '8-col-tablet', '4-col-phone']
+          }
+        ]
+      }), tmpl.mdl.Grid({
+        items:[
+          {
+            content: descChange,
+            class: 'desc',
+            options: ['12-col', '8-col-tablet', '4-col-phone']
+          }
+        ]
+      })]##
+    </div>
+  </div>
+
+</template>
+
+
+  <template id="trset-Trtr-FileDataArea-Control">
+  <style id="style-trset-Trtr-FileDataArea-Control">
+    .trset-Trtr-FileDataArea-Control {
+      padding: 2px;
+      overflow-x: auto;
+    }
+    .trset-Trtr-FileDataArea-Control button.status {
+      line-height: 24px;
+      height: 24px;
+      min-width: 40px;
+      border: 1px solid;
+      margin: 2px;
+      padding: 0 4px;
+    }
+    .trset-Trtr-FileDataArea-Control button.status.visited {
+      background-color: #3f51b5;
+      color: #e0e0e0;
+      border: 1px solid #bdbdbd;
+    }
+    .trset-Trtr-FileDataArea-Control button.status.visit {
+      background-color: #757575;
+      color: #e0e0e0;
+      border: 1px solid #3f51b5;
+    }
+
+    .trset-Trtr-FileDataArea-Control button.status_visit.active {
+      background-color: #757575;
+      color: #e0e0e0;
+      border: 1px solid #3f51b5;
+    }
+
+    .trset-Trtr-FileDataArea-Control table.visit tbody tr {
+    }
+    .trset-Trtr-FileDataArea-Control table.visited tbody tr {
+      background-color: #0000008a;
+    }
+    .trset-Trtr-FileDataArea-Control table.restricted tbody tr {
+      background-color: #ff6f648a;
+    }
+    .trset-Trtr-FileDataArea-Control table.exception tbody tr {
+      background-color: #d50000;
+    }
+  </style>
+  ##
+  var trtrData = data.trtrData;
+  var rowScope = data.rowScope;
+
+  var presetList = trtrModel.trtr_preset.list;
+  var presetSet = presetKeyArray.map(function(key) {
+    return presetList.find(function(obj) {
+      return obj.key == key;
+    });
+  });
+
+  var dialog = null;
+  var changeButton = tmpl.mdl.Button({label: '変更', options: ['raised', 'colored'], event: function() {
+    if (dialog == null) {
+      var updateCallback = function() {
+        dialog.close();
+        rowScope.trtrReflash();
+      }
+      var selector = tmpl.sacom.TrtrStatusUpdater({trtrData: trtrData, updateCallback: updateCallback});
+      dialog = tmpl.mdl.Dialog({
+        title: 'ステータス変更',
+        class: 'app-dialog',
+        content: selector,
+        actions: {
+          /*agree: {label: '登録', event: function() {
+            selector.save();
+          }}*/
+        }
+      });
+      document.body.appendChild(dialog.element);
+    }
+    dialog.showModal();
+  }});
+
+  var theader = [''];
+  var beforeStatus = [changeButton]; //, trtrData.category, trtrData.lang, trtrData.status, trtrData.status_reson
+  presetSet.forEach(function(preset) {
+    theader.push(preset.label);
+    var tmp = preset.map[trtrData[preset.key]];
+    beforeStatus.push(tmp ? tmp.label : trtrData[preset.key]);
+  });
+
+  var statusIndex = presetKeyArray.indexOf('status_visit');
+  if (statusIndex != -1 && (trtrData.status == 'visit')) {
+    var statusPreset = presetSet[statusIndex];
+    var nowStatus = beforeStatus[statusIndex + 1] + ' ';
+    var list = beforeStatus[statusIndex + 1] = [
+      //nowStatus
+    ]
+
+    statusPreset.list.forEach(function(statusVisit) {
+      var button = tmpl.mdl.Button({
+        label: statusVisit.label,
+        class: 'status_visit ' + (trtrData.status_visit == statusVisit.value ? 'active' : ''),
+        options: ['colored'],
+        event: function() {
+          trtrUpdate({_id: trtrData._id, status_visit: statusVisit.value, status_date: bridge.date.dateStr.format('yyyy-MM-dd hh:mm:ss', new Date())}, function() {
+            rowScope.trtrReflash();
+          });
+        }
+      })
+      list.push(button);
+    });
+  }
+  var statusTable = tmpl.mdl.Table({
+    shadow: 2,
+    thead: theader,
+    tbody: [
+      beforeStatus
+    ]
+  });
+  ##
+  <div class="trset-Trtr-FileDataArea-Control">
+  ##%statusTable##
+  </div>
+</template>
+
+
+  <template id="trset-Trtr-FileDataArea-Visit">
+  <style id="style-trset-Trtr-FileDataArea-Visit">
+
+  </style>
+  ##
+  var trtrData = data.trtrData;
+  var filenoVisit = data.filenoVisit;
+  var filenoVisitCount = data.filenoVisitCount;
+  var visitLimit = data.visitLimit;
+  var visitHistory = null;
+  ##
+  <div class="trset-Trtr-FileDataArea-Visit">
+    ##%visitHistory = tmpl.satrtr.VisitHistory({trtrData: trtrData, tableData: null, totalCount: filenoVisitCount, pageSize: visitLimit,
+    editCallback: function(visitData) {
+      var visitEditor = tmpl.satrtr.VisitEditor({trtrData: trtrData, visitData: visitData});
+      var dialog = tmpl.mdl.Dialog({
+        title: '訪問記録修正',
+        class: 'app-dialog',
+        content: visitEditor,
+        actions: {
+          agree: {label: '更新', event: function() {
+            visitEditor.save();
+            visitHistory.reflash({tableData : null});
+            //dialog.coloe();
+          }}
+        }
+      });
+      //visitHistory.element.appendChild(dialog.element);
+      document.body.appendChild(dialog.element);
+      dialog.showModal();
+    }})##
+  </div>
+</template>
+
+  <template id="trset-Trtr-FileDataArea-Request">
+  <style id="style-trset-Trtr-FileDataArea-Request">
+    .trset-Trtr-FileDataArea-Request {
+      overflow: auto;
+    }
+  </style>
+  ##
+  var trtrData = data.trtrData;
+  var filenoRequest = data.filenoRequest;
+  var filenoRequestCount = data.filenoRequestCount;
+  var requestLimit = data.requestLimit;
+  ##
+  <div class="trset-Trtr-FileDataArea-Request">
+    ##%tmpl.satrtr.TrtrEditHistory({trtrData: trtrData, tableData: filenoRequest, totalCount: filenoRequestCount, pageSize: requestLimit, callback: null})##
+  </div>
+</template>
+
+
+</body>
+
+
+"_id": 210000000, "ken_id": 14, "city_id": 14131, "town_id": 141310000, "zip": "210-0000", "office_flg": 0, "delete_flg": 0, "ken_name": "神奈川県", "ken_furi": "カナガワケン", "city_name": "川崎市川崎区", "city_furi": "カワサキシカワサキク", "town_name": "", "town_furi": "　",
+"town_memo": "（該当なし）", "kyoto_street": "", "block_name": "", "block_furi": "", "memo": "", "office_name": "", "office_furi": "", "office_address": "", "new_id": "" "city_id": 14131, "old_zip": "", "zip": "210-0000", "ken_furi": "", "city_furi": "", "town_furi":
+"", "ken_name": "", "city_name": "", "town_memo": "", a, b, c, d, e, f trtr_id: "KWS5188272672" visit_date: "2018-10-27 00:10:00" visit_memo: "会話メモ" visit_result: "○" visit_status: (7) ["10代男性", "60代女性", "部屋で会話", "無関心", "犬が吠える", "韓国��", "招待状○"] visit_visiter:
+"チェソンホ" visit_week_day: 6 _id: "5bd32dfb9dcf1713449fa514" _update: {first_update_name: "チェ ソンホ", first_update_user: "532960fea8900d0b00a70778", first_update_date: "2018-10-26 15:08:43", last_update_name: "チェ ソンホ", last_update_user: "532960fea8900d0b00a70778",
+…} trtr_id: "KWS5187072712" visit_agesex: "" visit_date: "2018-04-28 12:00:00" visit_memo: "" visit_result: "○" visit_visiter: "이성재" visit_week_day: 6 _id: "5b2b15d30b82d20004335bdb" _update: first_update_date: "2018-06-21 03:04:51" first_update_name:
+"チェ ソンホ" first_update_user: "532960fea8900d0b00a70778" last_update_date: "2018-06-21 03:04:51" last_update_name: "チェ ソンホ" last_update_user: "532960fea8900d0b00a70778" __proto__: Object changed: after: {description: "女性の方が韓国話せる。新しい家。"} before: {description:
+"長らく住んでいないかも？"} keys: ["description"] deleted: false finished: true trtr_id: "KWS5187072712" _id: "57a529324292bd0300a0c248" _update: {first_update_name: "チェ ソンホ", first_update_user: "532960fea8900d0b00a70778", first_update_date: "2016-08-06 00:02:58",
+last_update_name: "チェ ソンホ", last_update_user: "532960fea8900d0b00a70778", …} _

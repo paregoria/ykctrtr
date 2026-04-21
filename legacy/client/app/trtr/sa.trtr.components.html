@@ -1,0 +1,715 @@
+<body>
+
+  <template id="satrtr-Run">
+  <style id="style-satrtr-Run">
+    .satrtr-Run {
+      /*background-color: #555555;*/
+      height: 100%;
+      margin: 0 auto;
+      min-height: 100%;
+      overflow: hidden;
+
+      position: relative;
+    }
+  </style>
+  ##
+  var layout = null;
+  ##
+  <div class="satrtr-Run" data-bridge-var="##:layoutArea##">##%(tmpl.satrtr['Layout' + (trtrUserSetting.layout.layoutMode || 'Basic')] || tmpl.satrtr['LayoutBasic'] )({})##</div>
+</template>
+
+  <template id="satrtr-Layout-Basic">
+  <style id="style-satrtr-Layout-Basic">
+  .satrtr-Layout-Basic {
+    height: 100%;
+  }
+  .satrtr-Layout-Basic .main-map-area {
+    height: calc(50% - 54px);
+  }
+  .satrtr-Layout-Basic .content-area-warpper {
+    height: calc(50%);
+    box-shadow: inset 0px 0px 3px rgba(0,0,0,0.7);
+  }
+  .satrtr-Layout-Basic.side-close .main-map-area {
+    height: calc(100% - 54px);
+    width: 100%;
+  }
+  .satrtr-Layout-Basic.side-close .content-area-warpper {
+    display: none;
+  }
+  .satrtr-Layout-Basic .content-area {
+    height: 100%;
+  }
+  .satrtr-Layout-Basic .control-area {
+    clear: both;
+    /*height: 100%;*/
+  }
+  .satrtr-Layout-Basic .content-area-closer {
+    position: absolute;
+    z-index: 100;
+    right: 6px;
+  }
+  .satrtr-Layout-Basic .content-area-closer .mdl-button {
+    padding: 0;
+    min-width: 30px;
+    height: 30px;
+    line-height: 30px;
+    color: #bdbdbd;
+  }
+  /*@media(min-width: 480px) {*/
+  @media(min-aspect-ratio: 1/1) {
+    .satrtr-Layout-Basic .main-map-area {
+      width: calc(60%);
+      height: calc(100% - 54px);
+      float: left;
+    }
+    .satrtr-Layout-Basic .content-area-warpper {
+      width: calc(40%);
+      height: calc(100% - 54px);
+      float: right;
+    }
+  }
+
+  .satrtr-Layout-Basic .satrtr-Search-Area.search-harf-close {
+    width: 100px;
+  }
+  .satrtr-Layout-Basic .satrtr-Search-Area.search-harf-close .mdl-grid {
+    display: none;
+  }
+  .satrtr-Layout-Basic .mdl-snackbar {
+    background-color: #f44336;
+  }
+  </style>
+  ##
+  //comp.layout = tmplScope;
+  window.comp = {
+    snackbar: tmpl.mdl.Snackbar({}),
+    layout: tmplScope,
+    mainMap: tmpl.satrtr.MainMap({}),
+    statusBar: tmpl.satrtr.StatusBar({}),
+  }
+
+  window.comp.filenoSelector = tmpl.satrtr.FilenoSelector({});
+  window.comp.serialList = tmpl.satrtr.SerialList({});
+  window.comp.routeHelper = tmpl.satrtr.RouteHelper({});
+  window.comp.settingPanel = tmpl.satrtr.SettingPanel({});
+  window.comp.searchArea = tmpl.satrtr.SearchArea({});
+  window.comp.hiddenDisplay = tmpl.satrtr.HiddenDisplay({});
+
+  var buttonArea = tmpl.satrtr.ButtonArea({});
+  comp.mainMap.getMap().controls[google.maps.ControlPosition.TOP_LEFT].push(tmpl.satrtr.LeftControl({}).element);
+  comp.mainMap.getMap().controls[google.maps.ControlPosition.LEFT_BOTTOM].push(
+    tmpl.satrtr.BottomControl({markerSetting: trtrUserSetting.marker, map: comp.mainMap.getMap(), saveSetting: saveUserSetting, getData: () => {
+      return Object.values(selectedTrtrData());
+    }}).element
+  );
+  ##
+  <div class="satrtr-Layout satrtr-Layout-Basic side-close">
+    ##%comp.snackbar##
+    ##%comp.statusBar##
+    <div class="main-map-area">##%comp.mainMap##</div>
+    <div class="content-area-warpper">
+      <div class="content-area-closer">##%tmpl.mdl.Button({icon: 'clear', event: function() {
+        sideContent.close();
+      }})##</div>
+      <div class="content-area" data-bridge-var="##:contentArea##"></div>
+    </div>
+    <div class="control-area">##%[buttonArea]##</div>
+  </div>
+  ###
+  comp.contentArea = contentArea;
+  ##
+</template>
+
+
+  <template id="satrtr-Left-Control">
+  <style id="style-satrtr-Left-Control">
+    .satrtr-Left-Control .autoReload[data-badge]:after {
+      width: 14px;
+      height: 14px;
+      top: 2px;
+      left: 20px;
+      font-size: 8px;
+      background: #00000063;
+      color: white;
+    }
+    .satrtr-Left-Control .position-subcontrol {
+      padding-top: 1px;
+      padding-left: 0px;
+      position: absolute;
+    }
+    .satrtr-Left-Control .autoReloadSubControl {
+      padding-top: 1px;
+      padding-left: 108px;
+      width: 36px;
+      position: absolute;
+    }
+    .satrtr-Left-Control .autoReloadSubControl .mdl-button.func_button {
+      font-size: 12px;
+      margin-bottom: 1px;
+    }
+    .satrtr-Left-Control .reflash-progress {
+      position: absolute;
+      width: 36px;
+      height: 2px;
+      top: 34px;
+      left: 108px;
+      background: rgb(255,64,129);
+    }
+    .satrtr-Left-Control .reflash-progress>.progressbar {
+        /*background-color: rgb(255,64,129);*/
+        background-color: rgb(63,81,181);
+    }
+    .satrtr-Left-Control .mdl-button.func_button {
+      /*opacity: 0.6;
+      background-color: #424242;
+      color: #bdbdbd;*/
+      background-color: white;
+      color: #757575;
+      border-radius: 50%;
+      min-width: 36px;
+      width: 36px;
+      height: 36px;
+    }
+    .satrtr-Left-Control .mdl-button.func_button:active,
+    .satrtr-Left-Control .mdl-button.func_button.active {
+      background-color: #757575;
+      color: white;
+    }
+    .satrtr-Left-Control .mdl-button.func_button.mdl-button--fab:focus:not(:active),
+    .satrtr-Left-Control .mdl-button.func_button.mdl-button--fab:active {
+      box-shadow: 0 1px 1.5px 0 rgba(0,0,0,.12), 0 1px 1px 0 rgba(0,0,0,.24);
+    }
+  </style>
+  ##
+  var appsButton = tmpl.mdl.Button({icon: 'exit_to_app', class: 'func_button apps1', id: 'appsButton', options: ['fab'], event: function() {
+    location.href = '/app';
+    //history.back();
+  }});
+
+  var fullScreen = !document.webkitExitFullscreen ? null : tmpl.mdl.Button({icon: 'fullscreen', id: 'fullScreen', class: 'func_button fullscreen', //label: '全体画面',
+      options: ['fab'], event: function() {
+    if (!document.webkitFullscreenElement) {
+      document.querySelector('.satrtr-Layout').webkitRequestFullscreen();
+      fullScreen.element.classList.add('active');
+    } else {
+      document.webkitExitFullscreen();
+      fullScreen.element.classList.remove('active');
+    }
+  }});
+
+  var myPosition = !navigator.geolocation ? null : tmpl.mdl.Button({icon: 'my_location', id: 'myPosition', class: 'func_button myPosition', //label: '現在位置',
+      options: ['fab'], event: function() {
+    // let isGpsActive = myPosition.element.classList.contains('active');
+    geoLocation(comp.mainMap.getMap(), function(flag) {
+      myPosition.element.classList[flag ? 'add' : 'remove']('active');
+      tmplScope.element[flag ? 'appendChild' : 'removeChild'](positionSubControlDiv);
+    });
+  }});
+
+  var restore = tmpl.mdl.Button({icon: 'refresh', id: 'restore', class: 'func_button restore', options: ['fab'], event: function() {
+    resetFilenoData();
+    //reflashMap();
+  }});
+
+  var autoReloadFlag = false;
+  var autoReload = tmpl.mdl.Button({icon: 'repeat', id: 'autoReload', class: 'func_button autoReload mdl-badge', options: ['fab'], event: function() {
+    //autoReload.element.classList[flag ? 'add' : 'remove']('active');
+    autoReloadFlag = !autoReloadFlag;
+    tmplScope.element[autoReloadFlag ? 'appendChild' : 'removeChild'](autoReloadSubControlDiv);
+  }});
+
+  var reflashProgress = tmpl.mdl.Progress({class: 'reflash-progress'});
+
+  var controlArray = [];
+  controlArray.push(appsButton);
+  controlArray.push(myPosition);
+  controlArray.push(restore);
+  controlArray.push(autoReload);
+  controlArray.push(reflashProgress);
+  if (fullScreen) controlArray.push(fullScreen);
+
+
+  var appsButtonTip = tmpl.mdl.Tooltip({for: 'appsButton', content: '全画面へ移動', options: ['right']});
+  var fullScreenTip = tmpl.mdl.Tooltip({for: 'fullScreen', content: '全体画面', options: ['right']});
+  var myPositionTip = tmpl.mdl.Tooltip({for: 'myPosition', content: '現在地', options: ['right']});
+  var restoreTip = tmpl.mdl.Tooltip({for: 'restore', content: '画面リセット', options: ['right']});
+  var autoReloadTip = tmpl.mdl.Tooltip({for: 'autoReload', content: '自動リロード', options: ['right']});
+
+  controlArray.push(appsButtonTip.element);
+  controlArray.push(fullScreenTip.element);
+  controlArray.push(myPositionTip.element);
+  controlArray.push(restoreTip.element);
+  controlArray.push(autoReloadTip.element);
+
+  if (!trtrUserSetting.tracePosition) trtrUserSetting.tracePosition = {};
+  var markerAnimationActive = trtrUserSetting.tracePosition && trtrUserSetting.tracePosition.markerAnimation ? 'active' : '';
+  var markerAnimationButton = tmpl.mdl.Button({icon: 'all_inclusive', id: 'markerAnimation', class: 'func_button myPosition ' + markerAnimationActive, options: ['fab'], event: function() {
+    trtrUserSetting.tracePosition.markerAnimation = trtrUserSetting.tracePosition ? !trtrUserSetting.tracePosition.markerAnimation : true;
+    saveUserSetting();
+    markerAnimationButton.element.classList[trtrUserSetting.tracePosition.markerAnimation ? 'add' : 'remove']('active');
+  }});
+  var markerAnimationButtonTip = tmpl.mdl.Tooltip({for: 'markerAnimation', content: 'マーカーアニメーション（電池減り注意）', options: ['right']});
+
+  var lockActive = trtrUserSetting.tracePosition && trtrUserSetting.tracePosition.lockCenter ? 'active' : '';
+  var lockCenterButton = tmpl.mdl.Button({icon: 'near_me', id: 'lockCenter', class: 'func_button myPosition ' + lockActive, options: ['fab'], event: function() {
+    trtrUserSetting.tracePosition.lockCenter = trtrUserSetting.tracePosition ? !trtrUserSetting.tracePosition.lockCenter : true;
+    saveUserSetting();
+    lockCenterButton.element.classList[trtrUserSetting.tracePosition.lockCenter ? 'add' : 'remove']('active');
+  }});
+  var lockCenterButtonTip = tmpl.mdl.Tooltip({for: 'lockCenter', content: 'リアルタイム中央表示', options: ['right']});
+
+  var findMeButton = tmpl.mdl.Button({icon: 'all_out', id: 'findMe', class: 'func_button myPosition', options: ['fab'], event: function() {
+    if (positionData.presentLocation) comp.mainMap.getMap().panTo(positionData.presentLocation);
+  }});
+  var findMeButtonTip = tmpl.mdl.Tooltip({for: 'findMe', content: '現在位置', options: ['right']});
+
+  var positionSubControlDiv = document.createElement('div');
+  positionSubControlDiv.classList.add('position-subcontrol');
+  positionSubControlDiv.index = 1;
+  positionSubControlDiv.appendChild(markerAnimationButton.element);
+  positionSubControlDiv.appendChild(markerAnimationButtonTip.element);
+  positionSubControlDiv.appendChild(lockCenterButton.element);
+  positionSubControlDiv.appendChild(lockCenterButtonTip.element);
+  positionSubControlDiv.appendChild(findMeButton.element);
+  positionSubControlDiv.appendChild(findMeButtonTip.element);
+
+  var autoReloadIntervalFunc = function() {
+    //autoReload.element.dataset.badge = reloadMin;
+    reflashProgress.setProgress(0);
+    resetFilenoData(false);
+  }
+  var countDownIntervalFunc = function() {
+    //autoReload.element.dataset.badge = parseInt(autoReload.element.dataset.badge) - 1;
+    var currentValue = reflashProgress.getProgress();
+    reflashProgress.setProgress(currentValue + reduceSec);
+  }
+  var autoReloadTimer, countDownTimer, reloadMin, reduceSec = null;
+  var autoReloadSubControlDiv = document.createElement('div');
+  autoReloadSubControlDiv.classList.add('autoReloadSubControl');
+  [[0, '-'], [1, '1分'], [5, '5分'], [10, '10分'], [30, '30分']].forEach(function(arry) {
+    var button = tmpl.mdl.Button({label: arry[1], class: 'func_button', options: ['fab'], event: function(e, edata, tmplElem) {
+      reflashProgress.setProgress(0);
+      if (autoReloadTimer) clearInterval(autoReloadTimer);
+      if (countDownTimer) clearInterval(countDownTimer);
+      reloadMin = arry[0];
+      if (arry[0] > 0) {
+        reduceSec = 100 / (arry[0] * 60);
+        countDownTimer = setInterval(countDownIntervalFunc, 1000 * 1);
+        autoReloadTimer = setInterval(autoReloadIntervalFunc, arry[0] * 1000 * 60);
+        autoReload.element.dataset.badge = arry[0];
+      } else {
+        reduceSec = 0;
+        delete autoReload.element.dataset.badge;
+      }
+      var activeElem = autoReloadSubControlDiv.querySelector('.mdl-button.active');
+      if (activeElem) activeElem.classList.remove('active');
+      tmplElem.classList.add('active');
+      autoReload.element.click();
+    }});
+    if (arry[0] == 0) button.element.classList.add('active');
+    autoReloadSubControlDiv.appendChild(button.element);
+  });
+  ##
+  <div class="satrtr-Left-Control" style="position: relative;">
+    ##%controlArray##
+  </div>
+  ###
+  this.index = 1;
+  ##
+</template>
+
+  <template id="satrtr-Button-Area">
+  <style id="style-satrtr-Button-Area">
+    .satrtr-Button-Area {
+      height: 40px;
+      padding-right: 8px;
+      background-color: #424242; /*#eeeeee;/*rgba(255,119,0, 0.7);*/
+      /*box-shadow: inset 0px 0px 3px rgba(0,0,0,0.7);*/
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: y mandatory;
+    }
+    .satrtr-Button-Area > button {
+      float: right;
+      scroll-snap-align: center;
+    }
+    .satrtr-Button-Area > button.left {
+      float: left;
+    }
+    .satrtr-Button-Area button.active {
+      background-color: #0000008a;
+    }
+    .satrtr-Button-Area button span {
+      display: block;
+    }
+    .satrtr-Button-Area .mdl-button--fab {
+      word-break: keep-all;
+      border-radius: 5px;
+      margin: 0px 0px 0px 2px;;
+      font-size: 10px;
+      line-height: 0px;
+      /*background: rgba(158,158,158,.5);*/
+      color: #bdbdbd;
+      background: 0;
+      height: 40px;
+      min-width: 40px;
+      width: 40px;
+      box-shadow: initial;
+      /*padding-top: 22px;*/
+    }
+    .satrtr-Button-Area .mdl-button--fab .mdl-button__ripple-container {
+      border-radius: 5%;
+    }
+    .satrtr-Button-Area .mdl-button--fab .material-icons {
+      /*position: relative;*/
+      left: 18px;
+      line-height: 26px;
+      font-size: 28px;
+    }
+    .overlay-label {
+      line-height: 11px;
+      background-color: #ffffff6b;
+      border: 1px solid #808080bd;
+      padding: 2px;
+      color: #2d2d2d;
+    }
+  </style>
+  ##
+  let mainMap = comp.mainMap.getMap();
+  var setting = tmpl.mdl.Button({icon: 'settings_applications', id: 'setting', class: 'left', options: ['fab'], event: function() {
+    sideContent.update(comp.settingPanel);
+  }});
+  var settingButtonTip = tmpl.mdl.Tooltip({for: 'setting', content: '設定', options: ['top']});
+
+  var resetButton = tmpl.mdl.Button({icon: 'restore', id: 'reset', class: 'left', options: ['fab'], event: function() {
+    if (!confirm('アプリを初期化します。よろしいでしょか？')) return;
+    localStorage.clear();
+    sessionStorage.clear();
+    location.reload();
+  }});
+  var resetButtonTip = tmpl.mdl.Tooltip({for: 'reset', content: 'リセット', options: ['top']});
+
+  var filenoSelector = tmpl.mdl.Button({icon: 'folder_open', id: 'filenoSelector', label: '', options: ['fab'], event: function() {
+    if (sideContent.isOpen() && sideContent.hasChildClass('.satrtr-FilenoSelector')) {
+      sideContent.toggle();
+    } else {
+      sideContent.update(comp.filenoSelector);
+    }
+  }});
+  var filenoSelectorTip = tmpl.mdl.Tooltip({for: 'filenoSelector', content: '区域カード', options: ['top']});
+
+  var serial = tmpl.mdl.Button({icon: 'view_list', id: 'serial', options: ['fab'], event: function() {
+    if (sideContent.isOpen() && sideContent.hasChildClass('.satrtr-SerialList')) {
+      sideContent.toggle();
+    } else {
+      sideContent.update(comp.serialList);
+    }
+  }});
+  var serialTip = tmpl.mdl.Tooltip({for: 'serial', content: '区域リスト', options: ['top']});
+
+  var routeHelper = tmpl.mdl.Button({icon: 'access_time', id: 'routeHelper', options: ['fab'], event: function() {
+    if (sideContent.isOpen() && sideContent.hasChildClass('.satrtr-RouteHelper')) {
+      sideContent.toggle();
+    } else {
+      comp.routeHelper.view();
+      sideContent.update(comp.routeHelper);
+    }
+  }});
+  var routeHelperTip = tmpl.mdl.Tooltip({for: 'routeHelper', content: '訪問順情報', options: ['top']});
+
+  var myReview = tmpl.mdl.Button({icon: 'rate_review', label: 'My Note', options: ['fab'], event: function() {
+alert('準備中');
+  }});
+
+////////////////////////////////////////////////////////////
+/*
+  let overlayStatus = {
+    isOverlayOpen: false,
+    isTodayOverlayOnly: false,
+    overlayArray: [],
+  };
+
+  let overlay = tmpl.satrtr.Overlay({mainMap: mainMap, overlayStatus: overlayStatus});
+  let drawingManager = overlay.drawingManager;
+  let getOverlay = overlay.getOverlay;
+  let overlayFilterDiv = tmpl.satrtr.OverlayFilter({mainMap: mainMap, overlayStatus: overlayStatus, getOverlay: getOverlay});
+
+  let overlayButton = tmpl.mdl.Button({icon: 'grid_on', id: 'overlayButton', options: ['fab'], event: function() {
+    if (!overlayStatus.isOverlayOpen) {
+      drawingManager.setMap(mainMap);
+      mainMap.controls[google.maps.ControlPosition.BOTTOM_CENTER].push(overlayFilterDiv.element);
+      overlayButton.element.classList.add('active');
+      overlayStatus.isOverlayOpen = true;
+    } else {
+      overlayStatus.overlayArray.forEach(a => a.setMap(null));
+      overlayStatus.overlayArray = [];
+      overlayFilterDiv.overlayFilterButton.reflash({icon: 'filter'});
+      drawingManager.setMap(null);
+      let bottomCenter = mainMap.controls[google.maps.ControlPosition.BOTTOM_CENTER];
+      bottomCenter.removeAt(bottomCenter.indexOf(overlayFilterDiv.element));
+      overlayButton.element.classList.remove('active');
+      overlayStatus.isOverlayOpen = false;
+      return;
+    }
+    getOverlay();
+  }});
+  var overlayButtonTip = tmpl.mdl.Tooltip({for: 'overlayButton', content: 'エリア設定', options: ['top']});
+*/
+////////////////////////////////////////////////////////////
+  var addPerson = tmpl.mdl.Button({icon: 'group_add', id: 'addPerson', options: ['fab'], event: function() {
+    var meta = trtrModel.trtr_structures;
+    var mapCenter = comp.mainMap.getMap().getCenter();
+    var trtrData = {
+      lat: mapCenter.lat(),
+      lng: mapCenter.lng(),
+      category: '戸別',
+      lang: 'unidentified',
+      status: 'visit',
+      status_visit: '会衆',
+      status_reson: 'undefined',
+    };
+
+    var updateCallback = function() {
+      dialog.remove();
+      searchWithQuery({trtr: [{uid: trtrData.uid}]}, function() {
+        snack('地図に新しい区域を表示しました。');
+      });
+    };
+    var beforeUpdateCallback = function(formObj) {
+      var diff = formObj.diffValues();
+      //if (diff.keys.indexOf('lat') != -1 || diff.keys.indexOf('lng') != -1) {
+      formObj.values.lng_lat = [parseFloat(formObj.values['lng']), parseFloat(formObj.values['lat'])];
+      //}
+    };
+
+    var form = tmpl.satrtr.TrtrEditorUpdateText({
+      trtrData: trtrData,
+      //updateCallback: null,
+      //beforeUpdateCallback: beforeUpdateCallback,
+      header: tmpl.satrtr.InputAddressMap({
+        structure: meta['addressMap'],
+        values: {
+          lat: mapCenter.lat(),
+          lng: mapCenter.lng(),
+        }
+      }),
+      keys: ['fileno', 'lat', 'lng', 'zipcode', 'prefecture', 'cityward', 'town', 'phonetic_town', 'chome', 'banchi', 'gou', 'address2', 'name', 'tel', 'notice', 'description', 'return_visitor']
+    });
+
+    var statusSelector =  tmpl.sacom.TrtrStatusUpdater({trtrData: trtrData, updateCallback: null});
+
+    var mergeChanged = function(changed1, changed2) {
+      var diff = {};
+      diff.after = Object.assign({}, changed1.after, changed2.after);
+      diff.before = Object.assign({}, changed1.before, changed2.before);
+      diff.keys = [].concat(changed1.keys, changed2.keys);
+      return diff;
+    }
+
+    var formObj = bridge.form.editor(form.element, meta);
+    var save = function(callback, beforeUpdateCallback) {
+      formObj.flash();
+      if (formObj.diffValues().keys.length == 0) {
+        snack('修正された内容がありません。');
+        return;
+      }
+      if (!formObj.values.fileno) {
+        if (!confirm("区域番号が入力されていません。そのまま登録してもよろしいでしょか？")) {
+          return;
+        }
+      }
+      if (beforeUpdateCallback) beforeUpdateCallback(formObj);
+      if (formObj.validate()) {
+        var values = Object.assign({marked_user: []}, statusSelector.values(), formObj.values);
+        if (trtrData) values._id = trtrData._id;
+        //if (!trtrData.marked_user) trtrData.marked_user = [];
+        trtrSave(values, {
+          trtr_id: trtrData._id,
+          uid: trtrData.uid,
+          changed: mergeChanged(statusSelector.diff(), formObj.diffValues())
+        }, function(trtr, trtrRequest) {
+          tmplScope.formObj = formObj = bridge.form.editor(tmplScope.element, meta);
+          callback(trtr, trtrRequest);
+        });
+      }
+    };
+
+    var dialog = tmpl.mdl.Dialog({
+      class: 'app-dialog title',
+      title: {
+        type: 'h4',
+        label: '新規登録',
+      },
+      content: [form, statusSelector],
+      actions: {
+        items: [
+        {label: '登録', class: 'do left back', options: ['raised', 'colored'], event: function(e, tmplElem) {
+          var target = e.currentTarget;
+          target.disabled = true;
+          save(function(result) {
+            trtrData = Object.assign(trtrData, result);
+            updateCallback(result);
+            target.disabled = false;
+          }, beforeUpdateCallback);
+          // 自動リリース
+          setTimeout(function() {
+            target.disabled = false;
+          }, 2000);
+        }}]
+      },
+      close: function() {
+        dialog.remove();
+      }
+    });
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  var addPersonTip = tmpl.mdl.Tooltip({for: 'addPerson', content: '新規登録', options: ['top']});
+
+  var centerMarker = new google.maps.Marker({
+    icon: {
+      position: comp.mainMap.getMap().getCenter(),
+      path: google.maps.SymbolPath.CIRCLE,
+      color: 'red',
+      scale: 3
+    }
+  });
+
+  google.maps.event.addListener(comp.mainMap.getMap(), 'center_changed', function(){
+    var pos = comp.mainMap.getMap().getCenter();
+    centerMarker.setPosition(pos);
+  });
+
+////////////////////////////////////////////////////
+
+  var search = tmpl.mdl.Button({icon: 'search', id: 'search', options: ['fab'], event: function() {
+    if (sideContent.isOpen() && sideContent.hasChildClass('.satrtr-Search-Area')) {
+      sideContent.toggle();
+      search.deactive()
+    } else {
+      if (!comp.searchArea) {
+        comp.searchArea = tmpl.satrtr.SearchArea({});
+      }
+      sideContent.update(comp.searchArea);
+      search.active();
+    }
+  }});
+  var searchTip = tmpl.mdl.Tooltip({for: 'search', content: '検索', options: ['top']});
+  search.active = function() {
+    comp.searchArea.element.classList.remove('search-close');
+    search.element.classList.add('active');
+    filenoSelector.element.disabled = true;
+    switchToSearchTrtrData();
+    centerMarker.setMap(comp.mainMap.getMap());
+    if (document.querySelector('.satrtr-FilenoSelector')) sideContent.close();
+  }
+  search.deactive = function() {
+    comp.searchArea.element.classList.add('search-close');
+    search.element.classList.remove('active');
+    filenoSelector.element.disabled = false;
+    switchToFilenoData();
+    centerMarker.setMap(null);
+  }
+  comp.searchButton = search;
+  ##
+  <div class="satrtr-Button-Area">##%[setting, settingButtonTip, resetButton, resetButtonTip, filenoSelector, filenoSelectorTip, serial, serialTip, routeHelper, routeHelperTip, search, searchTip, addPerson, addPersonTip, /*overlayButton, overlayButtonTip*/]##</div>
+</template>
+
+  <template id="satrtr-HiddenDisplay">
+  <style>
+    .display_tune {
+      display: none !important;
+    }
+  </style>
+</template>
+
+  <template id="satrtr-Main-Map">
+  <style id="style-satrtr-Main-Map">
+    .satrtr-Main-Map {
+      position: relative;
+      height: 100%;
+      width: 100%;
+    }
+  </style>
+  ##
+  var map = null;
+  tmplScope.getMap = function() {
+    return map;
+  }
+  ##
+  <div class="satrtr-Main-Map" data-bridge-var="##:mapArea##"></div>
+  ###
+  map = new google.maps.Map(mapArea, mainMapOptions);
+  Object.keys(mainMapListener).forEach(eventName => mainMapListener[eventName].forEach(obj => (obj.listener = map.addListener(eventName, obj.handler)) ));
+  ##
+</template>
+
+  <template id="satrtr-Status-Bar">
+  <style id="style-satrtr-Status-Bar">
+    .satrtr-Status-Bar {
+      width: 100%;
+      height: 14px;
+      background-color: WhiteSmoke;
+      font-size: 10px;
+      line-height: 14px;
+      text-align: end;
+    }
+  </style>
+  ##
+  tmplScope.status = function(ele) {
+    if (ele instanceof Element) {
+      status.appendChild(ele);
+    } else {
+      status.innerHTML = ele;
+    }
+  }
+  tmplScope.log = function(ele) {
+    if (ele instanceof Element) {
+      log.appendChild(ele);
+    } else {
+      log.innerHTML = ele;
+    }
+  }
+  ##
+  <div class="satrtr-Status-Bar">
+    <div data-bridge-var="##:status##" style="float: left;"></div>
+    <div data-bridge-var="##:log##" style="float: right;"></div>
+  </div>
+</template>
+
+  <template id="satrtr-ResizeButton">
+  <style id="style-satrtr-ResizeButton">
+    .satrtr-ResizeButton {
+    }
+  </style>
+  ##
+  var icon = 'control_camera';
+  var dragEvent = {
+    dragstart: function(e) {
+      var crt = this.cloneNode(true);
+      crt.style.backgroundColor = "red";
+      e.dataTransfer.setDragImage(crt, 0, 0);
+    },
+    drag: function(e) {
+      e = e.touches ? e.touches[0] : e;
+      if (e.clientX == 0 || e.clientY == 0) return;
+      if (!window.matchMedia('(min-aspect-ratio: 1/1)').matches) {
+        comp.mainMap.element.parentElement.style.height = (e.clientY - 27) + 'px';
+        comp.contentArea.parentElement.style.height = (window.innerHeight - e.clientY - 27) + 'px';
+      } else {
+        comp.mainMap.element.parentElement.style.width = e.clientX + 'px';
+        comp.contentArea.parentElement.style.width = (window.innerWidth - e.clientX - 1) + 'px';
+      }
+    },
+    touchmove: function(e, edata, tmplElem) {
+      dragEvent.drag.call(this, e, edata, tmplElem);
+    }
+  };
+  var resizeDrag = tmpl.mdl.Button(Object.assign({icon: icon, class: 'satrtr-ResizeButton', options: ['icon'], event: dragEvent}, data));
+  resizeDrag.element.draggable = true;
+  ##
+  ##%resizeDrag##
+</template>
+
+</body>

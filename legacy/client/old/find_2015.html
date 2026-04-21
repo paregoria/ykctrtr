@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <title>구역 추가</title>
+  <meta name="viewport" content="initial-scale=1.0, user-scalable=no">
+  <link type="text/css" rel="stylesheet" href="repo/fabric/2.4.1/fabric.min.css">
+  <link type="text/css" rel="stylesheet" href="repo/fabric/2.4.1/fabric.components.min.css">
+  <style type="text/css">
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+      background: #eee;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #888
+    }
+
+    #login {
+      width: 300px;
+      margin: 0 auto;
+    }
+
+    .overflow-scroll {
+      white-space: nowrap;
+      /*  display: block !important;*/
+      overflow-x: auto;
+    }
+
+    .ms-Dialog {
+      overflow: auto;
+    }
+
+    .ms-Dialog-main {
+      width: 100%;
+    }
+
+    @media (min-width: 480px) {
+      .ms-Dialog-main {
+        width: auto;
+        min-width: 480px;
+        max-width: 540px;
+      }
+    }
+
+    .ms-Dialog-inner {
+      height: 100%;
+      padding: 0 14px 20px;
+    }
+  </style>
+  <script
+    src="//maps.googleapis.com/maps/api/js?key=AIzaSyBtk4tgOa4kZuK87JYcR01DgizIxhPI6oc&v=3.exp&libraries=geometry&language=ja"></script>
+
+  <script src="lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+  <script src="lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+  <script src="lib/bridge/js/util/bridge.form.editor.js"></script>
+  <script src="lib/bridge/js/bridge.template.js"></script>
+  <script src="lib/bridge/js/data/bridge.data.indexedDB.js"></script>
+  <script src="lib/bridge/js/connector/bridge.connector.js"></script>
+
+  <script type="text/javascript" src="js/common.js"></script>
+  <script type="text/javascript" src="js/find.js"></script>
+  <script type="text/javascript" src="js/builder/bridgebuilder.js"></script>
+  <link rel="import" href="/template/trtr.find_2015.components.html">
+</head>
+
+<body>
+
+</body>
+
+<script>
+  var bridgeBuilderConfig = {
+    builderName: 'bb',
+    repository: {
+      use: false,
+      'default': 'direct',
+    },
+    preLoadLib: null,
+  }
+
+  if (window.location.port) {
+    var script = document.createElement('script');
+    script.src = "lib/bridge/js/util/bridge.loader.js";
+    script.async = '';
+    script.onload = function () {
+      bridge.loader.load(['socket.io/socket.io.js'], function () {
+        bridge.liveReload.start();
+      });
+    }
+    document.head.appendChild(script);
+  }
+
+  var br = bridge;
+  loadComponents(function () {
+    loginChecker(function () {
+      loginCheckAfter();
+    }, function () {
+      // before login
+      document.body.appendChild(loginRender());
+    });
+  });
+
+  var loginCheckAfter = function () {
+    bridge.tmpl('mstr-Base')({}, document.body);
+  }
+</script>
+
+</html>

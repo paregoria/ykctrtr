@@ -1,0 +1,362 @@
+<body>
+
+<template id="S13-Main">
+  <style id="style-S13-Main">
+    .S13-Main {
+      height: 100%;
+    }
+    .S13-Main .header {
+      height: 40px;
+      border: 1px solid #ccc;
+    }
+    .S13-Main .layout {
+      height: calc(100% - 40px);
+    }
+    .S13-Main .mdl-snackbar {
+      background-color: #f44336;
+    }
+    .S13-Main .appDataArea {
+      height: calc(100% - 30px);
+    }
+  </style>
+  ##
+  window.comp = {
+    snackbar: tmpl.mdl.Snackbar({}),
+  }
+
+  let tableArea = tmpl.S13.TableArea({});
+
+
+  let nowYear = new Date().getFullYear();
+  let nowMonth = new Date().getMonth() + 1;
+
+  let filenoJsonDatas = {};
+  let xlsxConvertData = localStorage.getItem('xlsxConvertData');
+
+  let xlsxDataArea = tmpl.br.Tag(['textarea', {name: 'xlsxConvertData', classList: 'form-textarea text-pink-500 block w-full h-full',
+    value: xlsxConvertData,
+    onkeydown: (e) => {
+      if (e.keyCode === 9) {
+          e.preventDefault();
+          var elem = e.target;
+          var val = elem.value;
+          var pos = elem.selectionStart;
+          elem.value = val.substr(0, pos) + '\t' + val.substr(pos, val.length);
+          elem.setSelectionRange(pos + 1, pos + 1);
+      }
+    },
+    onkeyup: (e) => {
+      let value = e.target.value;
+      localStorage.setItem('xlsxConvertData', value);
+
+      value = value + '\n' + appDataStr;
+      console.log(value)
+
+      let jsonDatas = [];
+      let lines = value.split('\n');
+
+      lines.forEach((line) => {
+        let lineData = line.split('\t');
+        if (lineData.length != 3) return;
+        let startDateStr = lineData[0];
+        let month = startDateStr.substring(0, 2);
+        let day = startDateStr.substring(2, 4);
+        jsonDatas.push({
+          start: new Date(month > nowMonth ? nowYear - 1 : nowYear, month - 1, day),
+          person: lineData[1],
+          filenos: lineData[2].split(','),
+        });
+      });
+      jsonDatas.sort((a, b) => a.start > b.start ? 1 : -1);
+
+      lastIndex = jsonDatas.length - 1;
+      jsonDatas.forEach((v, i) => {v.end = i == lastIndex ? null : new Date(jsonDatas[i + 1].start.getTime() - (1 * 24 * 60 * 60 * 1000))});
+
+      let top = tableArea.element.scrollTop;
+      tableArea.reflash({jsonDatas: jsonDatas, filenoJsonDatas: filenoJsonDatas});
+      tableArea.element.scrollTop = top;
+    }
+  }]);
+
+
+  let appDataStr = '';
+  let appConvertData = localStorage.getItem('appConvertData');
+  let appDataGetButton = tmpl.br.Tag(['button', {innerHTML: 'get data', classList: 'border border-gray-200 bg-gray-100 w-full h-8',
+  onclick: () => {
+    var trtrVisitConn = new bridge.Connector({dataName : 'trtr_visit'});
+
+    trtrVisitConn.reset().reqAggregate('data', [
+      {$match: { visit_date:{$gte: '2022-09-01 00:00:00', $lte: '2023-01-31 18:30:00'} }},
+      {$lookup: {
+          from: 'trtr',
+          localField: 'trtr_id',
+          foreignField: '_id',
+          as: 'trtr'
+      }},
+      {$group: {
+          _id: {
+              visit_date: {$substr: [ '$visit_date', 0, 10 ]},
+              fileno: {$first: '$trtr.fileno'}
+          },
+          visit_visiter: {$addToSet : '$visit_visiter'}
+
+      }},
+      {$sort: {'_id.visit_date': 1, '_id.fileno': 1}}
+    ]).request(function(result) {
+			console.log(result);
+      appDataArea.element.value = JSON.stringify(result.data, null, 2);
+      localStorage.setItem('appConvertData', appDataArea.element.value);
+		});
+  }}]);
+
+
+  let appDataArea = tmpl.br.Tag(['textarea', {name: 'appConvertData', classList: 'appDataArea form-textarea text-pink-500 block w-full',
+    value: appConvertData,
+    onkeydown: (e) => {
+      if (e.keyCode === 9) {
+          e.preventDefault();
+          var elem = e.target;
+          var val = elem.value;
+          var pos = elem.selectionStart;
+          elem.value = val.substr(0, pos) + '\t' + val.substr(pos, val.length);
+          elem.setSelectionRange(pos + 1, pos + 1);
+      }
+    },
+    onkeyup: (e) => {
+
+      let value = e.target.value;
+      localStorage.setItem('appConvertData', value);
+
+      let mapObj = {};
+      JSON.parse(value).forEach(d => {
+        d.start = d._id.visit_date.substr(5,9).replace('-', '');
+        let target = mapObj[d.start];
+        if (!target) {
+          target = mapObj[d.start] = {
+            start: d.start,
+            visit_visiter: new Set(),
+            fileno: new Set(),
+          };
+        }
+        target.visit_visiter.add(...d.visit_visiter);
+        target.fileno.add(d._id.fileno);
+      });
+
+      //console.log('map', mapObj);
+
+      appDataStr = Object.keys(mapObj).map(key => `${key}\t${[...mapObj[key].visit_visiter].join(',')}\t${[...mapObj[key].fileno].join(',')}`).join('\n');
+      console.log(appDataStr);
+
+      //appConvertData = JSON.parse(value).map(d => `${d._id.visit_date.substr(5,9).replace('-', '')} ${d.visit_visiter.join(',')}  ${d._id.fileno}`).join('\n');
+      //console.log(appConvertData);
+
+      
+
+      let top = tableArea.element.scrollTop;
+      tableArea.reflash({filenoJsonDatas: filenoJsonDatas});
+      tableArea.element.scrollTop = top;
+    }
+  }]);
+
+  let fileLabeltData = localStorage.getItem('fileLabeltData');
+
+  let textFileDataArea = tmpl.br.Tag(['textarea', {name: 'fileLabeltData', classList: 'form-textarea text-pink-500 block w-full h-full',
+    value: fileLabeltData,
+    onkeydown: (e) => {
+      if (e.keyCode === 9) {
+          e.preventDefault();
+          var elem = e.target;
+          var val = elem.value;
+          var pos = elem.selectionStart;
+          elem.value = val.substr(0, pos) + '\t' + val.substr(pos, val.length);
+          elem.setSelectionRange(pos + 1, pos + 1);
+      }
+    },
+    onkeyup: (e) => {
+      let value = e.target.value;
+      localStorage.setItem('fileLabeltData', value);
+
+      let lines = value.split('\n');
+
+      lines.forEach((line) => {
+        let lineData = line.split('\t');
+        // if (lineData.length != 3) return;
+
+        if (lineData.length == 1) {
+          filenoJsonDatas[lineData[0]] = {
+            fileno: lineData[0]
+          };
+        } else if (lineData.length == 2) {
+          let endDateStr = lineData[1];
+
+          let month = endDateStr.substring(0, 2);
+          let day = endDateStr.substring(2, 4);
+          filenoJsonDatas[lineData[0]] = {
+            fileno: lineData[0],
+            endDate: endDateStr ? new Date(month > nowMonth ? nowYear - 1 : nowYear, month - 1, day) : null
+          };
+        } else if (lineData.length == 3) {
+          let endDateStr = lineData[1];
+
+          let month = endDateStr.substring(0, 2);
+          let day = endDateStr.substring(2, 4);
+          filenoJsonDatas[lineData[0]] = {
+            fileno: lineData[0],
+            endDate: endDateStr ? new Date(month > nowMonth ? nowYear - 1 : nowYear, month - 1, day) : null,
+            label: lineData[2]
+          };
+        }
+
+      });
+
+    }
+  }]);
+
+/*
+  let codeArea = tmpl.S13.CodeMirrorArea({
+    // value: template,
+    changeEvent: function(cMirror) {
+    }
+  });
+*/
+
+  let viewerLayout = tmpl.brui.SplitterLayout({
+    class: 'layout',
+    direction: 'vertical',
+    items: [
+      {content: tmpl.brui.SplitterLayout({
+          items: [
+            {content: textFileDataArea, span: 1},
+            {content: xlsxDataArea, span: 2},
+            {content: [appDataArea, appDataGetButton], span: 2},
+          ]
+        }),
+        span: 1
+      , span: 2},
+      {content: tableArea, span: 2}
+    ]
+  });
+
+  textFileDataArea.element.dispatchEvent(new KeyboardEvent('keyup',  {'key':''}));
+  xlsxDataArea.element.dispatchEvent(new KeyboardEvent('keyup',  {'key':''}));
+  appDataArea.element.dispatchEvent(new KeyboardEvent('keyup',  {'key':''}));
+  ##
+  <div class="S13-Main">
+    <div class="header"></div>
+    ##%viewerLayout##
+  </div>
+</template>
+
+
+<template id="S13-TableArea">
+  <style id="style-TableArea">
+
+  </style>
+  ##
+  let jsonDatas = data.jsonDatas || [];
+  let filenoJsonDatas = data.filenoJsonDatas;
+  let appConvertDatas = data.appConvertDatas;
+
+
+  let tableDatas = {};
+  jsonDatas.forEach((v, i) => {
+
+    v.filenos.forEach((fileno, i) => {
+      if (!filenoJsonDatas[fileno]) {
+        console.log(`${fileno} not exist.`);
+      }
+      let fileData = tableDatas[fileno];
+      if (!fileData) {
+        fileData = tableDatas[fileno] = {
+          fileno: fileno,
+          list: [[]]
+        };
+      }
+
+      let beforeLine = fileData.list[fileData.list.length - 1];
+      if (beforeLine.length > 0) {
+        let beforeData = beforeLine[beforeLine.length - 1];
+        if (bridge.date.addDates(beforeData.end, 1).getTime() == v.start.getTime() || (beforeData.end != null && v.end != null && beforeData.end.getMonth() == v.start.getMonth())) {
+
+          beforeData.end = v.end;
+          return;
+        }
+      }
+
+      if (fileData.list[fileData.list.length - 1].length == 4) {
+        fileData.list.push([]);
+      }
+      let listLine = fileData.list[fileData.list.length - 1];
+      listLine.push({
+        person: v.person,
+        start: v.start,
+        end: v.end,
+      });
+    });
+  });
+
+
+  ##
+  <div class="S13-TableArea p-4 h-full overflow-auto">
+    ##if (Object.keys(tableDatas).length > 0) {##
+    &lt;table class="table-auto border-collapse border-4 border-slate-900 text-center"&gt;
+      &lt;thead class="bg-gray-300">
+        &lt;tr>
+          &lt;th rowspan=2 class="border border-y-4 border-slate-900 p-2">区域<br/>番号</th>
+          &lt;th rowspan=2 class="border border-y-4 border-r-4 border-slate-900 p-2">前回完了した<br/>日付*</td>
+          &lt;th rowspan=1 colspan=2 class="border border-t-4 border-slate-900 p-2">伝道者の名前</td>
+          &lt;th rowspan=1 colspan=2 class="border border-t-4 border-slate-900 p-2">伝道者の名前</td>
+          &lt;th rowspan=1 colspan=2 class="border border-t-4 border-slate-900 p-2">伝道者の名前</td>
+          &lt;th rowspan=1 colspan=2 class="border border-t-4 border-slate-900 p-2">伝道者の名前</td>
+        </tr>
+        &lt;tr>
+          &lt;th rowspan=1 colspan=1 class="border border-b-4 border-slate-900 p-2">割り当てた<br/>日付</td>
+          &lt;th rowspan=1 colspan=1 class="border border-b-4 border-slate-900 p-2">完了した<br/>日付</td>
+          &lt;th rowspan=1 colspan=1 class="border border-b-4 border-slate-900 p-2">割り当てた<br/>日付</td>
+          &lt;th rowspan=1 colspan=1 class="border border-b-4 border-slate-900 p-2">完了した<br/>日付</td>
+          &lt;th rowspan=1 colspan=1 class="border border-b-4 border-slate-900 p-2">割り当てた<br/>日付</td>
+          &lt;th rowspan=1 colspan=1 class="border border-b-4 border-slate-900 p-2">完了した<br/>日付</td>
+          &lt;th rowspan=1 colspan=1 class="border border-b-4 border-slate-900 p-2">割り当てた<br/>日付</td>
+          &lt;th rowspan=1 colspan=1 class="border border-b-4 border-slate-900 p-2">完了した<br/>日付</td>
+        </tr>
+      </thead>
+      &lt;tbody&gt;
+        ##
+        let beforeFileno = null;
+        Object.keys(filenoJsonDatas).sort().forEach((k, i) => {
+          let v = tableDatas[k];
+          if (!v) v = {fileno: k, list:[[]]};
+
+          v.list.forEach((vv, i) => {
+            let diffLength = 4 - vv.length;
+            for (let ii=0; ii < diffLength; ii++) {
+              vv.push({});
+            }
+
+          ##
+          &lt;tr&gt;
+            &lt;td rowspan=2 class="border border-y-2 border-l-4 border-slate-900 p-2 ##=v.fileno == beforeFileno ? 'bg-red-300' : ''##"&gt;##=v.fileno##</td>
+            &lt;td rowspan=2 class="border border-y-2 border-r-4 border-slate-900 p-2"&gt;##=filenoJsonDatas[v.fileno] ? bridge.date.dateStr.format('yy/MM/dd', filenoJsonDatas[v.fileno].endDate) : ''##</td>
+            ##vv.forEach((t, i) => {##
+            &lt;td rowspan=1 colspan=2 class="border border-slate-900 p-2"&gt;##=t.person##</td>
+            ##});##
+          &lt;/tr&gt;
+          &lt;tr&gt;
+            ##vv.forEach((t, i) => {##
+            &lt;td rowspan=1 colspan=1 class="border border-b-2 border-slate-900 p-2"&gt;##=bridge.date.dateStr.format('MM/dd', t.start)##</td>
+            &lt;td rowspan=1 colspan=1 class="border border-b-2 border-slate-900 p-2"&gt;##=bridge.date.dateStr.format('MM/dd', t.end)##</td>
+            ##});##
+          &lt;/tr&gt;
+          ##
+            beforeFileno = v.fileno;
+            });
+          });##
+      </tbody>
+
+    &lt;/table&gt;
+    ##}##
+
+  </div>
+</template>
+
+</body>

@@ -1,0 +1,8 @@
+[submodule "bridge-js"]
+	path = client/repo/bridge
+	url = https://github.com/wadolsh/bridge-js.git
+[submodule "bridge-node"]
+	path = bridge-node
+	url = https://github.com/wadolsh/bridge-node.git
+
+

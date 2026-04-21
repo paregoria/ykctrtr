@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <!-- Required Meta Tags Always Come First -->
+  <meta charset="utf-8">
+  <meta name="robots" content="max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="">
+
+  <script src="../../js/bridge.template.js"></script>
+  <link href="../../../prism/themes/prism.min.css" rel="stylesheet" />
+  <script src="../../../prism/prism.min.js" data-manual></script>
+
+  <!-- Title -->
+  <title>bridge x preline ui components</title>
+
+  <!-- Font -->
+  <!--<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">-->
+
+  <!-- Link your Tailwind CSS file -->
+  <link rel="stylesheet" href="output.css">
+</head>
+
+<body>
+
+
+
+  <!-- JS Plugins Init. -->
+  <script>
+    // // bg-red-100 text-red-800 bg-yellow-100 text-yellow-800 bg-green-100 text-green-800 bg-blue-100 text-blue-800 bg-indigo-100 text-indigo-800 bg-purple-100 text-purple-800 bg-white/[.1] text-gray-600 dark:text-gray-400
+    let components = {
+      'pluc-Badge': [
+        `tmpl.pluc.Badge({})`,
+        ` [tmpl.pluc.Badge({label: 'Badge'}), tmpl.pluc.Badge({label: 'Badge', color: 'red'}), tmpl.pluc.Badge({label: 'Badge', color: 'indigo'})]`,
+        `tmpl.pluc.Badge({label: 'Badge', color: 'blue', rounded: 'md'})`,
+        `tmpl.pluc.Badge({label: 'Badge', color: 'blue', remove: (e, edata, scope) => scope.remove()})`,
+      ],
+      'pluc-Button': [
+        // bg-gray-500
+        `tmpl.pluc.Button({})`,
+        `tmpl.pluc.Button({label: 'Outline'})`,
+        `tmpl.pluc.Button({label: 'Solid', type: 'solid'})`,
+        `tmpl.pluc.Button({label: 'Outline', type: 'outline'})`,
+        `tmpl.pluc.Button({label: 'Ghost', type: 'ghost'})`,
+        `tmpl.pluc.Button({label: 'Soft', type: 'soft'})`,
+        `tmpl.pluc.Button({label: 'White', type: 'white'})`,
+        `tmpl.pluc.Button({label: 'Link', type: 'link'})`,
+        `tmpl.pluc.Button({type: 'icon', icon: {
+  path: '<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />'
+}})`,
+
+
+        `tmpl.pluc.Button({label: 'Solid', type: 'solid', color: 'blue'})`,
+        `tmpl.pluc.Button({label: 'Outline', type: 'outline', color: 'blue'})`,
+        `tmpl.pluc.Button({label: 'Ghost', type: 'ghost', color: 'blue'})`,
+        `tmpl.pluc.Button({label: 'Soft', type: 'soft', color: 'blue'})`,  // text-blue-500  hover:bg-blue-500 focus:ring-blue-500 
+        `tmpl.pluc.Button({label: 'White', type: 'white', color: 'blue'})`,
+        `tmpl.pluc.Button({label: 'Link', type: 'link', color: 'blue'})`,
+        `tmpl.pluc.Button({type: 'icon', color: 'blue', icon: {
+  path: '<path stroke-linecap="round" stroke-linejoin="round" d="M6.633 10.5c.806 0 1.533-.446 2.031-1.08a9.041 9.041 0 012.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 00.322-1.672V3a.75.75 0 01.75-.75A2.25 2.25 0 0116.5 4.5c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 01-2.649 7.521c-.388.482-.987.729-1.605.729H13.48c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 00-1.423-.23H5.904M14.25 9h2.25M5.904 18.75c.083.205.173.405.27.602.197.4-.078.898-.523.898h-.908c-.889 0-1.713-.518-1.972-1.368a12 12 0 01-.521-3.507c0-1.553.295-3.036.831-4.398C3.387 10.203 4.167 9.75 5 9.75h1.053c.472 0 .745.556.5.96a8.958 8.958 0 00-1.302 4.665c0 1.194.232 2.333.654 3.375z" />'
+}})`,
+
+        // rounded-full
+        `tmpl.pluc.Button({label: 'Button', type: 'solid', color: 'blue', rounded: true})`,
+        `tmpl.pluc.Button({label: 'Button', type: 'outline', color: 'blue', rounded: true})`,
+        `tmpl.pluc.Button({type: 'icon', color: 'blue', rounded: true, icon: {
+    path: '<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />'
+  }})`,
+        `tmpl.pluc.Button({type: 'icon-outline', color: 'blue', rounded: true, 
+icon: {
+  path: '<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />'
+}})`,
+
+        // w-full
+        `tmpl.pluc.Button({label: 'Button', type: 'solid', color: 'blue', full: true})`,
+        `tmpl.pluc.Button({label: 'Button', type: 'outline', color: 'blue', full: true})`,
+        `tmpl.pluc.Button({label: 'Add to cart', type: 'solid', color: 'blue',
+  icon: {
+    path: '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />'
+  }
+})`,
+        `tmpl.pluc.Button({label: 'Signup free', type: 'outline', color: 'gray',
+  icon: {
+    path: '<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />'
+  }
+})`,
+
+        // h-[2.375rem] w-[2.375rem] h-[2.875rem] w-[2.875rem] h-[3.875rem] w-[3.875rem]
+        `tmpl.pluc.Button({type: 'solid', color: 'blue',
+  h: '[2.375rem]',
+  w: '[2.375rem]',
+  icon: {
+    path: '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />'
+  }
+})`,
+        `tmpl.pluc.Button({type: 'solid', color: 'blue',
+  h: '[2.875rem]',
+  w: '[2.875rem]',
+  icon: {
+    path: '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />'
+  }
+})`,
+        `tmpl.pluc.Button({type: 'solid', color: 'blue',
+  h: '[3.875rem]',
+  w: '[3.875rem]',
+  icon: {
+    w: 5,
+    h: 5,
+    path: '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />'
+  }
+})`,
+
+        `tmpl.pluc.Button({label: 'Button', type: 'solid', color: 'blue', loading: true})`,
+        `tmpl.pluc.Button({type: 'outline', color: 'blue', loading: true, h: '[2.375rem]', w: '[2.375rem]'})`,
+
+        // disabled cursor-not-allowed
+        `tmpl.pluc.Button({label: 'Button', type: 'solid', color: 'blue', disabled: true})`,
+        `tmpl.pluc.Button({label: 'Button', type: 'outline', color: 'blue', disabled: true})`,
+      ],
+      'pluc-InlineRadioGroup': [
+        `tmpl.pluc.InlineRadioGroup({})`,
+        `tmpl.pluc.InlineRadioGroup({name: 'hs-radio-group', items: [
+  {label: 'Apple', value: '10'},
+  {label: 'Pear', value: '20'},
+  {label: 'Orange', value: '30'}
+]})`,
+        `tmpl.pluc.InlineRadioGroup({name: 'hs-radio-group', items: [
+  {label: 'Apple', value: '10'},
+  {label: 'Pear', value: '20', checked: 'true'},
+  {label: 'Orange', value: '30'}
+]})`
+      ],
+      'pluc-InlineCheckboxGroup': [
+        `tmpl.pluc.InlineCheckboxGroup({})`,
+        `tmpl.pluc.InlineCheckboxGroup({name: 'hs-radio-group', items: [
+  {label: 'Apple', value: '10'},
+  {label: 'Pear', value: '20'},
+  {label: 'Orange', value: '30'}
+]})`,
+        `tmpl.pluc.InlineCheckboxGroup({name: 'hs-radio-group', items: [
+  {label: 'Apple', value: '10'},
+  {label: 'Pear', value: '20', checked: 'true'},
+  {label: 'Orange', value: '30'}
+]})`
+      ],
+      'pluc-ListGroup': [
+        `tmpl.pluc.ListGroup({})`,
+        `tmpl.pluc.ListGroup({items:[
+  {label: 'Profile'},
+  {label: 'Settings'},
+  {label: 'Newsletter'},
+]})`,
+        `tmpl.pluc.ListGroup({type: 'a', items:[
+  {label: 'Profile', href: '#'},
+  {label: 'Settings', href: '#'},
+  {label: 'Newsletter', href: '#'},
+]})`,
+        `tmpl.pluc.ListGroup({type: 'button', items:[
+  {label: 'Profile', event: () => alert('Profile')},
+  {label: 'Settings', event: () => alert('Settings')},
+  {label: 'Newsletter', event: () => alert('Newsletter')},
+]})`,
+      ],
+      'pluc-Toast': [
+        `tmpl.pluc.Toast({})`,
+        `tmpl.pluc.Toast({label: 'This is a normal message.'})`,
+        // bg-red-200 text-red-500 border-red-200
+        `tmpl.pluc.Toast({label: 'Hello, world! This is a toast message.', border: 'border border-red-200', bgColor: 'red-100', textColor: 'red-500'})`,
+        `tmpl.pluc.Toast({label: 'This is a normal message.', position: 'BottomCenter'})`,
+        `tmpl.pluc.Toast({label: 'This is a normal message.', hasClose: true})`,
+        `tmpl.pluc.Toast({label: 'This is a normal message. (autoCloseTime: 3000)', autoCloseTime: 3000})`,
+      ],
+      'pluc-Accordion': [
+        `tmpl.pluc.Accordion({})`,
+        `tmpl.pluc.Accordion({
+          items: [
+            {
+              label: 'Accordion #1',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            }, {
+              label: 'Accordion #2',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            }, {
+              label: 'Accordion #3',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            },
+          ]
+        })`,
+        `tmpl.pluc.Accordion({
+          isAlwaysOpen: true,
+          items: [
+            {
+              label: 'Accordion Always open #1',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            }, {
+              label: 'Accordion Always open #2',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            }, {
+              label: 'Accordion Always open #3',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            },
+          ]
+        })`,
+        `tmpl.pluc.Accordion({
+          iconType: 'arrow',
+          items: [
+            {
+              label: 'Accordion Arrow #1',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            }, {
+              label: 'Accordion Arrow #2',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            }, {
+              label: 'Accordion Arrow #3',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            },
+          ]
+        })`,
+        `tmpl.pluc.Accordion({
+          iconType: 'none',
+          items: [
+            {
+              label: 'Accordion No Arrow #1',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            }, {
+              label: 'Accordion No Arrow #2',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            }, {
+              label: 'Accordion No Arrow #3',
+              content: "<><em>This is the third item's accordion body.</em> It is hidden by default, until the collapse plugin adds the appropriate classes that we use to style each element. These classes control the overall appearance, as well as the showing and hiding via CSS transitions.",
+            },
+          ]
+        })`,
+      ],
+      'pluc-Tooltip': [
+        `tmpl.pluc.Tooltip({})`,
+        `tmpl.pluc.Tooltip({
+          label: 'Tooltip on top',
+          target: tmpl.pluc.Button({label: 'button'})
+        })`,
+        `tmpl.pluc.Tooltip({
+          placement: 'left',
+          label: 'Tooltip on left',
+          target: tmpl.pluc.Button({label: 'button'})
+        })`,
+        `tmpl.pluc.Tooltip({
+          placement: 'right',
+          label: 'Tooltip on right',
+          target: tmpl.pluc.Button({label: 'button'})
+        })`,
+        `tmpl.pluc.Tooltip({
+          placement: 'bottom',
+          label: 'Tooltip on bottom',
+          target: tmpl.pluc.Button({label: 'button'})
+        })`
+      ],
+      'pluc-Spinner': [ // text-red-600 // border-[10px]
+        `tmpl.pluc.Spinner({})`,
+        `tmpl.pluc.Spinner({
+          size: 8,
+          border: 10,
+          color: 'red'
+        })`,
+      ],
+      'pluc-Select': [
+        `tmpl.pluc.Select({})`,
+        `tmpl.pluc.Select({
+          items: [
+            {label: 'United States'},
+            {label: 'Canada'},
+            {label: 'Mexico', value: 2},
+          ]
+        })`,
+        `select2 = tmpl.pluc.Select({
+          value: 1,
+          items: [
+            {label: 'United States'},
+            {label: 'Canada', value: 1},
+            {label: 'Mexico', value: 2},
+          ]
+        })`,
+        '`${select2.getValue()} / ${select2.getItem()}`',
+        `select3 = tmpl.pluc.Select({
+          multiple: true,
+          value: [1, 2],
+          items: [
+            {label: 'United States - event', event: (e, item) => alert(item.label)},
+            {label: 'Canada', value: 1},
+            {label: 'Mexico', value: 2},
+          ]
+        })`,
+        '`${select3.getValue()} / ${select3.getItem()}`',
+      ],
+      'pluc-Divider': [
+        `tmpl.pluc.Divider({})`,
+        `tmpl.pluc.Divider({
+          items: [
+            [
+              {label: 'United States'},
+              {label: 'Canada'},
+              {label: 'Mexico', value: 2},
+            ]
+          ]
+        })`,
+        `tmpl.pluc.Divider({
+          placement: 'bottom-right',
+          items: [
+            [
+              {title: 'Country1'},
+              {label: 'United States', icon: '<svg class="flex-none" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.918l-.797.161A4.002 4.002 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4.002 4.002 0 0 0-3.203-3.92L8 1.917zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5.002 5.002 0 0 1 13 6c0 .88.32 4.2 1.22 6z"/></svg>'},
+              {label: 'Canada'},
+              {label: 'Mexico', value: 2},
+            ],
+            [
+              {title: 'Country2'},
+              {label: 'United States'},
+              {label: 'Canada'},
+              {label: 'Mexico', value: 2},
+            ]
+          ]
+        })`,
+      ],
+      'pluc-Input': [
+        `tmpl.pluc.Input({})`,
+        `tmpl.pluc.Input({px: 3, py: 2, value: 'Canada'})`,
+      ],
+      'pluc-InputGroup': [
+        `tmpl.pluc.InputGroup({})`,
+        `tmpl.pluc.InputGroup({px: 3, py: 2, value: 'Canada', group: {label: 'Country'}})`,
+      ],
+      'pluc-Navbar': [
+        `tmpl.pluc.Navbar({})`,
+        `tmpl.pluc.Navbar({
+          brand: {
+            label: 'Brand'
+          },
+          items: [
+            {label: 'United States', href: '#US'},
+            {label: 'Canada', href: '#Canada'},
+            {label: 'Mexico', href: '#Mexico'},
+          ]
+        })`,
+      ],
+    };
+
+    const launcher = () => {
+      bridge.tmplTool.addTmplByUrl([
+        'pluc.components.html',
+      ], function () {
+        let base = bridge.tmplTool.addTmpls(document.body, true);
+        document.body.innerHTML = '';
+        document.body.appendChild(tmpl.br.TemplateViewer({ components: components, label: 'Preline', description: '<a href="https://preline.co/" target="preline">https://preline.co/</a>' }).element);
+        Prism.highlightAll();
+        var script = document.createElement('script');
+        script.id = 'preline.js';
+        script.src = "preline.js";
+        document.body.appendChild(script);
+      });
+    }
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "../../js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['/socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+          console.log('live reload on.');
+          launcher();
+        });
+      }
+      document.body.appendChild(script);
+    } else {
+      launcher();
+    }
+
+    bridge.tmplTool.addTmpl('a-test', `<div ##='test'##>aaa</div>`);
+  </script>
+</body>
+
+</html>

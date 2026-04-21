@@ -1,0 +1,1037 @@
+<body>
+
+  <template id="satrtr-Search-Area">
+  <style id="style-satrtr-Search-Area">
+    .satrtr-Search-Area {
+      /*max-height: calc(100% - 92px);*/
+      background-color: #00000024;
+      height: 100%;
+      position: relative;
+    }
+
+    .satrtr-Search-Area .mdl-grid {
+      overflow-y: auto;
+    }
+    .satrtr-Search-Area.search-close {
+      display: none;
+    }
+    .satrtr-Search-Area .mdl-card {
+      width: 100%;
+      min-height: 100%;
+      overflow: visible;
+    }
+    .satrtr-Search-Area .searchAreaButton {
+      width: 100%;
+      height: 24px;
+      line-height: 24px;
+    }
+    .satrtr-Search-Area .mdl-card .mdl-textfield {
+      width: calc(100% - 38px);
+    }
+    .satrtr-Search-Area .clearButton {
+      vertical-align: top;
+      min-width: 32px;
+      padding: 0px;
+      margin-top: 32px;
+    }
+    .satrtr-Search-Area .buttonArea button {
+      float: right;
+      height: 36px;
+      min-width: 36px;
+      width: 36px;
+      margin-left: 20px;
+    }
+
+    .satrtr-Search-Area .mdl-grid {
+      position: absolute;
+      top: 30px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-y: auto;
+
+      display: block;
+      padding: 0px;
+    }
+  </style>
+  ##
+  var modeStatus = 'form';
+  var map = function() {
+    return comp.mainMap.getMap();
+  }
+  var nearBy = tmpl.satrtr.SearchNearBy({map: map});
+  var uid = tmpl.satrtr.SearchUid({map: map, onclick: function() {
+    nearBy.element.querySelector('#outmapButton').click();
+  }});
+  var tel = tmpl.satrtr.SearchTel({map: map, onclick: function() {
+    nearBy.element.querySelector('#outmapButton').click();
+  }});
+  var address = tmpl.satrtr.SearchAddress({map: map});
+  var fileno = tmpl.satrtr.SearchFileno({map: map});
+  var trtrVisit = tmpl.satrtr.SearchTrtrVisit({map: map});
+  var visit = tmpl.satrtr.SearchVisit({map: map});
+  var status = tmpl.satrtr.SearchStatusSelector({map: map});
+  var queryInput = tmpl.satrtr.SearchQuery({map: map});
+  var queryPreset = tmpl.satrtr.SearchQueryPreset({queryInput: queryInput, map: map});
+
+  var search = function() {
+    conbineSearchQueryTrtr = {};
+    conbineSearchQueryVisit = {};
+    if (modeStatus == 'form') {
+      nearBy.addQuery(conbineSearchQueryTrtr);
+      uid.addQuery(conbineSearchQueryTrtr);
+      tel.addQuery(conbineSearchQueryTrtr);
+      address.addQuery(conbineSearchQueryTrtr);
+      fileno.addQuery(conbineSearchQueryTrtr);
+      trtrVisit.addQuery(conbineSearchQueryTrtr);
+      visit.addQuery(conbineSearchQueryVisit);
+      status.addQuery(conbineSearchQueryTrtr);
+      searchTrtrData(function(result) {
+        //toggleButton.element.lastElementChild.innerHTML = '検索 (' + result.count + ')';
+        snack('検索完了 ( ' + result.count + ' 件)');
+      });
+    } else if (modeStatus == 'query') {
+      var queryObj = queryInput.getValue();
+      searchWithQuery(queryObj, function(result) {
+        //toggleButton.element.lastElementChild.innerHTML = '検索 (' + result.count + ')';
+        snack('検索完了 ( ' + result.count + ' 件)');
+      });
+    }
+  }
+  var searchButton = tmpl.mdl.Button({icon: 'search', id: 'searchButton', class: 'searchButton', options: ['fab', 'mini-fab', 'colored-blue'], event: search});
+  var tipSearchButton = tmpl.mdl.Tooltip({for: 'searchButton', content: '検索', options: ['top']});
+
+  var modeChange = function(mode) {
+    modeStatus = mode;
+    if (mode == 'form') {
+      grid.reflash({items: [].concat(searchFormGridArray, buttonAreaGridArray)});
+    } else if (mode == 'query') {
+      grid.reflash({items: [].concat(searchQueryGridArray, buttonAreaGridArray)});
+    }
+  }
+
+  tmplScope.setSearchValues = function(mode, searchData) {
+    modeStatus = mode;
+    if (mode == 'form') {
+      var trtrData = searchData.trtr;
+      var visitData = searchData.visit;
+      nearBy.setValue(trtrData);
+      uid.setValue(trtrData);
+      tel.setValue(trtrData);
+      address.setValue(trtrData);
+      fileno.setValue(trtrData);
+      status.setValue(trtrData);
+      trtrVisit.setValue(trtrData);
+      visit.setValue(visitData);
+    } else if (mode == 'query') {
+      queryInput.setValue(searchData);
+    }
+    modeChange(mode);
+  }
+
+  var modeSwitchButton = tmpl.mdl.Button({icon: 'switch_camera', id: 'modeSwitchButton', class: '', options: ['fab', 'mini-fab'], event: function() {
+    modeStatus == 'form' ? modeChange('query') : modeChange('form');
+  }});
+  var tipModeSwitchButton = tmpl.mdl.Tooltip({for: 'modeSwitchButton', content: '入力モード変換', options: ['top']});
+
+  var clearSearchButton = tmpl.mdl.Button({icon: 'remove_circle_outline', id: 'clearSearchButton', class: '', options: ['fab', 'mini-fab'], event: function() {
+    clearSearchData();
+  }});
+  var tipClearSearchButton = tmpl.mdl.Tooltip({for: 'clearSearchButton', content: '検索クリア', options: ['top']});
+
+  var searchFormGridArray = [
+    {
+      content: fileno,
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    },
+    {
+      content: trtrVisit,
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    },
+    {
+      content: status,
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    },
+    {
+      content: visit,
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    },
+    {
+      content: address,
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    },
+    {
+      content: tel,
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    },
+    {
+      content: uid,
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    },
+    {
+      content: nearBy,
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    }
+  ];
+
+  var searchQueryGridArray = [
+    {
+      content: [queryPreset, queryInput],
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    }
+  ];
+
+  var buttonAreaGridArray = [
+    {
+      content: tmpl.mdl.Card({
+                  class: 'buttonArea',
+                  shadow: 2,
+                  actions: {
+                    items: [
+                      searchButton,
+                      tipSearchButton,
+                      modeSwitchButton,
+                      tipModeSwitchButton,
+                      clearSearchButton,
+                      tipClearSearchButton
+                    ]
+                  }
+                }),
+      options: ['12-col', '12-col-tablet', '12-col-phone']
+    }
+  ];
+
+  var grid = tmpl.mdl.Grid({
+    items: [].concat(searchFormGridArray, buttonAreaGridArray)
+  });
+
+/*
+  var toggleButton = tmpl.mdl.Button({label: '検索', icon: 'unfold_more', class: 'searchAreaButton', event: function() {
+    var classList = tmplScope.element.classList;
+    var isClosed = classList.contains('search-close');
+    if (!isClosed) {
+      classList.toggle('search-harf-close');
+    }
+  }});
+*/
+  let option = tmpl.satrtr.SearchOption({});
+  ##
+  <div class="satrtr-Search-Area">
+    ##%option##
+    ##%grid##
+  </div>
+</template>
+
+  <template id="satrtr-Search-Option">
+  <style id="style-satrtr-Search-Option">
+    .satrtr-Search-Option {
+      padding: 0px 0px 0px 0px;
+      /*border: 1px solid #cccccc;*/
+      position: absolute;
+      background-color: #424242;
+      width: 100%;
+      height: 30px;
+      z-index: 99;
+      color: white;
+    }
+    .satrtr-Search-Option .mdl-button {
+      min-width: 30px;
+      width: 30px;
+      height: 30px;
+      line-height: 30px;
+      padding: 0px 8px;
+      color: #ffffff;
+    }
+    .satrtr-Search-Option .mdl-icon-toggle.is-checked .mdl-icon-toggle__label {
+      color: #bdbdbd;
+    }
+  </style>
+  ##
+  var resizeDrag = tmpl.satrtr.ResizeButton({id: 'serialResizeDrag'});
+  var resizeDragTip = tmpl.mdl.Tooltip({for: 'serialResizeDrag', content: '< - > 幅調整', options: ['left']});
+  ##
+  <div class="satrtr-Search-Option" data-bridge-var="##:buttonArea##">##%[resizeDrag, resizeDragTip]##</div>
+</template>
+
+  <template id="satrtr-Search-StatusSelector">
+  <style id="style-satrtr-Search-StatusSelector">
+    .satrtr-Search-StatusSelector .app-dialog.mdl-dialog {
+      min-width: 50%;
+      width: fit-content;
+    }
+    @media (max-width: 480px) {
+      .satrtr-Search-StatusSelector .app-dialog.mdl-dialog {
+        min-width: 99%;
+        width: fit-content;
+      }
+      .satrtr-Search-StatusSelector .app-dialog.mdl-dialog .mdl-mega-footer--drop-down-section, .mdl-mega-footer__drop-down-section {
+        width: 50%;
+        float: left;
+      }
+    }
+    @media (min-width: 480px) and (max-width: 760px) {
+      .satrtr-Search-StatusSelector .app-dialog.mdl-dialog {
+        min-width: 70%;
+      }
+      .satrtr-Search-StatusSelector .app-dialog.mdl-dialog .mdl-mega-footer--drop-down-section, .mdl-mega-footer__drop-down-section {
+        width: 24%;
+        float: left;
+      }
+    }
+    .satrtr-Search-StatusSelector .mdl-mega-footer {
+      padding: 8px 8px;
+    }
+    .satrtr-Search-StatusSelector .mdl-textfield__input {
+      font-size: 10px;
+    }
+
+    .app-dialog.StatusSelector .mdl-mega-footer__link-list li.active {
+      background-color: #cccccc;
+      margin-right: 10px;
+      color: black;
+      padding-left: 10px;
+      min-width: fit-content;
+    }
+    .app-dialog.StatusSelector .mdl-mega-footer__link-list li a {
+      width: 100%;
+      display: inline-block;
+    }
+    .app-dialog.StatusSelector .mdl-mega-footer--drop-down-section, .mdl-mega-footer__drop-down-section {
+      display: block;
+      position: initial;
+    }
+
+  </style>
+  ##
+  var key = data.key;
+  var options = data.options;
+  var selectValues = {};
+
+  tmplScope.addQuery = function(conbineSearchQueryTrtr) {
+    presetList.forEach(function(preset) {
+      delete conbineSearchQueryTrtr[preset.key];
+    });
+    Object.keys(selectValues).forEach(function(key) {
+      conbineSearchQueryTrtr[key] = {[key]: {$in: selectValues[key]}};
+    });
+  }
+
+  tmplScope.setValue = function(trtr) {
+
+  }
+
+  var dropDown = [];
+  var presetList = trtrModel.trtr_preset.list;
+  presetList.forEach(function(preset, presetIndex) {
+    var items = [];
+    var lineObj = {
+      heading: preset.label,
+      items: items
+    };
+    dropDown.push(lineObj);
+    (preset.list || []).forEach(function(item, index) {
+      if (item.value == 'input') {
+        //var content = tmpl.satrtr.TrtrEditorUpdateText({trtrData: trtrData, updateCallback: updateCallback, keys: [preset.key], options: []});
+        //items.push({content: content, class: 'input', options: ['3-col', '2-col-tablet', '2-col-phone']});
+      } else {
+        var valueArray = selectValues[preset.key];
+        items.push({
+          label: item.label,
+          liClass: valueArray && valueArray.includes(item.value) ? 'active' : '',
+          //class: item.value,
+          event: function(e, edata, tmplElem) {
+            var values = selectValues[preset.key];
+            var targetParent = e.target.parentElement;
+            var isOn = targetParent.classList.toggle('active');
+            if (!values) values = selectValues[preset.key] = [];
+            if (isOn) {
+              values.push(item.value);
+            } else {
+              values.splice(values.indexOf(item.value), 1);
+              if (values.length == 0) delete selectValues[preset.key];
+            }
+          }
+        });
+      }
+    });
+  });
+
+  var statusSelector = tmpl.mdl.MegaFooter({
+    middle: {
+      dropDown: dropDown
+    }
+  });
+
+  var presetMap = trtrModel.trtr_preset.map;
+
+  var dialog = tmpl.mdl.Dialog({
+    class: 'app-dialog StatusSelector',
+    title: {
+      type: 'h4',
+      label: '区域ステータス',
+    },
+    content: statusSelector,
+    actions: {
+      //items: trtrObj.data
+    },
+    close: function(e, tmplElem) {
+      var inputStr = [];
+      Object.keys(selectValues).forEach(function(key) {
+        var presetMapTarget = presetMap[key];
+        var label = presetMapTarget.label;
+        var value = selectValues[key].map(function(val) {
+          return presetMapTarget.map[val || 'undefined'].label;
+        });
+        inputStr.push(label + ': [' + value + ']');
+      });
+      input.value(inputStr.join(', '));
+      dialog.remove();
+    }
+  });
+
+  var input = tmpl.mdl.TextField({label: "区域ステータス", prop: {readonly: true}, rows:3, options: ['floating-label'], event: function() {
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  ##
+  <div class="satrtr-Search-StatusSelector">
+  ##%tmpl.mdl.Card({
+    shadow: 2,
+    actions: {
+      items: [
+        input
+      ]
+    }
+  })##
+  </div>
+</template>
+
+
+  <template id="satrtr-Search-NearBy">
+  <style id="style-satrtr-Search-NearBy">
+    .satrtr-Search-NearBy .mdl-card {
+      width: 100%;
+      min-height: 100%;
+      overflow: visible;
+    }
+    .satrtr-Search-NearBy .mdl-card .label {
+      display: inline-block;
+      font-size: 14px;
+    }
+    .satrtr-Search-NearBy .mdl-button--fab {
+      float: right;
+      height: 36px;
+      min-width: 36px;
+      width: 36px;
+      margin-left: 20px;
+    }
+    .satrtr-Search-NearBy .mdl-button--raised {
+      /*background: rgba(158,158,158,.2);*/
+      box-shadow: 0 1px 1.5px 0 rgba(0,0,0,.12), 0 1px 1px 0 rgba(0,0,0,.24);
+    }
+  </style>
+  ##
+  var distance = data.distance || 'MAP';
+  var distanceList = [50, 100, 200, 500, 1000, 2000, 5000, 10000];
+  var map = data.map;
+
+  var items = [];
+  var distanceItems = distanceList.map(function(value) {
+    var label = '半径: ' + value + 'M';
+    return {label: label, event: function() {
+      distanceSelectButton.element.innerText = label;
+      distance = value;
+      buttonSelect(distanceSelectButton);
+    }};
+  });
+
+  tmplScope.addQuery = function(conbineSearchQueryTrtr) {
+    if (distance == 'ALL') {
+      return;
+    } else if (distance == 'MAP') {
+      var latlngBounds = map().getBounds();
+      var swLatlng = latlngBounds.getSouthWest();
+      var neLatlng = latlngBounds.getNorthEast();
+
+      conbineSearchQueryTrtr['lng_lat'] = {
+        lng_lat: {
+          $geoWithin: {
+            $box: [
+              [swLatlng.lng(), swLatlng.lat()],
+              [neLatlng.lng(), neLatlng.lat()]
+            ]
+          }
+        }
+      }
+    } else if (distance == 'AREA') {
+      if (searchOption.selectedOverlay.length == 0) {
+        alert('エリアを一つ以上選択してください。');
+        return;
+      }
+      searchOptionQuery.selectedOverlay(searchOption.selectedOverlay, conbineSearchQueryTrtr);
+    } else {
+      var mapCenter = map().getCenter();
+      var nearQuery = {$near :{
+        $geometry: { type: "Point", coordinates: [mapCenter.lng(), mapCenter.lat()] },
+        //$minDistance: 1000,
+        $maxDistance: distance
+      }};
+      conbineSearchQueryTrtr['lng_lat'] = {lng_lat: nearQuery};
+    }
+  }
+
+  tmplScope.setValue = function(trtr) {
+
+  }
+
+  var buttonSelect = function(button) {
+    distanceSelectButton.element.classList.remove('mdl-button--colored');
+    inOverlayButton.element.classList.remove('mdl-button--colored');
+    inMapButton.element.classList.remove('mdl-button--colored');
+    outmapButton.element.classList.remove('mdl-button--colored');
+    button.element.classList.add('mdl-button--colored');
+  }
+
+  var label = tmpl.br.Div({class: 'label', content: '地図範囲　'});
+  var distanceSelectButton = tmpl.mdl.Button({label: '半径選択', id: 'Search-NearBy-maxDistance', options: ['raised']});
+  var maxDistanceSelector = tmpl.mdl.Menu({
+      for: 'Search-NearBy-maxDistance',
+      options: ['top-left'],
+      items: items.concat(distanceItems)
+  });
+
+  var inOverlayButton = tmpl.mdl.Button({icon: 'filter', id: 'inOverlayButton', class: '', options: ['fab', 'mini-fab'], event: function() {
+    distanceSelectButton.element.innerText = '半径選択';
+    distance = 'AREA';
+    buttonSelect(inOverlayButton);
+
+    if (!tmplScope.status.maxDistanceSelector) {
+      tmplScope.status.maxDistanceSelector = 1;
+      maxDistanceSelector.reflash();
+    }
+  }});
+
+  var tipInOverlayButton = tmpl.mdl.Tooltip({for: 'inOverlayButton', content: 'エリア検索', options: ['top']});
+
+  var inMapButton = tmpl.mdl.Button({icon: 'filter_center_focus', id: 'inMapButton', class: '', options: ['fab', 'mini-fab'], event: function() {
+    distanceSelectButton.element.innerText = '半径選択';
+    distance = 'MAP';
+    buttonSelect(inMapButton);
+
+    if (!tmplScope.status.maxDistanceSelector) {
+      tmplScope.status.maxDistanceSelector = 1;
+      maxDistanceSelector.reflash();
+    }
+  }});
+  var tipInMapButton = tmpl.mdl.Tooltip({for: 'inMapButton', content: '地図内検索', options: ['top']});
+
+  var outmapButton = tmpl.mdl.Button({icon: 'map', class: '', id: 'outmapButton', options: ['fab', 'mini-fab'], event: function() {
+    distanceSelectButton.element.innerText = '半径選択';
+    distance = 'ALL';
+    buttonSelect(outmapButton);
+
+    if (!tmplScope.status.maxDistanceSelector) {
+      tmplScope.status.maxDistanceSelector = 1;
+      maxDistanceSelector.reflash();
+    }
+  }});
+  var tipOutmapButton = tmpl.mdl.Tooltip({for: 'outmapButton', content: '半径なし検索(全エリア)', options: ['top']});
+
+  buttonSelect(inMapButton);
+  ##
+  <div class="satrtr-Search-NearBy">
+    ##%tmpl.mdl.Card({
+      shadow: 2,
+      //supportingText: '中心部反映',
+      actions: {
+        items: [
+          label,
+          distanceSelectButton,
+          maxDistanceSelector,
+          inOverlayButton,
+          tipInOverlayButton,
+          inMapButton,
+          tipInMapButton,
+          outmapButton,
+          tipOutmapButton
+        ]
+      }
+    })##
+  </div>
+</template>
+
+  <template id="satrtr-Search-Fileno">
+  <style id="style-satrtr-Search-Fileno">
+    .satrtr-Search-Fileno {
+    }
+  </style>
+  ##
+  var filenoInput = tmpl.mdl.TextField({label: "Fileno", options: ['floating-label'], pattern: '[a-zA-Z0-9,_-]*', helpMsg: "英数字と',-_'のみ可能 (例: 01,17,FS201809_01)"});
+  tmplScope.addQuery = function(conbineSearchQueryTrtr) {
+    delete conbineSearchQueryTrtr['fileno'];
+    var value = filenoInput.value().trim();
+    if (!value) return;
+    conbineSearchQueryTrtr['fileno'] = {fileno: {$in: value.split(',')}};
+  }
+
+  tmplScope.setValue = function(trtr) {
+
+  }
+  ##
+  <div class="satrtr-Search-Fileno">
+  ##%tmpl.mdl.Card({
+    shadow: 2,
+    actions: {
+      items: [filenoInput]
+    }
+  })##
+  </div>
+</template>
+
+  <template id="satrtr-Search-Uid">
+  <style id="style-satrtr-Search-Uid">
+    .satrtr-Search-Uid {
+    }
+  </style>
+  ##
+  var uidInput = tmpl.mdl.TextField({label: "UID", options: ['floating-label'], pattern: '[0-9, ]*', helpMsg: "数字とスペースと','のみ可能 (例: 0512,3451,1472)", event: data.onclick});
+  tmplScope.addQuery = function(conbineSearchQueryTrtr) {
+    var value = uidInput.value().trim();
+    if (!value) return;
+    conbineSearchQueryTrtr['uid'] = {uid: {$in: value.split(/[, ]/)}};
+  }
+
+  tmplScope.setValue = function(trtr) {
+
+  }
+  ##
+  <div class="satrtr-Search-Uid">
+  ##%tmpl.mdl.Card({
+    shadow: 2,
+    actions: {
+      items: [uidInput]
+    }
+  })##
+  </div>
+</template>
+
+  <template id="satrtr-Search-Tel">
+  <style id="style-satrtr-Search-Tel">
+    .satrtr-Search-Tel {
+    }
+  </style>
+  ##
+  var telInput = tmpl.mdl.TextField({label: "電話番号", options: ['floating-label'], pattern: '[0-9, \-]*', helpMsg: "(例: 123-456-7890 1234,5678)", event: data.onclick});
+  tmplScope.addQuery = function(conbineSearchQueryTrtr) {
+    var value = telInput.value().trim();
+    if (!value) return;
+    conbineSearchQueryTrtr['tel'] = {tel: {$regex: '(' + value.split(/[, ]/).filter(o=> !!o).join('|') + ')'}};
+  }
+
+  tmplScope.setValue = function(trtr) {
+
+  }
+  ##
+  <div class="satrtr-Search-Tel">
+  ##%tmpl.mdl.Card({
+    shadow: 2,
+    actions: {
+      items: [telInput]
+    }
+  })##
+  </div>
+</template>
+
+  <template id="satrtr-Search-Address">
+  <style id="style-satrtr-Search-Address">
+    .satrtr-Search-Address {
+
+    }
+  </style>
+  ##
+  var input = tmpl.mdl.TextField({label: "住所", helpMsg: '市区町村、マンション名($regex)(ex: 川崎市川崎区|川崎市幸区|川崎市中原区)', options: ['floating-label']});
+  tmplScope.addQuery = function(conbineSearchQueryTrtr) {
+    delete conbineSearchQueryTrtr.address;
+    var value = input.value().trim();
+    if (!value) return;
+    var query = ['cityward', 'town', 'address2', 'name'].map(function(key) {
+      var q = {};
+      q[key] = {$regex: value};
+      return q;
+    });
+    conbineSearchQueryTrtr['address'] = {'$or': query};
+  }
+
+  tmplScope.setValue = function(trtr) {
+
+  }
+  ##
+  <div class="satrtr-Search-Address">
+  ##%tmpl.mdl.Card({
+    shadow: 2,
+    actions: {
+      items: [input]
+    }
+  })##
+  </div>
+</template>
+
+  <template id="satrtr-Search-Trtr-Visit">
+  <style id="style-satrtr-Search-Trtr-Visit">
+    .satrtr-Search-Trtr-Visit textarea.mdl-textfield__input {
+      font-size: 10px;
+    }
+    .satrtr-Search-Trtr-Visit-Dialog .satrtr-Input-Checkbox-Group {
+      display: flex;
+      padding: 0px;
+    }
+    .satrtr-Search-Trtr-Visit-Dialog .satrtr-Input-Checkbox-Group .title {
+      display: block;
+    }
+    .satrtr-Search-Trtr-Visit-Dialog .satrtr-Input-Checkbox-Group .mdl-icon-toggle .mdl-icon-toggle__label {
+      border: 1px solid #dddddd;
+      height: 20px;
+      padding: 0px 4px;
+      margin: 0px 2px;
+      width: auto;
+    }
+  </style>
+  ##
+  var lastvisitOptions = [
+		{label: "○", value: "○"},
+		{label: "×", value: "×"},
+		{label: "投入のみ", value: "投入のみ"},
+	];
+  let meta = {
+    lastvisit_date_search_start: {
+      label: "最終訪問日(開始)",
+      name: "lastvisit_date_search_start",
+      printType: "yyMMddHHmm",
+      value: '',
+    },
+    lastvisit_date_search_end: {
+      label: "最終訪問日(終了)",
+      name: "lastvisit_date_search_end",
+      printType: "yyMMddHHmm",
+    },
+    lastvisit: {
+      name: 'lastvisit',
+      label: '日付内の訪問結果',
+      options: lastvisitOptions
+    },
+
+    lastmet_date_search_start: {
+  		label: "最終在宅日(開始)",
+      name: "lastmet_date_search_start",
+  		printType: "yyMMddHHmm",
+    },
+    lastmet_date_search_end: {
+  		label: "最終在宅日(終了)",
+      name: "lastmet_date_search_end",
+  		printType: "yyMMddHHmm",
+    }
+  };
+
+  let trtrVisitForm = [
+    tmpl.satrtr.DateTimePicker({structure: meta.lastvisit_date_search_start}),
+    tmpl.satrtr.DateTimePicker({structure: meta.lastvisit_date_search_end}),
+    tmpl.satrtr.InputCheckboxGroup({structure: meta.lastvisit}),
+    tmpl.satrtr.DateTimePicker({structure: meta.lastmet_date_search_start}),
+    tmpl.satrtr.DateTimePicker({structure: meta.lastmet_date_search_end}),
+  ];
+  [0, 1, 3, 4].forEach(i => trtrVisitForm[i].input.value(''));
+
+  let trtrVisitData = {};
+  let visitDialog = tmpl.mdl.Dialog({
+    class: 'app-dialog satrtr-Search-Trtr-Visit-Dialog',
+    title: {
+      type: 'h4',
+      label: '訪問結果の検索条件',
+    },
+    content: trtrVisitForm,
+    /*
+    actions: {
+      agree: {
+        label: '選択',
+        event: (e, tmplElem) => {
+
+        }
+      }
+    },
+    */
+    close: (e, tmplElem) => {
+      trtrVisitData = {};
+      var formObj = bridge.form.editor(visitDialog.element, meta);
+      formObj.flash();
+      if (formObj.validate()) {
+        var values = formObj.values;
+        var inputStr = [];
+
+        if (values.lastvisit_date_search_start || values.lastvisit_date_search_end) {
+          var lastvisit = values.lastvisit;
+          if (lastvisit.length > 0) {
+            var $orCond = lastvisit.map(function(selected) {
+              var lastvisit = {};
+              if (values.lastvisit_date_search_start) lastvisit['$gte'] = selected + ' ' + values.lastvisit_date_search_start;
+              if (values.lastvisit_date_search_end) lastvisit['$lte'] = selected + ' ' + values.lastvisit_date_search_end;
+              return {lastvisit: lastvisit};
+            });
+            trtrVisitData['lastvisit'] = {'$or': $orCond};
+          } else {
+            var $orCond = lastvisitOptions.map(function(selected) {
+              var lastvisit = {};
+              if (values.lastvisit_date_search_start) lastvisit['$gte'] = selected.value + ' ' + values.lastvisit_date_search_start;
+              if (values.lastvisit_date_search_end) lastvisit['$lte'] = selected.value + ' ' + values.lastvisit_date_search_end;
+              return {lastvisit: lastvisit};
+            });
+            trtrVisitData['lastvisit'] = {'$or': $orCond};
+          }
+
+          inputStr.push('最終訪問日' + ': ' + (values.lastvisit_date_search_start || '') + ' ～ ' + (values.lastvisit_date_search_end || ''));
+        }
+
+        if (values.lastmet_date_search_start || values.lastmet_date_search_end) {
+          let lastmet = {};
+          trtrVisitData.lastmet = {lastmet: lastmet};
+          if (values.lastmet_date_search_start) lastmet['$gte'] = '○ ' + values.lastmet_date_search_start;
+          if (values.lastmet_date_search_end) lastmet['$lte'] = '○ ' + values.lastmet_date_search_end;
+          inputStr.push('最終在宅日' + ': ' + (values.lastmet_date_search_start || '') + ' ～ ' + (values.lastmet_date_search_end || ''));
+        }
+
+        inputTrtrVisitStatus.value(inputStr.join('\n'));
+      }
+      visitDialog.remove();
+    }
+  });
+
+  var inputTrtrVisitStatus = tmpl.mdl.TextField({label: '最終訪問日/最終在宅日', rows: 3, prop: {readonly: true}, options: ['floating-label'], event: function() {
+    document.body.appendChild(visitDialog.element);
+    visitDialog.showModal();
+  }});
+  var clearButton = tmpl.mdl.Button({icon: 'clear', class: 'clearButton', event: function() {
+    trtrVisitData = {};
+    delete conbineSearchQueryTrtr.lastvisit;
+    delete conbineSearchQueryTrtr.lastmet;
+    inputTrtrVisitStatus.value('');
+  }});
+
+  tmplScope.addQuery = function(conbineSearchQueryTrtr) {
+    delete conbineSearchQueryTrtr.lastvisit;
+    delete conbineSearchQueryTrtr.lastmet;
+    Object.assign(conbineSearchQueryTrtr, trtrVisitData);
+  }
+
+  tmplScope.setValue = function(visit) {
+
+  }
+  ##
+  <div class="satrtr-Search-Trtr-Visit">
+  ##%tmpl.mdl.Card({
+    shadow: 2,
+    actions: {
+      items: [inputTrtrVisitStatus, clearButton]
+    }
+  })##
+  </div>
+</template>
+
+  <template id="satrtr-Search-Visit">
+  <style id="style-satrtr-Search-Visit">
+    .satrtr-Search-Visit textarea.mdl-textfield__input {
+      font-size: 10px;
+    }
+  </style>
+  ##
+  var meta = trtrModel.trtr_visit_structures;
+  var structures = [];
+
+  var visitData = {};
+  var visitStatus = [];
+  ['visit_status', 'visit_status2'].forEach(function(key) {
+    var stru = meta[key];
+    structures.push(stru);
+    var inputType = bridge.tmpl(stru.inputType);
+    var input = null;
+    if (inputType) {
+      input = inputType({
+        structure: stru,
+        //value: visitData[stru.name]
+      });
+      visitStatus.push(input);
+    }
+  });
+
+  var visitForm = [];
+  ['visit_date_search_start', 'visit_date_search_end', 'visit_result_search', 'visit_visiter_search', 'visit_memo_search'].forEach(function(key) {
+    var stru = meta[key];
+    structures.push(stru);
+    var inputType = bridge.tmpl(stru.inputType);
+    var input = null;
+    if (inputType) {
+      input = inputType({
+        structure: stru,
+        //value: visitData ? visitData[stru.name] : null
+      });
+      visitForm.push(input);
+    }
+  });
+
+  var statusDialog = tmpl.mdl.Dialog({
+    class: 'app-dialog',
+    title: {
+      type: 'h4',
+      label: '訪問結果の検索条件',
+    },
+    content: visitForm.concat(visitStatus),
+    actions: {
+      //items: trtrObj.data
+    },
+    close: function(e, tmplElem) {
+      visitData = {};
+      var formObj = bridge.form.editor(statusDialog.element, meta);
+      formObj.flash();
+      if (formObj.validate()) {
+        var values = formObj.values;
+        var inputStr = [];
+
+        if (values.visit_date_search_start || values.visit_date_search_end) {
+          visitData.visit_date = {};
+          if (values.visit_date_search_start) visitData.visit_date['$gte'] = values.visit_date_search_start;
+          if (values.visit_date_search_end) visitData.visit_date['$lte'] = values.visit_date_search_end;
+          inputStr.push(meta['visit_date'].label + ': ' + (values.visit_date_search_start || '') + ' ～ ' + (values.visit_date_search_end || ''));
+        }
+
+        var inputStrMiddle = [];
+        if (values.visit_result_search) {
+          visitData.visit_result = values.visit_result_search;
+          inputStrMiddle.push(meta['visit_result'].label + ': ' + values.visit_result_search);
+        }
+
+        if (values.visit_visiter_search) {
+          visitData.visit_visiter = {'$regex': values.visit_visiter_search};
+          inputStrMiddle.push(meta['visit_visiter'].label + ': ' + values.visit_visiter_search);
+        }
+
+        if (values.visit_memo_search) {
+          visitData.visit_memo = {'$regex': values.visit_memo_search};
+          inputStrMiddle.push(meta['visit_memo'].label + ': ' + values.visit_memo_search);
+        }
+        if (inputStrMiddle.length > 0) inputStr.push(inputStrMiddle.join(', '));
+
+        var visit_status = values.visit_status;
+        var statusArray = [];
+        if (visit_status && visit_status.length > 0) {
+          statusArray = [].concat(visit_status);
+          visitData['visit_status'] = {$in: statusArray};
+        }
+        inputStr.push(statusArray.join(', '));
+        inputVisitStatus.value(inputStr.join('\n'));
+      }
+      statusDialog.remove();
+    }
+  });
+
+  var inputVisitStatus = tmpl.mdl.TextField({label: "訪問結果・ステータス", rows: 3, prop: {readonly: true}, options: ['floating-label'], event: function() {
+    document.body.appendChild(statusDialog.element);
+    statusDialog.showModal();
+  }});
+  var clearButton = tmpl.mdl.Button({icon: 'clear', class: 'clearButton', event: function() {
+    visitData = {};
+    conbineSearchQueryVisit = {};
+    inputVisitStatus.value('');
+  }});
+
+  tmplScope.addQuery = function(conbineSearchQueryVisit) {
+    Object.keys(conbineSearchQueryVisit).forEach(function (prop) {
+      delete conbineSearchQueryVisit[prop];
+    });
+    Object.assign(conbineSearchQueryVisit, visitData);
+  }
+
+  tmplScope.setValue = function(visit) {
+
+  }
+  ##
+  <div class="satrtr-Search-Visit">
+  ##%tmpl.mdl.Card({
+    shadow: 2,
+    actions: {
+      items: [inputVisitStatus, clearButton]
+    }
+  })##
+  </div>
+</template>
+
+  <template id="satrtr-SearchQueryPreset">
+  <style id="style-satrtr-SearchQueryPreset">
+    .satrtr-SearchQueryPreset .mdl-button {
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+  </style>
+  ##
+  var presetArray = trtrModel.search_preset || [];
+  var queryInput = data.queryInput;
+  var map = data.map;
+  ##
+  <div class="satrtr-SearchQueryPreset">
+    ##presetArray.forEach(function(preset, idx) {##
+      ##%tmpl.mdl.Button({label: preset.label, id: tmplScope._id + '_' + idx, options: ['raised', 'accent'], event: function() {
+        var queryStr = preset.query;
+        var nearByQueryMatchResult = queryStr.match(/\$nearByQuery(\d{0,})/);
+        if (nearByQueryMatchResult) {
+          var mapCenter = map().getCenter();
+          var nearQuery = {$near :{
+            $geometry: { type: "Point", coordinates: [mapCenter.lng(), mapCenter.lat()] },
+            $maxDistance: parseInt(nearByQueryMatchResult[1]) || 5000
+          }};
+          var nearQueryStr = JSON.stringify(nearQuery);
+          var queryStr = preset.query.replace(new RegExp('\\' + nearByQueryMatchResult[0], "g"), nearQueryStr);
+        }
+
+        var query = JSON.parse(queryStr);
+        queryInput.setValue(query);
+      }})##
+      ##%tmpl.mdl.Tooltip({for: tmplScope._id + '_' + idx, content: '中心部から 5 Km 内の区域を検索します。', options: ['top']})##
+    ##});##
+  </div>
+</template>
+
+  <template id="satrtr-SearchQuery">
+  <style id="style-satrtr-SearchQuery">
+    .satrtr-SearchQuery .mdl-card__supporting-text {
+      width: calc(100% - 38px);
+    }
+    .satrtr-SearchQuery .query{
+      width: 100%;
+    }
+  </style>
+  ##
+  var textarea = tmpl.br.Tag(['textarea', {className: 'query', rows: 10}]);
+  tmplScope.getValue = function() {
+    try {
+      return JSON.parse(textarea.element.value || "{}");
+    } catch (e) {
+      alert(e);
+    }
+  }
+  tmplScope.setValue = function(query) {
+    textarea.element.value = JSON.stringify(query, null, 2);
+  }
+  ##
+  <div class="satrtr-SearchQuery">
+  ##%tmpl.mdl.Card({
+    shadow: 2,
+    supportingText: {
+      //option:
+      content: textarea
+    },
+    //actions: {
+    //  items: []
+    //}
+  })##
+  </div>
+</template>
+
+
+</body>

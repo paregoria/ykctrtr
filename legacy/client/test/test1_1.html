@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>TEST1</title>
+</head>
+<body>
+  <script type="text/javascript">
+    var button = document.createElement('button');
+    var count = 0;
+    button.textContent = 'reflash ' + count;
+    button.addEventListener('click', function(event) {
+      count++;
+      //event.target.firstChild.nodeValue = 'reflash ' + count;
+      event.target.firstChild.textContent = 'reflash ' + count;
+      //event.target.textContent = 'reflash ' + count;
+      //var fragment = document.createDocumentFragment();
+      //var dumy = document.createElement('template');
+    });
+    document.body.appendChild(button);
+    
+    for (var i=0; i < 10000; i++) {
+      button.click();
+    } 
+  </script>
+</body>
+</html>

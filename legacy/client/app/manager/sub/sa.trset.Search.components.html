@@ -1,0 +1,524 @@
+<body>
+
+<template id="trset-Search">
+  <style id="style-trset-Search">
+    .trset-Search .main-map-area {
+      height: 400px;
+    }
+  </style>
+  ##
+  var headerReflash = data.headerReflash;
+  var mainMapOptions = Object.assign({
+    overviewMapControl: false,
+    panControl: false,
+    rotateControl: false,
+    scaleControl: false,
+    mapTypeControl: false,
+    zoomControl: true,
+    zoomControlOptions: {
+        position: google.maps.ControlPosition.RIGHT_BOTTOM
+    },
+    disableDefaultUI: true,
+    disableDoubleClickZoom: true,
+    scrollwheel: true,
+    streetViewControl: true,
+    streetViewControlOptions: {
+        position: google.maps.ControlPosition.RIGHT_BOTTOM
+    },
+    fullscreenControl: true,
+    fullscreenControlOptions: {
+        position: google.maps.ControlPosition.TOP_RIGHT
+    },
+    draggable: true,
+    center: {lat: 35.5399387, lng: 139.644975},
+    zoom: 19,
+    tilt: 0,
+    mapTypeControlOptions: {
+      position: google.maps.ControlPosition.TOP_LEFT,
+      mapTypeIds: [
+        google.maps.MapTypeId.ROADMAP,
+        google.maps.MapTypeId.SATELLITE,
+        google.maps.MapTypeId.HYBRID,
+        //'monochrome'
+      ]
+    },
+  }, {});
+
+  var mapArea = tmpl.br.Div({class: 'main-map-area'});
+  var map = new google.maps.Map(mapArea.element, mainMapOptions);
+  map.controls[google.maps.ControlPosition.LEFT_BOTTOM].push(
+    tmpl.satrtr.BottomControl({markerSetting: managerUserSetting.marker, map: map, saveSetting: saveSettingSetting, getData: () => {
+      return Object.values(searchForm.searchResult());
+    }}).element
+  );
+  var searchForm = tmpl.trset.SearchForm({map: function() {
+    return map;
+  }, searchCallback: function(result) {
+    searchResult.reflash({tableData: result.search_result, totalCount: result.count});
+  }});
+  var searchResult = tmpl.trset.SearchResultTable({search: searchForm.search});
+
+  var searchFormToggle = tmpl.mdl.Button({label: '検索フォーム', options: ['raised', 'colored'], event: (e) => {
+    var toggle = e.target.parentElement.classList.toggle('mdl-button--colored');
+    searchForm.element.style.display = toggle ? 'block' : 'none';
+  }});
+  var mapToggle = tmpl.mdl.Button({label: '地図表示', options: ['raised', 'colored'], event: (e) => {
+    var toggle = e.target.parentElement.classList.toggle('mdl-button--colored');
+    mapArea.element.style.display = toggle ? 'block' : 'none';
+  }});
+  var searchResultToggle = tmpl.mdl.Button({label: '検索結果', options: ['raised', 'colored'], event: (e) => {
+    var toggle = e.target.parentElement.classList.toggle('mdl-button--colored');
+    searchResult.element.style.display = toggle ? 'block' : 'none';
+  }});
+
+  var updateDialog = tmpl.mdl.Button({label: '選択区域更新', options: ['raised', 'accent'], event: (e) => {
+    //var toggle = e.target.parentElement.classList.toggle('mdl-button--accent');
+    //searchForm.element.style.display = toggle ? 'block' : 'none';
+  }});
+
+  headerReflash('検索', [updateDialog, searchFormToggle, mapToggle, searchResultToggle]);
+  ##
+  <div class="trset-Search">
+    ##%searchForm##
+    ##%mapArea##
+    ##%searchResult##
+  </div>
+</template>
+
+<template id="trset-Search-Form">
+  <style id="style-trset-Search-Form">
+    .trset-Search-Form .mdl-grid {
+      max-height: calc(100vh - 184px);
+      overflow-y: auto;
+    }
+    .trset-Search-Form .mdl-card {
+      width: 100%;
+      min-height: 100%;
+      overflow: visible;
+    }
+    .trset-Search-Form .searchAreaButton {
+      width: 100%;
+      height: 24px;
+      line-height: 24px;
+    }
+    .trset-Search-Form .mdl-card .mdl-textfield {
+      width: calc(100% - 38px);
+    }
+    .trset-Search-Form .clearButton {
+      vertical-align: top;
+      min-width: 32px;
+      padding: 0px;
+      margin-top: 32px;
+    }
+    .trset-Search-Form .right-button {
+      float: right;
+    }
+    .trset-Search-Form .buttonArea .mdl-button--fab {
+      height: 36px;
+      min-width: 36px;
+      width: 36px;
+      margin-left: 10px;
+    }
+  </style>
+  ##
+  var modeStatus = 'form';
+  var map = data.map;
+  var searchCallback = data.searchCallback;
+  var nearBy = tmpl.satrtr.SearchNearBy({map: map});
+  var uid = tmpl.satrtr.SearchUid({map: map});
+  var address = tmpl.satrtr.SearchAddress({map: map});
+  var fileno = tmpl.satrtr.SearchFileno({map: map});
+  var trtrVisit = tmpl.satrtr.SearchTrtrVisit({map: map});
+  var visit = tmpl.satrtr.SearchVisit({map: map});
+  var status = tmpl.satrtr.SearchStatusSelector({map: map});
+  var queryInput = tmpl.satrtr.SearchQuery({map: map});
+  var queryPreset = tmpl.satrtr.SearchQueryPreset({queryInput: queryInput});
+
+  var selectedSearchTrtrData = {};
+  var conbineSearchQueryTrtr = {};
+  var conbineSearchQueryVisit = {};
+  var searchResult = null;
+
+  var reflashMap = function(fileDatas) {
+    if (fileDatas.length == 0) return;
+    var listLat = [];
+    var listLng = [];
+    var zIndex = 0;
+    fileDatas.forEach(function(item) {
+      listLat.push(item.lat);
+      listLng.push(item.lng);
+      
+      let markerSetting = managerUserSetting.marker;
+      let icon = selectTrtrIcon(item);
+      let labelText = markerSetting.labelText.map(key => item[key]).join('-');
+      let markerLabel = selectMarkerLabel(labelText, window[markerSetting.labelColor](item, 1));
+      markerLabel.draggable = true;
+      markerLabel.icon = icon;
+      markerLabel.position = new google.maps.LatLng(item.lat, item.lng);
+      markerLabel.title = '[' + item.fileno + '-' + item.serial + ']' + toAddressCompact(item) + ' | ' + item.name;
+      markerLabel.zIndex = zIndex++;
+
+      let marker = new MarkerWithLabel(markerLabel);
+      selectedSearchTrtrData[item._id].marker = marker;
+      marker.setMap(map());
+    });
+    
+    google.maps.event.trigger(map(), 'resize');
+    // 複数マーカーの中心位置を地図のセンターにする
+    var sw = new google.maps.LatLng(Math.min.apply({}, listLat), Math.min.apply({}, listLng));
+    var ne = new google.maps.LatLng(Math.max.apply({}, listLat), Math.max.apply({}, listLng));
+    var bounds = new google.maps.LatLngBounds(sw, ne);
+    map().fitBounds(bounds);
+  }
+  
+  var searchTrtr = function(callback) {
+    let searchQuery = {
+      '$and': Object.values(conbineSearchQueryTrtr)
+    };
+    if (Object.keys(conbineSearchQueryTrtr).length == 0) {
+      alert('全件検索になってしまいます。検索条件を設定してください。');
+      return;
+    }
+    var trtrConn = conn.trtr.reset();
+    trtrConn.reqList('search_result', searchQuery);
+    trtrConn.reqCount('count', searchQuery);
+
+    trtrConn.request(function(result, textStatus) {
+      if (callback) callback(result);
+      selectedSearchTrtrData = {};
+      var filenos = {};
+      var fileDatas = result.search_result;
+      searchResult = selectedSearchTrtrData;
+      fileDatas.forEach(function(item) {
+        filenos[item.fileno] = true;
+        selectedSearchTrtrData[item._id] = {
+          data: item,
+          show: true
+        };
+      });
+      reflashMap(fileDatas);
+      //reflashMap(Object.keys(filenos), selectedSearchTrtrData, !conbineSearchQueryTrtr['lng_lat']);
+    });
+  };
+
+  var searchVisit = function(callback) {
+    delete conbineSearchQueryTrtr['_id'];
+    var trtrVisitConn = conn.trtrVisit.reset();
+    trtrVisitConn.reqList('search_result', [conbineSearchQueryVisit, {trtr_id: 1, _id: 0}]);
+    trtrVisitConn.request(function(result, textStatus) {
+      var trtr_ids = result.search_result.map(function(obj) {
+        return obj.trtr_id;
+      });
+      conbineSearchQueryTrtr['_id'] = {'_id': {$in: trtr_ids}};
+      searchTrtr(callback);
+    });
+  };
+
+  var clearSearchData = function() {
+    Object.values(selectedSearchTrtrData).forEach(function(target) {
+      if (target.marker) target.marker.setMap(null);
+    });
+    selectedSearchTrtrData = [];
+  }
+  
+  // ユーザー検索条件による検索を実施
+  var searchTrtrData = function(callback) {
+    clearSearchData();
+    Object.keys(conbineSearchQueryVisit).length > 0 ? searchVisit(callback) : searchTrtr(callback);
+  }
+  
+  // 検索画面も連動して検索
+  var searchWithQuery = function(searchData, callback) {
+    //comp.searchButton.active();
+    conbineSearchQueryTrtr = searchData.trtr || {};
+    conbineSearchQueryVisit = searchData.visit || {};
+    //comp.searchArea.setSearchValues('query', searchData);
+    searchTrtrData(callback);
+  }
+
+  var search = tmplScope.search = function(callback) {
+    conbineSearchQueryTrtr = {};
+    if (modeStatus == 'form') {
+      fileno.addQuery(conbineSearchQueryTrtr);
+      nearBy.addQuery(conbineSearchQueryTrtr);
+      uid.addQuery(conbineSearchQueryTrtr);
+      address.addQuery(conbineSearchQueryTrtr);
+      trtrVisit.addQuery(conbineSearchQueryTrtr);
+      visit.addQuery(conbineSearchQueryVisit);
+      status.addQuery(conbineSearchQueryTrtr);
+      searchTrtrData(function(result) {
+        if (searchCallback) searchCallback(result);
+        if (callback) callback(result);
+        snack('検索完了 ( ' + result.count + ' 件)');
+      });
+    } else if (modeStatus == 'query') {
+      var queryObj = queryInput.getValue();
+      searchWithQuery(queryObj, function(result) {
+        if (searchCallback) searchCallback(result);
+        if (callback) callback(result);
+        snack('検索完了 ( ' + result.count + ' 件)');
+      });
+    }
+  }
+  
+  var searchButton = tmpl.mdl.Button({icon: 'search', id: 'searchButton', class: 'searchButton', options: ['fab', 'mini-fab', 'colored-blue'], event: function() {
+    search();
+  }});
+  var tipSearchButton = tmpl.mdl.Tooltip({for: 'searchButton', content: '検索', options: ['top']});
+
+  var modeChange = function(mode) {
+    modeStatus = mode;
+    if (mode == 'form') {
+      grid.reflash({items: [].concat(searchFormGridArray, buttonAreaGridArray)});
+    } else if (mode == 'query') {
+      grid.reflash({items: [].concat(searchQueryGridArray, buttonAreaGridArray)});
+    }
+  }
+  
+  tmplScope.setSearchValues = (mode, searchData) => {
+    modeStatus = mode;
+    if (mode == 'form') {
+      var trtrData = searchData.trtr;
+      var visitData = searchData.visit;
+      nearBy.setValue(trtrData);
+      uid.setValue(trtrData);
+      address.setValue(trtrData);
+      status.setValue(trtrData);
+      trtrVisit.setValue(trtrData);
+      visit.setValue(visitData);
+    } else if (mode == 'query') {
+      queryInput.setValue(searchData);
+    }
+    modeChange(mode);
+  }
+  
+  tmplScope.searchResult = () => {
+    return searchResult;
+  }
+  
+  var modeSwitchButton = tmpl.mdl.Button({icon: 'switch_camera', id: 'modeSwitchButton', class: 'right-button', options: ['fab', 'mini-fab'], event: function() {
+    modeStatus == 'form' ? modeChange('query') : modeChange('form');
+  }});
+  var tipModeSwitchButton = tmpl.mdl.Tooltip({for: 'modeSwitchButton', content: '入力モード変換', options: ['top']});
+  
+  var clearSearchButton = tmpl.mdl.Button({icon: 'remove_circle_outline', id: 'clearSearchButton', class: 'right-button', options: ['fab', 'mini-fab'], event: function() {
+    clearSearchData();
+  }});
+  var tipClearSearchButton = tmpl.mdl.Tooltip({for: 'clearSearchButton', content: '検索クリア', options: ['top']});
+
+  var csvDownloadButton = tmpl.trset.CsvDownLoadButton({
+    icon: 'vertical_align_bottom', id: 'csvDownloadButton', class: '', options: ['fab', 'mini-fab'], 
+    fileName: function() {
+      return 'SEARCH_RESULT_' + bridge.date.dateStr.getNowDate('yyyyMMddHHmmss') + '.csv';
+    },
+    content: function(callback) {
+      search(function(result) {
+        callback(result.search_result ? JSON.stringify(result.search_result) : '');
+      });
+    }
+  });
+  var tipCsvDownloadButton = tmpl.mdl.Tooltip({for: 'csvDownloadButton', content: 'CSV ダウンロード', options: ['top']});
+  
+  var searchFormGridArray = [
+    {
+      content: fileno,
+      options: ['6-col', '4-col-tablet', '4-col-phone']
+    },
+    {
+      content: trtrVisit,
+      options: ['6-col', '4-col-tablet', '4-col-phone']
+    },
+    {
+      content: status,
+      options: ['6-col', '4-col-tablet', '4-col-phone']
+    },
+    {
+      content: visit,
+      options: ['6-col', '4-col-tablet', '4-col-phone']
+    },
+    {
+      content: address,
+      options: ['6-col', '4-col-tablet', '4-col-phone']
+    },
+    {
+      content: uid,
+      options: ['6-col', '4-col-tablet', '4-col-phone']
+    },
+    {
+      content: nearBy,
+      options: ['6-col', '4-col-tablet', '4-col-phone']
+    }
+  ];
+  
+  var searchQueryGridArray = [
+    {
+      content: [queryPreset, queryInput],
+      options: ['12-col', '8-col-tablet', '4-col-phone']
+    }
+  ];
+
+  var buttonAreaGridArray = [
+    {
+      content: tmpl.mdl.Card({
+                  class: 'buttonArea',
+                  shadow: 2,
+                  actions: {
+                    items: [
+                      searchButton,
+                      tipSearchButton,
+                      modeSwitchButton,
+                      tipModeSwitchButton,
+                      clearSearchButton,
+                      tipClearSearchButton,
+                      csvDownloadButton,
+                      tipCsvDownloadButton
+                    ]
+                  }
+                }),
+      options: ['6-col', '4-col-tablet', '4-col-phone']
+    }
+  ];
+
+  var grid = tmpl.mdl.Grid({
+    items: [].concat(searchFormGridArray, buttonAreaGridArray)
+  });
+  ##
+  <div class="trset-Search-Form">
+    ##%grid##
+  </div>
+  
+</template>
+
+<template id="trset-Search-ResultTable">
+  <style id="style-trset-Search-ResultTable">
+    .trset-Search-ResultTable {
+      overflow: auto;
+      /*height: 600px;*/
+    }
+    .trset-Search-ResultTable .control-area .mdl-card {
+      width: 100%;
+      min-height: 100%;
+      overflow: visible;
+    }
+  </style>
+  ##
+  var search = data.search;
+  var tableData = data.tableData;
+  var keys = data.keys || [{label: "_id", class: "_id"}, "uid", "fileno", "supplier", "category", "notice", "zipcode", "prefecture", "cityward", "town", "phonetic_town", "chome", "banchi", "gou", "address2", "name", "tel", "description", "lang", "status", "status_visit", "status_reson", "status_date", "return_visitor", "lastvisit", "lastmet", "trtr_id_row_button"];
+
+  var meta = trtrModel.trtr_structures;
+  var structures = [];
+  keys.forEach(function(key) {
+    structures.push(meta[key]);
+  });
+  structures.push({
+    label: '操作',
+    control: function(visitData) {
+      if (auth('trtr_visit', visitData._update)) {
+        var editButton = tmpl.mdl.Button({label: '修正', class: 'edit', options: ['colored'], event: function() {
+          editCallback(visitData);
+        }});
+        var deleteButton = tmpl.mdl.Button({label: '削除', class: 'delete', options: ['accent'], event: function() {
+          if (!confirm(visitData.visit_date + ' の記録を削除しますか？')) {
+            return;
+          }
+          conn.trtrVisit.reset().reqDelete('delete', visitData._id).request(function(result) {
+            visitReflash(1);
+          });
+        }});
+        return [editButton, deleteButton];
+      }
+      return null;
+    }
+  });
+
+  var table = tmpl.mdl.Table({
+    shadow: 2,
+    options: ['selectable'],
+    thead: structures.map(function(obj) {
+      return obj;
+    }),
+    rowItemKeys: keys,
+    tbody: tableData
+  });
+  
+  var clearSearchButton = tmpl.mdl.Button({icon: 'remove_circle_outline', id: 'clearSearchButton', class: 'right-button', options: ['fab', 'mini-fab'], event: function() {
+    clearSearchData();
+  }});
+  var tipClearSearchButton = tmpl.mdl.Tooltip({for: 'clearSearchButton', content: '検索クリア', options: ['top']});
+  
+  var statusVisitButtonList = [];
+  var statusPreset = trtrModel.trtr_preset.list.find(o => o._id == 'status_visit');
+
+  statusPreset.list.forEach(function(statusVisit) {
+    var button = tmpl.mdl.Button({
+      label: statusVisit.label,
+      class: 'status_visit',
+      options: ['colored'],
+      event: function() {
+        let trs = table.element.querySelectorAll('tbody tr');
+        let selectedIds = [];
+        trs.forEach((e, i) => {
+          if (e.classList.contains('is-selected')) selectedIds.push(tableData[i]._id);
+        });
+        //console.log(selectedIds);
+        if (!confirm(selectedIds. length + ' 件のデータを "' + statusVisit.value + '"へ更新します。よろしいでしょか？')) {
+          return;
+        };
+        trtrUpdate({_id: {$in: selectedIds}, status_visit: statusVisit.value, status_date: bridge.date.dateStr.format('yyyy-MM-dd hh:mm:ss', new Date())}, function() {
+          search();
+        });
+      }
+    })
+    statusVisitButtonList.push(button);
+  });
+  
+  ##
+  <div class="trset-Search-ResultTable">
+    ##%tmpl.mdl.Grid({
+      class: 'control-area',
+      items: [{
+        content: tmpl.mdl.Card({
+          shadow: 2,
+          actions: {
+            items: statusVisitButtonList
+          }
+        }),
+        options: ['12-col', '12-col-tablet', '12-col-phone']
+      }]
+    })##
+    ##%table##
+  </div>
+</template>
+
+<template id="trset-CsvDownLoadButton">
+  ##
+  data.event = function(e, edata) {
+    var download = function(content) {
+      if (!content) {
+        alert('データがありません。');
+        return;
+      }
+
+      var csvText = JSON2CSV(content, true, true, escape('\r\n'));
+    
+      var link = document.createElement('a');
+      link.download = (data.fileName instanceof Function ? data.fileName(data) : data.fileName).replace('.json', '.csv');
+      link.href = 'data:text/csv;charset=UTF-16LE,' + '\uFEFF' + csvText;
+      link.click();
+    }
+
+    if (data.content instanceof Function) {
+      data.content(download, data);
+    } else {
+      download(data.content);
+    }
+  }
+  ##
+  ##%tmpl.mdl.Button(data)##
+</template>
+  
+
+
+
+</body>

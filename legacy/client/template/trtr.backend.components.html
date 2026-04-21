@@ -1,0 +1,3947 @@
+<script>
+  /*
+  var appendChild = HTMLElement.prototype.appendChild;
+  HTMLElement.prototype.appendChild = function(child){
+    appendChild.call(this, child.element || child);
+  };
+  */
+</script>
+
+<script src="/lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+<script src="/lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+<script src="/lib/bridge/polyfill/MDN.polyfill.Element.js"></script>
+<script src="/lib/bridge/polyfill/promise.Polyfill.js"></script>
+
+<script src="/lib/bridge/js/util/bridge.util.object.js"></script>
+<script src="/lib/bridge/js/util/bridge.date.js"></script>
+<!--<script src="/lib/bridge/js/data/bridge.data.indexedDB.js"></script>-->
+<script src="/lib/bridge/js/data/bridge.data.webStroage.js"></script>
+<script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+<script src="/lib/bridge/js/bridge.template.js"></script>
+<script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+<script src="../lib/ace/ace.js"></script>
+<script src="//maps.googleapis.com/maps/api/js?key=AIzaSyBtk4tgOa4kZuK87JYcR01DgizIxhPI6oc"></script>
+<script src="/js/kanaConverter.js"></script>
+
+<link rel="import" href="/lib/bridge/template/bridge.ui.components.html">
+<link rel="import" href="/template/mongoSearch.components.html">
+
+<link rel="import" href="/lib/bridge/template/googleapis/maps/bridge.googleapis.map.components.html">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.components.html">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.extend.components.html">
+
+<link rel="stylesheet" href="/template/trtr.backend.components.css" />
+<link rel="stylesheet" href="/repo/fabric/2.4.1/fabric.min.css" />
+<link rel="stylesheet" href="/repo/fabric/2.4.1/fabric.components.min.css" />
+
+
+<script>
+  /*
+  var nearest = function(myLatlng, markers) {
+    // http://stackoverflow.com/questions/12257605/find-nearest-pins-on-google-map
+    var markersByDistance = [];
+    for ( var i = 0; i < markers.length; i++ ) {
+      var marker = markers[i];
+      var dx = myLatlng.lng - marker.lng;
+      var dy = myLatlng.lat - marker.lat;
+      var distance = Math.sqrt( dx * dx + dy * dy );
+      markersByDistance[i] = marker;
+      markersByDistance[i].distance = distance;
+    }
+    markersByDistance.sort(function(a, b) { 
+      return a.distance > b.distance ? 1 : -1;
+    });
+    return markersByDistance[0];
+  }
+  */
+  /*
+  function resetSerial(selectedFilenoArray, callback) {
+    var selectedFilenoArray = Array.isArray(selectedFilenoArray) ? selectedFilenoArray : [selectedFilenoArray];
+    var count = selectedFilenoArray.length;
+    selectedFilenoArray.forEach(function(searchFileno) {
+      trtrConn.reqList('items', {fileno: searchFileno}).request(function(result) {
+        var targetDatas = result.items.filter(function(data) {
+          return data.fileno === searchFileno && (data.serial === '' || (data.serial !== '0' && parseInt(data.serial) < 80));
+        });
+        if (targetDatas.length == 0) return;
+        var tableDatas = [];
+        targetDatas.forEach(function(trtrData) {
+          tableDatas.push({_id: trtrData._id, uid: trtrData.uid, class: trtrData.class, lat: parseFloat(trtrData.lat), lng: parseFloat(trtrData.lng), address2: trtrData.address2, serial: trtrData.serial});
+        });
+        
+        tableDatas.sort(function(a, b) {
+          return a.lat != b.lat ? b.lat - a.lat 
+                                : a.lng != b.lng ? b.lng - a.lng : a.address2.localeCompare(b.address2);
+        });
+    
+        var latLng = [];
+        tableDatas.forEach(function(data, idx) {
+          data.afterSerial = ('00' + (idx + 1)).slice(-2);
+          if (!data.class) {
+            alert('UID:' + data.uid + 'のclassが設定されていませんされていません。');
+          }
+          latLng.push({lat: data.lat, lng: data.lng, marker: data.marker, data: data, class: data.class, afterSerial: data.afterSerial});
+        });
+    
+        var target = latLng.shift();
+        var sortedLatLng = [target];
+        while(latLng.length > 0) {
+          target = nearest(target, latLng);
+          sortedLatLng.push(target);
+          latLng.splice(latLng.indexOf(target), 1);
+        }
+    
+        tableDatas = [];
+        sortedLatLng.forEach(function(obj, idx) {
+          var afterSerial = ('00' + (idx + 1)).slice(-2);
+          obj.data.afterSerial = afterSerial;
+          tableDatas.push(obj.data);
+        });
+    
+        var conn = new bridge.Connector({dataName : 'trtr'});
+        tableDatas.forEach(function(data) {
+          conn.reqUpdate(data._id, data._id, {serial: data.afterSerial});
+        });
+        conn.request(function(result) {
+          count--;
+          if (count == 0) {
+            alert('serial更新完了');
+            if (callback) callback();
+          }
+        });
+    
+      });
+    });
+  }
+  */
+  /*
+  function (hex, alpha) {
+    var r = parseInt(hex.slice(1, 3), 16),
+        g = parseInt(hex.slice(3, 5), 16),
+        b = parseInt(hex.slice(5, 7), 16);
+    if (alpha) {
+      return "rgba(" + r + ", " + g + ", " + b + ", " + alpha + ")";
+    } else {
+      return "rgb(" + r + ", " + g + ", " + b + ")";
+    }
+  }
+  */
+</script>
+
+<body>
+  <template id="mstr-Login">
+    ##
+    var br = bridge;
+    var doLogin = data.doLogin;
+    var loginModel = {
+    signup: {click: function(e, eData) {
+    tmplScope.data.mode = 'signup';
+    tmplScope.reflash({mode: 'signup'});
+    }},
+    signupCancel: {click: function(e, data) {
+    tmplScope.data.mode = 'login';
+    tmplScope.reflash(tmplScope.data);
+    }},
+    }
+
+    var TextField = bridge.tmpl('ms-TextField');
+    var TextFieldList = bridge.tmpl('ms-TextFieldList');
+    var Button = bridge.tmpl('ms-Button');
+    var Link = bridge.tmpl('ms-Link');
+    ##
+    <div id="login">
+      ##if (data.kakaoLogin) {##
+      <a id="kakao-login-btn"></a>
+      ##} else if(data.mode == 'signup') {##
+      <div class="form-signin">
+        <h3>ユーザー登録</h3>
+        ##%TextFieldList({items: [
+        {label: 'ID', type: 'text', name:'login_id', typeClass: 'placeholder'},
+        {label: 'パスワード', type: 'password', name:'password', typeClass: 'placeholder'},
+        {label: 'パスワード確認', type: 'password', name:'password2', typeClass: 'placeholder'},
+        {label: 'お名前', type: 'text', name:'name', typeClass: 'placeholder'},
+        {label: 'E-mail', type: 'email', name:'email', typeClass: 'placeholder'}
+        ]})##
+        <br />
+        ##%Button({label: '登録', typeClass: 'primary', event: data.signupInsert})##
+        ##%Button({label: 'キャンセル', typeClass: '', event: loginModel.signupCancel})##
+      </div>
+      ##} else if(data.mode == 'login') {##
+      <div class="well form-signin panel-body">
+        <h3>ログイン</h3>
+        ##%TextFieldList({items: [
+        {label: 'ID', type:'text', name:'login_id', typeClass: 'placeholder', event: {keyup: function(e, edata) {
+        if (e.keyCode == 13) doLogin();
+        }}},
+        {label: 'パスワード', type: 'password', name:'password', typeClass: 'placeholder', event: {keyup: function(e, edata)
+        {
+        if (e.keyCode == 13) doLogin();
+        }}}
+        ]})##
+        <br />
+        ##%Button({label: 'ログイン', typeClass: 'primary', event: data.doLogin})##
+        ##%Button({label: '新規登録', typeClass: '', event: loginModel.signup})##
+      </div>
+      ##}##
+    </div>
+  </template>
+
+  <template id="mstr-TrtrRequest-Changed">
+    ##
+    var oid = data.trtr_id;
+    var changed = data.changed;
+    var keys = changed.keys;
+    var before = changed.before;
+    var after = changed.after;
+    var list = new Array();
+    var key = null;
+    for(var i=0, size=keys.length; i < size; i++) { key=keys[i]; list.push({type:'checkbox', name: key, label: key
+      + ': ' + before[key] + ' -> ' + after[key], value: after[key], id: oid + '_' + i}); } data.items=list;
+      data.listItemTmpl=bridge.tmpl('ms-ChoiceField'); ## ##%bridge.tmpl('ms-List')(data)## </template>
+      <template id="mstr-TrtrRequest">
+        <style id="style-mstr-TrtrRequest">
+          #trtr_request_datalist {
+            padding-bottom: 4px;
+          }
+
+          #trtr_request_datalist .ms-ChoiceField {
+            max-height: 26px;
+            min-height: 26px;
+            line-height: 16px;
+          }
+
+          #trtr_request_datalist .ms-List {
+            margin-left: 2px;
+            margin-bottom: 2px;
+          }
+
+          #trtr_request_datalist .ms-ListItem-actions {
+            max-width: 200px;
+          }
+
+          #trtr_request_datalist .ms-ListItem-action {
+            height: 24px;
+            width: 32px;
+            font-size: 22px;
+          }
+
+          #trtr_request_commandbar .ms-CommandBarItem.is-active {
+            background-color: #B3D6F2;
+          }
+        </style>
+        <div id="trtr_request_table"></div>
+        ##
+        var selfData = data;
+        var trtrRequestScope = tmplScope;
+        var conn = data.conn;
+        var searchParm = data.searchParm;
+        var Dialog = bridge.tmpl('ms-Dialog');
+        var Button = bridge.tmpl('ms-Button');
+        var trtrConn = new bridge.Connector({dataName : "trtr"});
+
+        var pageSize = data.pageSize || parseInt(localStorage.getItem('trtrTablePageSize')) || 10;
+        var pageNum = data.pageNum || parseInt(localStorage.getItem('trtrTablePageNum')) || 1;
+        ##
+        <div id="trtr_request_commandbar">
+          ##/*%bridge.tmpl('ms-CommandBar')({
+          main: [
+          {icon: 'editBox', label: '未処理', class: 'finished-false is-active', event: {click: function(e, edata) {
+          dataListRest(false);
+          }}},
+          {icon: 'tasks', label: '処理済み', class: 'finished-true', event: {click: function(e, edata) {
+          dataListRest(true);
+          }}},
+          ]
+          })*/##
+        </div>
+        <div id="trtr_request_detail"></div>
+        <div id="trtr_request_datalist" class="overflow-scroll">
+          ##
+          var TrtrRequestChanged = bridge.tmpl('mstr-TrtrRequest-Changed');
+          var actions = [
+          {icon: 'people', event: function(e, edata) {
+
+          trtrConn.reset().reqData('trtrData', edata.trtr_id).request(function(result) {
+          var personCard = createPersonaCard('trtr_request_detail', result.trtrData, trtrConn, function() {
+          dataListRest();
+          });
+
+          //tmplScope.formObj = personCard.formObj;
+          });
+          }},
+          {icon: 'subscribe', event: function(e, edata, tmplElem) {
+          if (!confirm('選択内容を反映しすか？')) {
+          return;
+          };
+
+          var updateData = {_id: edata.trtr_id, finished: true};
+          var checkedList = tmplElem.querySelectorAll('input:checked');
+          for(var i=0, size=checkedList.length; i < size; i++) { updateData[checkedList[i].name]=checkedList[i].value; }
+            trtrConn.reset() .reqSave('reqSave', updateData) .request(function(result, textStatus, jqXHR) {
+            dataListRest(); }); }}, {icon: 'tasks' , event: function(e, edata) { if (!confirm('処理済みにしてもよろしいでしょか？')) {
+            return; }; conn.reset() .reqSave('reqSave', {_id: edata._id, finished: true}) .request(function(result,
+            textStatus, jqXHR) { dataListRest(); }); }}, {icon: 'trash' , event: function(e, edata) { if
+            (!confirm('削除してもよろしいでしょか？')) { return; }; conn.reset() .reqSave('reqSave', {_id: edata._id, deleted: true})
+            .request(function(result, textStatus, jqXHR) { dataListRest(); }); }} ]; var toggleSelection=function(e,
+            edata, tmplElem) { var isSelected=tmplElem.classList.contains('is-selected'); var
+            checkboxs=tmplElem.querySelectorAll('input[type="checkbox" ]'); for (var i=0,size=checkboxs.length; i <
+            size; i++) { checkboxs[i].checked=isSelected; } }; var dataListRest=function(finishedFlag) { conn.reset()
+            .reqCount('count', searchParm.$query) .reqList('reqList', searchParm, {skip: (pageSize * ( pageNum - 1 )),
+            limit: pageSize}) .request(function(result) { var paginationData={ class: '' , typeClass: 'tabs' ,
+            totalCount: result.count, pageNum: pageNum, pageSize: pageSize, pageLength: 7, fixedBgColor: '#DEECF9' ,
+            clickCallback: function(e, pivotData, selected) { pageNum=selected.label; dataListRest(); },
+            pageSizeChangeEvent: function(e, data) { pageNum=1; pageSize=e.target.value; dataListRest(); } } var
+            pagination=bridge.tmpl('msbr-Pagination')(paginationData, document.getElementById('trtr_request_paging'));
+            var items=new Array(); var changed=null; var rowData=null; result.reqList.forEach(function(obj) { /*
+            obj.primaryText=obj.trtr_id; obj.secondaryText=obj._update.first_update_name;
+            obj.tertiaryText=TrtrRequestChanged(obj); obj.metaText=obj._update.first_update_date; obj.selectable=true;
+            obj.unread=true; obj.toggleSelection=toggleSelection; obj.actions=actions; */ rowData={_id: obj.trtr_id
+            + ' / ' + obj._id, rowCheck: false, finished: obj.finished, _update: obj._update, dataType: Button({label:
+            obj.finished ? '反映済' : '未反映' , class: 'ms-bgColor-' + (obj.finished ? 'neutralTertiaryAlt' : 'magentaLight'
+            )}) }; changed=obj.changed; changed.keys.forEach(function(key) { rowData[key]=changed.before[key] + ' ⇒' +
+            changed.after[key]; }); items.push(rowData); }); /* bridge.tmpl('ms-List')({ listItemTmpl:
+            bridge.tmpl('ms-ListItem'), items: result.reqList }, document.getElementById('trtr_request_datalist')); */
+            bridge.tmpl('msbr-EditorTable')({ metaData: trtr_data_fields, items: items },
+            document.getElementById('trtr_request_datalist')); }); } dataListRest(); ## </div>
+            <div id="trtr_request_paging"></div>
+      </template>
+
+      <template id="mstr-TrtrTable">
+        <style id="style-mstr-TrtrTable">
+          .trtr_table {
+            margin-top: 10px;
+          }
+
+          .trtr_table_search {
+            border-bottom: 1px solid #c8ccd0;
+            position: absolute;
+            width: calc(100% - 0px);
+            top: 0;
+            left: 0;
+            right: 0;
+            background-color: white;
+            z-index: 1;
+          }
+
+          .trtr_table_search .ms-TextField-field {
+            min-width: 80px;
+          }
+
+          .trtr_table_search .ms-Button {
+            float: right;
+          }
+
+          .trtr_table_data {
+            position: absolute;
+            top: 80px;
+            bottom: 44px;
+            left: 0;
+            right: 0;
+          }
+
+          .trtr_table_datalist {
+            /*margin-top: 80px;*/
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+          }
+
+          .trtr_table_detail {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+          }
+
+          .trtr_table_paging div {
+            float: right;
+          }
+
+          .trtr_table_paging .ms-Dropdown {
+            width: 70px;
+            margin-bottom: 0px;
+          }
+
+          .trtr_table_paging .ms-Dropdown-title {
+            padding: 0 4px 0 4px;
+            margin-left: 2px;
+          }
+
+          .trtr_table_paging .ms-Dropdown .ms-Dropdown-items {
+            bottom: 32px;
+          }
+
+          .trtr_table_paging .ms-Pivot.ms-Pivot--tabs {
+            height: 32px;
+          }
+
+          .trtr_table_paging .ms-Pivot.ms-Pivot--tabs .ms-Pivot-link {
+            height: 32px;
+            line-height: 32px;
+          }
+
+          .trtr_table_detail .ms-Dialog-inner {
+            padding: 0 10px 10px;
+          }
+
+          .trtr_table_detail .ms-Dialog-content {
+            max-height: 400px;
+            overflow-y: auto;
+          }
+
+          .trtr_table_detail .trtr_table_detail_buttonArea {
+            padding: 5px;
+            background-color: lightgray;
+          }
+
+          .trtr_table_detail .map {
+            margin: 20px;
+          }
+
+          .trtr_map .ms-Toggle {
+            margin-bottom: 0px;
+          }
+
+          .trtr_table_footer {
+            border-top: 1px solid #c8ccd0;
+            position: absolute;
+            /*width: calc(100% - 10px);*/
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: white;
+            padding: 5px;
+          }
+
+          .trtr_table_footer .trtr_table_add_button .ms-Button {
+            /*border: 1px solid #2B88D8;*/
+            line-height: 31px;
+          }
+
+          .trtr_table_footer .trtr_table_add_button .ms-Button.ms-Button--command {
+            border: 1px solid #c8ccd0;
+            background-color: #e9e9ea;
+          }
+
+          .trtr_table_dialog .ms-ChoiceFieldGroup .ms-ChoiceField {
+            margin-left: 12px;
+          }
+        </style>
+        <div class="trtr_table">
+          ##
+          var Button = bridge.tmpl('ms-Button');
+          var trtrTableScope = tmplScope;
+          var trtrData = data;
+          var mode = data.mode = data.mode || 'default';
+          var metaData, tableTmpl, rowSelectEvent = null;
+          if (mode == 'editor') {
+          metaData = trtr_data_fields;
+          tableTmpl = 'msbr-EditorTable';
+          /*
+          rowSelectEvent = function(e, selectedData, $parent) {
+          var data = selectedData.sel;
+          console.log(selectedData);
+          }
+          */
+          } else {
+          metaData = trtr_table_header;
+          tableTmpl = 'ms-Table';
+          rowSelectEvent = function(e, selectedData, $parent) {
+
+          var data = selectedData.sel;
+          /*
+          var personCard = createPersonaCard(trtr_table_detail.element, data, conn, function() {
+          trtrTableScope.render(trtrData);
+          });
+          tmplScope.formObj = personCard.formObj;
+          */
+
+          var formScope = bridge.tmpl('msbr-Form')({
+          class: 'overflow-scroll',
+          style: 'height: calc(100% - 42px);',
+          typeClass: 'underlined',
+          fieldData: trtr_fields,
+          formData: data
+          });
+
+          var formObj = bridge.form.editor(formScope.element, trtr_fields);
+          formScope.data.formObj = formObj;
+          //tmplScope.formObj = formObj;
+
+          var updateButton = tmpl.ms.Button({
+          label: '登録',
+          typeClass: 'primary',
+          style: 'float: right;',
+          event: function(e, data) {
+          formObj.flash();
+          if (formObj.validate()) {
+          trtrConn.reset().reqSave('reqSave', formObj.values).request(function(data) {
+          trtrTableScope.render(trtrData);
+          });
+          }
+          }
+          });
+          var filenoSearchButton = tmpl.mstr.FilenoSearchButton({
+          label: "fileno 検索",
+          typeClass: '',
+          style: '',
+          keyword: function() {
+          return formObj.get('town').val();
+          }, selectCallback: function(fileno) {
+          formObj.get('fileno').target.value = fileno;
+          }});
+          trtr_table_detail_buttonArea.reflash({content: [filenoSearchButton, updateButton]});
+          trtr_table_detail.reflash({content: [formScope, trtr_table_detail_buttonArea]});
+          layout.splitters[0].minMax.open();
+          }
+          }
+          var trtr_table_datalist = tmpl.brui.Div({class: 'trtr_table_datalist overflow-scroll'});
+          var trtr_table_detail = tmpl.brui.Div({class: 'trtr_table_detail'});
+          var trtr_table_detail_buttonArea = tmpl.brui.Div({class: 'trtr_table_detail_buttonArea overflow-scroll'});
+          var layout = null;
+          ##
+          <div class="ms-Grid trtr_table_search">
+            <div class="ms-Grid-row">
+              <div class="ms-Grid-col ms-u-sm12 ms-u-md12 ms-u-lg12">
+                ##%printOnlyField = bridge.tmpl('ms-ChoiceField')({
+                type: 'checkbox',
+                style: 'float: left;',
+                label: 'printOnly',
+                checked: sessionStorage.getItem('printOnly') === 'true'
+                })##
+                ##/*%Button({label: mode, typeClass: 'command', icon: 'contactPublic', event: {click: function(e, edata)
+                {
+                trtrData.mode = trtrData.mode == 'default' ? 'editor' : 'default';
+                trtrTableScope.render(trtrData);
+                }}})*/##
+                ##%Button({label: '条件', typeClass: 'command', icon: 'multiChoice', event: {click: function() {
+                var dialog = bridge.tmpl('ms-Dialog')({
+                title: '検索項目選択',
+                cancelLabel: 'Close',
+                content: bridge.tmpl('ms-ChoiceFieldGroup')({
+                type: 'checkbox',
+                name: 'searchColumns',
+                items: searchColumnsArray,
+                choiceEvent: {click: function(e, data) {
+                var selected = searchColumnsArray.find(function(element) {
+                return element.value == data.value;
+                });
+                selected.checked = e.target.checked;
+                }}
+                })
+                }, tmplScope.trtr_table_dialog);
+                }}})##
+              </div>
+            </div>
+            <div class="ms-Grid-row">
+              <div class="ms-Grid-col ms-u-sm3 ms-u-md3 ms-u-lg3">
+                ##%searchFilenoField=bridge.tmpl('ms-TextField')({typeClass: 'underlined', class: 'searchFileno', label:
+                'fileno:', id:'searchFileno', icon: 'multiChoice',
+                value: sessionStorage.getItem('searchFileno'), event: {keyup: function(e) {
+                if (e.keyCode == 13) trtrSearchButton.element.click();
+                }}})##
+              </div>
+              <div class="ms-Grid-col ms-u-sm6 ms-u-md6 ms-u-lg6">
+                ##%searchWordField=bridge.tmpl('ms-TextField')({typeClass: 'underlined', class: 'searchWord', label:
+                '検索:', icon: 'multiChoice',
+                value: sessionStorage.getItem('searchWord'), event: {keyup: function(e) {
+                if (e.keyCode == 13) trtrSearchButton.element.click();
+                }}})##
+              </div>
+              <div class="ms-Grid-col ms-u-sm3 ms-u-md3 ms-u-lg3">
+                ##%trtrSearchButton=Button({label: '検索', typeClass: 'command', icon: 'folderSearch', event: {click:
+                function(e, data) {
+                var searchFileno = searchFilenoField.input.value;
+                var searchWord = searchWordField.input.value;
+                var printOnly = printOnlyField.input.checked;
+                sessionStorage.setItem('searchFileno', searchFileno);
+                sessionStorage.setItem('searchWord', searchWord);
+                sessionStorage.setItem('printOnly', printOnly);
+
+                trtrData.pageNum = 1;
+                if (searchWord || searchFileno) {
+                var selectdColumn = searchColumnsArray.filter(function(element) {
+                return element.checked;
+                });
+
+                var queryAnd = [];
+                var queryOr = new Array();
+                selectdColumn.forEach(function(element) {
+                var obj = {};
+                obj[element.value] = {'$regex': searchWord};
+                queryOr.push(obj);
+                });
+                if (searchFileno) {
+                var searchFilenoArray = searchFileno.split(' ').join('').split(',');
+                if (searchFilenoArray.length == 1) {
+                queryAnd.push({fileno: searchFileno});
+                } else {
+                queryAnd.push({fileno: {$in: searchFilenoArray}});
+                }
+                }
+                if (printOnly) {
+                /*
+                list = list.filter(function(place) {
+                return (legacy || place.class != '返却済' && place.class != '外国語' && place.class != '調査済' && place.serial
+                && parseInt(place.serial) > 0)
+                });
+                */
+                queryAnd.push({serial: {$gt: "0"}});
+                }
+                queryAnd.push({'$or': queryOr});
+                trtrData.searchParm.$query = {'$and': queryAnd};
+                } else {
+                delete trtrData.searchParm.$query.$and;
+                if (printOnly) {
+                /*
+                list = list.filter(function(place) {
+                return (legacy || place.class != '返却済' && place.class != '外国語' && place.class != '調査済' && place.serial
+                && parseInt(place.serial) > 0)
+                });
+                */
+                trtrData.searchParm.$query = {serial: {$gt: "0"}};
+                } else {
+                trtrData.searchParm.$query = {};
+                }
+                }
+                if (searchWord && queryOr.length == 0) {
+                alert('検索条件を選択してください。');
+                } else {
+                trtrTableScope.render(trtrData);
+                }
+                }}})##
+              </div>
+            </div>
+          </div>
+          <div class="trtr_table_dialog" data-bridge-scope-key="##:'trtr_table_dialog'##"></div>
+          <div class="trtr_table_data" data-bridge-scope-key="##:'trtr_table_data'##">
+            ##%layout = tmpl.brui.SplitterLayout({items: [
+            {content: trtr_table_datalist, span: 2},
+            {content: trtr_table_detail, span: 1, splitter: {minMax: {side: 'prev', closeStart: true, style: 'opacity:
+            0.8; left: -22px; height:21px; width:22px;'}}}
+            ]})##
+          </div>
+          <div class="trtr_table_footer">
+            <div class="trtr_table_add_button" style="float: left;">
+              ##%Button({label: 'Map', icon: 'mapMarker', typeClass: 'command', event: function(e, data) {
+              var colorIndexArray = [];
+              var items = [];
+
+              var iconChangeToggle = tmpl.ms.Toggle({
+              offLabel: 'class',
+              onLabel: 'fileno',
+              //description: 'map icons',
+              inputEvent: {
+              change: function(e, edata) {
+              items.forEach(function(item) {
+              var colorIndex = colorIndexArray.indexOf(item.fileno);
+              item.icon = iconChangeToggle.input.checked
+              ? setIcon(item.fileno + '|' + item.uid, iconColors[colorIndex])
+              : setIcon(item.uid, icons[item.class][0], icons[item.class][1]);
+              });
+              markerViewMap = markerViewMap.reflash({items: items});
+              }
+              }
+              });
+
+              var sizeChangeToggle = bridge.tmpl('ms-Toggle')({
+              id: 'sizeChangeToggle',
+              //description: 'map icons',
+              onLabel: 'FULL',
+              offLabel: 'NORMAL',
+              inputEvent: {
+              change: function(e, edata) {
+              var main = $dialog.querySelector('.ms-Dialog-main');
+              var content = $dialog.querySelector('.ms-Dialog-content');
+              if (sizeChangeToggle.input.checked) {
+              main.style.height = '100%';
+              main.style.minWidth = '100% !important';
+              content.style.maxHeight = 'calc(100% - 100px)';
+              } else {
+              delete main.style.height;
+              main.style.minWidth = '480px';
+              delete content.style.maxHeight;
+              }
+              }
+              }
+              });
+
+              resultList.forEach(function(item) {
+              var colorIndex = colorIndexArray.indexOf(item.fileno);
+              if (colorIndex == -1) {
+              colorIndexArray.push(item.fileno);
+              colorIndex = colorIndexArray.length - 1;
+              }
+
+              items.push({
+              uid: item.uid,
+              fileno: item.fileno,
+              class: item.class,
+              title: item.fileno + ' / ' + item.uid,
+              lat: item.lat,
+              lng: item.lng,
+              icon: iconChangeToggle.input.checked
+              ? setIcon(item.fileno + '|' + item.uid, iconColors[colorIndex])
+              : setIcon(item.uid, (icons[item.class] ? icons[item.class] : icons['戸別'])[0], icons[item.class][1]),
+              //icon: setIcon(item.fileno + '|' + item.uid, icons[item.class][0], icons[item.class][1]),
+              //icon: 'https://chart.googleapis.com/chart?chst=d_map_spin&chld=0.5%7C0%7C' + 'ffb6c1' + '%7C10%7C_%7C' +
+              (item.uid)
+              });
+              });
+
+              var markerViewMap = bridge.tmpl('google-map-marker-view')({items: items});
+              /*
+              var $dialog = bridge.tmpl('ms-Dialog')({
+              class: 'map-dialog',
+              content: markerViewMap,
+              actions: [
+              iconChangeToggle,
+              //sizeChangeToggle
+              ]
+              }, tmplScope.trtr_table_detail);
+              */
+              //var dialogMain = $dialog.element.querySelector('.ms-Dialog-main');
+              //dialogMain.appendChild(bridge.tmpl('brui-Draggable')({}).element);
+              //dialogMain.appendChild(bridge.tmpl('brui-Resizable')({}).element);
+
+              //$dialog.querySelector('.ms-Dialog-main').appendChild(bridge.tmpl('brui-Draggable')({}).element);
+
+              var brwin = tmpl.brui.Window({content: [tmpl.brui.Div({content: markerViewMap, style: 'height: calc(100% -
+              34px);'}), iconChangeToggle],
+              class: 'trtr_map',
+              style: 'min-width: 400px; min-height: 400px',
+              windowResize: {dragCallback: function(e, edata, tmplElem) {
+              google.maps.event.trigger(markerViewMap.map,'resize');
+              }},
+              windowMin: {clickCallback: function(e, edata, tmplElem) {
+              google.maps.event.trigger(markerViewMap.map,'resize');
+              }},
+              windowMax: {clickCallback: function(e, edata, tmplElem) {
+              google.maps.event.trigger(markerViewMap.map,'resize');
+              }},
+              });
+              document.getElementById('base').appendChild(brwin.element);
+              }})##
+            </div>
+
+            <div class="trtr_table_paging" style="float: right;" data-bridge-scope-key="##:'trtr_table_paging'##">
+              ##
+              var pageSize = data.pageSize || parseInt(localStorage.getItem('trtrTablePageSize')) || 10;
+              var pageNum = data.pageNum || parseInt(localStorage.getItem('trtrTablePageNum')) || 1;
+
+              localStorage.setItem('trtrTablePageSize', pageSize);
+              localStorage.setItem('trtrTablePageNum', pageNum);
+
+              var conn = data.conn;
+              var searchParm = data.searchParm;
+              var resultList = null;
+              conn.reset()
+              .reqCount('count', searchParm.$query)
+              .reqList('reqList', searchParm, {skip: (pageSize * ( pageNum - 1 )), limit: pageSize})
+              //.reqList('reqList', searchParm)
+              .request(function(result, textStatus, jqXHR) {
+
+              resultList = result.reqList;
+              var $table = bridge.tmpl(tableTmpl)({
+              class:'ms-u-fadeIn500',
+              rowCheck: true,
+              metaData: metaData,
+              items: resultList,
+              rowSelectEvent: rowSelectEvent,
+              }, trtr_table_datalist.element);
+
+              var paginationData = {
+              class: '',
+              typeClass: 'tabs',
+              totalCount: result.count,
+              pageNum: pageNum,
+              pageSize: pageSize,
+              pageLength: 7,
+              fixedBgColor: '#DEECF9',
+              clickCallback: function(e, pivotData, selected) {
+              //paginationData.pageNum = selected.label;
+              trtrData.pageNum = selected.label;
+              trtrTableScope.render(trtrData);
+              },
+              pageSizeChangeEvent: function(e, data) {
+              trtrData.pageNum = 1;
+              trtrData.pageSize = e.target.value;
+              trtrTableScope.render(trtrData);
+              }
+              }
+              var pagination = bridge.tmpl('msbr-Pagination')(paginationData, tmplScope.trtr_table_paging);
+              });##
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template id="mstr-DbBackup">
+        <style id="style-mstr-DbBackup">
+          .mstr-DbBackup .backup,
+          .mstr-DbBackup .restore {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin: 10px 2px;
+          }
+
+          .mstr-DbBackup .restore input {
+            width: calc(100% - 130px);
+            height: 28px;
+            padding: 1px;
+          }
+        </style>
+        <div class="mstr-DbBackup">
+          ##
+          var conn = new bridge.Connector({});
+          var restoreFileInput = null;
+          ##
+          <div class="backup">
+            ##%tmpl.ms.Label({label: 'Backup DB ボタンを押すと、データベースからバックアップファイルを作成しダウンロードします。'})##
+            ##%tmpl.ms.Label({label: 'ダウンロード準備に時間がかかりますのでダウンロードが完了するまでしばらく待ってください。'})##
+            ##%tmpl.ms.Button({label: 'Backup DB', event: function() {
+            conn.reset()
+            .download('dbBackup', null, function(blob) {
+
+            var a = document.createElement("a");
+            var blobUrl = (window.URL || window.webkitURL).createObjectURL(blob);
+            document.body.appendChild(a);
+            a.style = "display: none";
+            a.href = blobUrl;
+            a.download = bridge.date.dateStr.getNowDate('trtr_backup_yyyyMMdd_HHmmss') + ".tar.gz";　　　　
+            a.click();
+            (window.URL || window.webkitURL).revokeObjectURL(blobUrl);
+            });
+            }})##
+          </div>
+          <div class="restore">
+            ##%tmpl.ms.Label({label: 'バックアップファイルをサーバーに送信しデータを復元します。'})##
+            ##%tmpl.ms.Label({label: '復元するバックアップファイルを選択し Restore DB ボタンを押してください。'})##
+            ##%restoreFileInput = tmpl.ms.TextField({icon: 'file', label: 'Restore File', type: 'file', style: 'display:
+            initial; width: calc(100% - 130px);'})##
+            ##%tmpl.ms.Button({label: 'Restore DB', event: function(e) {
+            var file = restoreFileInput.input.files[0];
+            var reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = function(event) {
+            conn.reset().upload('dbRestore', event.target.result, function(result) {
+            if (result.dbRestore == 'restore done.') {
+            alert(result.dbRestore);
+            restoreFileInput.input.value = null;
+            } else {
+            alert('restore fail.');
+            console.log(result);
+            }
+            });
+            }
+            }})##
+          </div>
+        </div>
+      </template>
+
+      <template id="msbr-EditorTableRow">
+        ##
+        var index = data.index;
+        var items = data.items;
+        var item = data.item;
+        var metaData = data.metaData;
+        var checkboxEvent = data.checkboxEvent;
+        var Field = data.Field;
+        var tableData = data.tableData;
+        ##
+        &lt;tr data-bridge-event="##:(tableData.rowSelectEvent)::{sel: item, data: tableData, self: this}##"&gt;
+        ##if (item.rowCheck === undefined ? tableData.rowCheck : item.rowCheck) {##
+        &lt;td class="ms-Table-rowCheck" data-bridge-event="##:(item.checkboxEvent || checkboxEvent)::{sel: item, data:
+        tableData, self: this}##"&gt;&lt;/td&gt;
+        ##} else if (tableData.rowCheck == true && item.rowCheck == false) {##
+        &lt;td&gt;&lt;/td&gt;
+        ##} else {##
+        <!--&lt;td&gt;&lt;/td&gt;-->
+        ##}
+        var column = null;
+        metaData.forEach(function (column){
+        ##
+        &lt;td class="##=column.name ? 'column' : null## ##=column.tdClass##" title="##=item[column.name]##"
+        data-bridge-event="##:{
+        editModeEvent: function(e, edata) {
+        //var beforeValue = e.target.innerHTML.trim();
+        e.target.innerHTML = '';
+        if (column.field instanceof Function) {
+        var field = column.field(column, edata, e.target, 'editMode');
+        e.target.appendChild(field.element);
+        } else {
+        var fieldData = JSON.parse(JSON.stringify(column));
+        var field = Field({listId: column.name + '_' + edata._id, name: column.name, value: edata[column.name], type:
+        column.type, options: column.options}, e.target);
+        field.element.style.width = (e.target.offsetWidth + ( e.target.querySelector('input').type === 'search' ? 40 :
+        0)) + 'px';
+        }
+        }, viewModeEvent: function(e, edata) {
+        var value = (column.value instanceof Function ? column.value(column, edata, e.target, 'viewMode') :
+        (edata[column.name] || column.value)) || '';
+        if (value.element) {
+        e.target.innerHTML = '';
+        e.target.appendChild(value.element);
+        } else {
+        e.target.innerHTML = value;
+        }
+        //e.target.innerHTML = edata[column.name];
+        }}::item##"&gt;
+        ##var value = column.name == '$arrayData' ? item :
+        column.value instanceof Function ? column.value(column, item, data, 'viewMode', tmplScope) : (item[column.name]
+        || column.value);
+        if (value instanceof Element || (value && value.element)) {##
+        ##%value##
+        ##} else {##
+        ##=value##
+        ##}##
+        &lt;/td&gt;
+        ##})##
+        &lt;/tr&gt;
+      </template>
+
+      <template id="msbr-EditorTable">
+        <style id="style-msbr-EditorTable">
+          .msbr-EditorTable .ms-TextField {
+            margin: 4px;
+          }
+
+          .msbr-EditorTable .ms-TextField-field {
+            min-width: 50px;
+            padding: 2px 4px 3px;
+          }
+        </style>
+        <div class="msbr-EditorTable ##=data.class##">
+          ##
+          var items = data.items || [];
+          var tmplScope = tmplScope;
+          var metaData = data.metaData;
+          if (!metaData) {
+          metaData = new Array();
+
+          Object.keys(items[0] instanceof Object ? items[0] : {}).forEach(function(key) {
+          metaData.push({name: key, label: key});
+          });
+
+          if (items.length > 0 && metaData.length === 0) {
+          metaData.push({name: '$arrayData', label: ''});
+          }
+          }
+          var checkboxEvent = {click: function(e, evData, tmplElem) {
+          //if (e.target !== tmplElem) return;
+          //e.preventDefault();
+          //e.stopPropagation();
+          var row = e.target.parentElement;
+          row.classList.toggle('is-selected');
+
+          var isSelected = row.classList.contains('is-selected')
+          var triggerEvent = isSelected ? 'editModeEvent' : 'viewModeEvent';
+
+          var cols = row.querySelectorAll('td.column');
+          Array.prototype.forEach.call(cols, function(col) {
+          var customEvent = document.createEvent("Event");
+          customEvent.initEvent(triggerEvent, true, true);
+          col.dispatchEvent(customEvent);
+          });
+
+          if (isSelected) {
+          evData.sel.checkbox = e.target;
+          evData.sel.formObj = bridge.form.editor(row, trtr_data_fields);
+          }
+
+          if (data.checkboxEventCallback) data.checkboxEventCallback.call(tmplElem, e, evData);
+          }};
+
+
+          var Field = bridge.tmpl('ms-TextField');
+          var Row = bridge.tmpl('msbr-EditorTableRow');
+          ##
+          &lt;table class="ms-Table"&gt;
+          <!--  ms-bgColor-##=data.bgColor## ms-fontColor-##=data.fontColor## ms-borderColor-##=data.borderColor## -->
+          &lt;thead&gt;
+          &lt;tr&gt;
+          ##if(data.rowCheck) {##&lt;th class="##=data.rowCheck ? 'ms-Table-rowCheck' : null##"&gt;&lt;/th&gt;##}##
+          ##for (var j=0,size=metaData.length; j < size; j++) {## &lt;th class="##=metaData[j].thClass##"
+            &gt;##=metaData[j].label##&lt;/th&gt; ##}## &lt;/tr&gt; &lt;/thead&gt; &lt;tbody&gt; ##for (var
+            i=0,sizei=items.length; i < sizei; i++) { var item=items[i]; ## ##%Row({tableData: data, metaData: metaData,
+            checkboxEvent: checkboxEvent, Field: Field, items: items, item: item, index: i})## ##}## &lt;/tbody&gt;
+            &lt;/table&gt; </div>
+      </template>
+
+
+      <template id="mstr-TrtrFileCard">
+        <style id="style-mstr-TrtrFileCard">
+        </style>
+        <div class="mstr-TrtrFileCard">
+          <div class="searchArea"></div>
+          <div class="resultArea"></div>
+        </div>
+      </template>
+
+
+      <template id="mstr-TrtrVisit">
+        <style id="style-mstr-TrtrVisit">
+          .trtr_visit .ms-TextField.fileno {
+            float: left;
+            width: 170px;
+            min-width: 100px;
+          }
+
+          .trtr_visit .ms-TextField.fileno .ms-TextField-field {
+            min-width: 120px;
+          }
+
+          .trtr_visit .ms-TextField.uid {
+            float: left;
+            width: 100px;
+          }
+
+          .trtr_visit textarea {
+            max-width: 600px;
+          }
+
+          .trtr_visit .trtr_id {
+            margin: 4px;
+            padding: 10px;
+            border-color: #5C2D91;
+            border-width: 1px;
+            border-style: solid;
+          }
+
+          .trtr_visit .ms-Table {
+            clear: left;
+            overflow-x: auto;
+            white-space: nowrap;
+            display: block;
+          }
+
+          .trtr_visit_modal .ms-Dialog-content .ms-Table {
+            max-height: 300px;
+            overflow-y: auto;
+          }
+        </style>
+        <div class="trtr_visit ms-Grid">
+          ##
+          var Field = bridge.tmpl('ms-TextField');
+          var Button = bridge.tmpl('ms-Button');
+          var Dialog = bridge.tmpl('ms-Dialog');
+          var Table = bridge.tmpl('ms-Table');
+          var TrtrVisitTable = bridge.tmpl('mstr-TrtrVisitTable');
+          var trtrDatas = [];
+          var searchFileno = null;
+
+          var searchIndexField = Field({label: '(index):', name: 'index', typeClass: 'underlined', class: 'fileno',
+          enterKeyEvent: function(e) {
+          //searchButton.element.click();
+          searchButton.data.event();
+          }});
+
+          var searchFilenoField = Field({label: '区域番号(fileno):', name: 'fileno', typeClass: 'underlined', class:
+          'fileno', enterKeyEvent: function(e) {
+          searchButton.data.event();
+          }});
+
+          var searchUidField = Field({label: 'OID or UID:', name: 'uid', typeClass: 'underlined', class: 'uid',
+          enterKeyEvent: function(e) {
+          searchButton.data.event();
+          }});
+
+          var searchButton = Button({label: 'LOAD', class: 'loadbutton', typeClass:'command', icon: 'reload', event:
+          function(e, data) {
+          //var listArea = document.getElementById('trtr_visit_list');
+          var printOnly = printOnlyField.input.checked;
+          var listArea = tmplScope.trtr_visit_list;
+          listArea.innerHTML = '';
+          var _searchIndex = searchIndexField.input.value.trim();
+          var _searchFileno = searchFilenoField.input.value.trim();
+          var _searchUid = searchUidField.input.value.trim();
+
+          if (_searchIndex) {
+          trtrIndexConn.reset().reqData('index', _searchIndex).request(function(result) {
+          if (!result.index) return;
+          searchIndexField.input.value = "";
+          searchUidField.input.value = result.index.trtr_ids;
+          searchButton.data.event();
+          });
+          return;
+          }
+
+          var _searchUidArray = null;
+          if (_searchUid) {
+          _searchUidArray = _searchUid.split(' ').join('').split(',');
+          if (_searchUidArray.length > 1) {
+          _searchUid = {$in: _searchUidArray};
+          }
+          }
+
+          var query = {};
+          if (_searchFileno) {
+          query['fileno'] = _searchFileno;
+          if (printOnly) query['$or'] = [{serial: {$gt: "0"}}, {serial: ""}];
+          }
+          if (_searchUid) query['$or'] = [
+          {_id: _searchUid},
+          {uid: _searchUid}
+          ];
+
+          if (_searchFileno && !_searchUid) {
+          resetSerialButton.element.style.display = '';
+          resetVisitDateButton.element.style.display = '';
+          resetCongButton.element.style.display = '';
+          } else {
+          resetSerialButton.element.style.display = 'none';
+          resetVisitDateButton.element.style.display = 'none';
+          resetCongButton.element.style.display = 'none';
+          }
+
+          if (!_searchFileno && !_searchUid) return;
+
+          trtrConn.reset()
+          .reqList('reqList', query)
+          .request(function(rdata) {
+          searchFileno = _searchFileno;
+          if (tmplScope.parentScope) tmplScope.parentScope.title.innerHTML = 'fileno: ' + searchFilenoField.input.value
+          + ' (' + rdata.reqList.length + ')';
+
+          if (rdata.error) alert(rdata.error);
+          if (rdata.reqList.length == 0) {
+          //alert('no result.');
+          return;
+          }
+
+          if (_searchUidArray) {
+          trtrDatas = rdata.reqList.sort(function(a, b) {
+          var aa = Math.max(_searchUidArray.indexOf(a._id), _searchUidArray.indexOf(a.uid));
+          var bb = Math.max(_searchUidArray.indexOf(b._id), _searchUidArray.indexOf(b.uid));
+          return aa - bb;
+          });
+          } else {
+          trtrDatas = rdata.reqList.sort(function(a, b) {
+          var aa = parseInt(a.serial);
+          var bb = parseInt(b.serial);
+          return (aa ? aa : 1000) - (bb ? bb : 1000);
+          });
+          }
+
+          var rconn = trtrRequestConn.reset();
+          var vconn = trtrVisitConn.reset();
+
+          trtrDatas.forEach(function(obj) {
+          rconn.reqList(obj._id, {trtr_id: obj._id, deleted: false});
+          vconn.reqList(obj._id, {trtr_id: obj._id}, {sort : {visit_date: -1}, limit: 5});
+          });
+          vconn.request(function(rvdata) {
+          if (rvdata.error) alert(rdata.error);
+          rconn.request(function(rrdata) {
+          trtrDatas.forEach(function(trtr) {
+          var table = TrtrVisitTable({parentScope: tmplScope, trtrVisitConn: trtrVisitConn, trtrData: trtr, metaData:
+          trtr_visit_fields, vlist: rvdata[trtr._id], rlist: rrdata[trtr._id]});
+          listArea.appendChild(table.element);
+          });
+          });
+          });
+
+          });
+          }});
+
+          var nearest = function(myLatlng, markers) {
+          // http://stackoverflow.com/questions/12257605/find-nearest-pins-on-google-map
+          var markersByDistance = [];
+          for ( var i = 0; i < markers.length; i++ ) { var marker=markers[i]; var dx=myLatlng.lng - marker.lng; var
+            dy=myLatlng.lat - marker.lat; var distance=Math.sqrt( dx * dx + dy * dy ); markersByDistance[i]=marker;
+            markersByDistance[i].distance=distance; } markersByDistance.sort(function(a, b) { return a.distance>
+            b.distance ? 1 : -1;
+            });
+            return markersByDistance[0];
+            }
+
+            var resetSerialButton = Button({label: 'serialリセット', icon: 'ascending', typeClass: 'command', event:
+            function(e, data) {
+            var targetDatas = trtrDatas.filter(function(data) {
+            return data.fileno === searchFileno && (data.serial === '' || (data.serial !== '0' && parseInt(data.serial)
+            < 80)); }); if (targetDatas.length==0) return; var tableDatas=[]; targetDatas.forEach(function(trtrData) {
+              tableDatas.push({_id: trtrData._id, uid: trtrData.uid, class: trtrData.class, lat:
+              parseFloat(trtrData.lat), lng: parseFloat(trtrData.lng), address2: trtrData.address2, serial:
+              trtrData.serial}); }); tableDatas.sort(function(a, b) { //return (b.lat + b.lng) - (a.lat + a.lng); return
+              a.lat !=b.lat ? b.lat - a.lat : a.lng !=b.lng ? b.lng - a.lng : a.address2.localeCompare(b.address2); });
+              var mapScope=bridge.tmpl('google-map-basic')({height:'200px'}); var mapElem=mapScope.element; var
+              map=mapScope.map; mapScope.marker.setMap(null); var latLng=[]; var listLat=[]; var listLng=[];
+              tableDatas.forEach(function(data, idx) { data.afterSerial=('00' + (idx + 1)).slice(-2);
+              listLat.push(data.lat); listLng.push(data.lng); if (!data.class) { alert('UID:' + data.uid
+              + 'のclassが設定されていませんされていません。' ); } data.marker=new google.maps.Marker({ map: map, icon:
+              setIcon(data.afterSerial, icons[data.class || 'ALL' ][0], icons[data.class || 'ALL' ][1]),
+              //icon: 'https://chart.googleapis.com/chart?chst=d_map_spin&chld=0.5%7C0%7C' + 'ffb6c1' + '%7C10%7C_%7C' +
+              (data.afterSerial), position: {lat: data.lat, lng: data.lng}, draggable: false, });
+              data.marker.class=data.class; data.marker.afterSerial=data.afterSerial; latLng.push({lat: data.lat, lng:
+              data.lng, marker: data.marker, data: data, class: data.class, afterSerial: data.afterSerial}); }); var
+              target=latLng.shift(); var sortedLatLng=[target]; while(latLng.length> 0) {
+              target = nearest(target, latLng);
+              sortedLatLng.push(target);
+              latLng.splice(latLng.indexOf(target), 1);
+              }
+
+              tableDatas = [];
+              sortedLatLng.forEach(function(obj, idx) {
+              var afterSerial = ('00' + (idx + 1)).slice(-2);
+              obj.data.afterSerial = afterSerial;
+              obj.marker.setIcon(setIcon(afterSerial, icons[obj.class || 'ALL'][0], icons[obj.class || 'ALL'][1]));
+              tableDatas.push(obj.data);
+              });
+
+              setTimeout(function() {
+              var sw = new google.maps.LatLng(Math.min.apply({}, listLat), Math.min.apply({}, listLng));
+              var ne = new google.maps.LatLng(Math.max.apply({}, listLat), Math.max.apply({}, listLng));
+              var bounds = new google.maps.LatLngBounds(sw, ne);
+              map.fitBounds(bounds);
+              }, 1000);
+              var serialResetDialog = Dialog({
+              okLabel: 'Update',
+              okEvent: function(e, edata, tmplElem) {
+              var conn = new bridge.Connector({dataName : 'trtr'});
+              tableDatas.forEach(function(data) {
+              conn.reqUpdate(data.id, data._id, {serial: data.afterSerial});
+              });
+              conn.request(function(result) {
+              tmplElem.remove();
+              searchButton.element.click();
+              });
+              },
+              content: [Table({metaData: ['_id', 'serial', 'afterSerial', 'class', 'lat', 'lng'], items: tableDatas,
+              rowSelectEvent: function(e, edata) {
+              map.setZoom(18);
+              map.setCenter(edata.sel.marker.getPosition());
+              }}), mapElem]
+              }, tmplScope.trtr_visit_modal);
+              }});
+
+              var resetVisitDateButton = Button({label: '最終訪問日', icon: 'calendarDay', typeClass: 'command', event:
+              function(e, data) {
+              var trtrData = trtrDatas[0];
+              if (!trtrData) return;
+              if (confirm('No.' + trtrData.fileno + ' の最終訪問日を更新しますか？')) {
+              commonConn.reset()
+              .reqExecMethod('updateLastVisitByFileno', 'updateLastVisitByFileno', trtrData.fileno)
+              .request(function(result) {
+              if (result.error) {
+              alert(result.error);
+              }
+              searchButton.element.click();
+              });
+              }
+              }});
+
+              var yearSelectField = Field({label: '年:', name: 'appendYear', typeClass: 'underlined', class: 'uid',
+              value: new Date().getFullYear()});
+              var printOnlyField = tmpl.ms.ChoiceField({
+              type: 'checkbox',
+              style: 'float: left;',
+              label: 'printOnly',
+              checked: true
+              });
+
+              var findCong = function(polygons, latlng) {
+              polygons.forEach(function(polygon) {
+              if (google.maps.geometry.poly.containsLocation(latlng, polygon)) {
+              return polygon.name;
+              };
+              });
+              return '';
+              }
+
+              var progressIndicator = tmpl.ms.ProgressIndicator({itemName: 'progress', itemDescription: 'now update
+              congregation.'});
+              progressIndicator.element.style.display = 'none';
+
+    var resetCongButton = Button({label: '日本語会衆', icon: 'listGroup', typeClass: 'command', event: function(e, data) {
+      var trtrData = trtrDatas[0];
+      if (!trtrData) {
+        return;
+      }
+      
+      var selected = confirm('No.' + trtrData.fileno + ' の日本語会衆情報を更新します���？');
+      if (!selected) {
+        return;
+      }
+      
+      progressIndicator.setProgress(0, trtrDatas.length);
+      progressIndicator.element.style.display = '';
+      
+      appSettingConn.reqData('reqData', 'congGeoJson', {}).request(function(data) {
+			  var congGeoJson = data.reqData.geoJson;
+
+              var map = new google.maps.Map(document.createElement('div'), {
+              center: {lat: 35.531328, lng: 139.696899},
+              zoom: 14,
+              mapTypeId: google.maps.MapTypeId.ROADMAP
+              });
+
+              map.data.addGeoJson(congGeoJson);
+              map.data.setStyle(function(feature) {
+              var style = feature.getProperty('style');
+              return style;
+              });
+
+              var polygons = [];
+              var congNames = [];
+              map.data.forEach(function(feature) {
+              var polygon = new google.maps.Polygon({paths: feature.getGeometry().getArray()[0].getArray()});
+              polygon.name = feature.getProperty('name');
+              polygons.push(polygon);
+              congNames.push(polygon.name);
+              });
+
+              var count = 1;
+              var total = trtrDatas.length;
+              setTimeout(function() {
+              trtrDatas.forEach(function(data) {
+              try {
+              var congregation = findCong(polygons, new google.maps.LatLng(data.lat, data.lng));
+              trtrConn.reset().reqUpdate('update', data._id, {congregation: congregation}).request(function(result) {
+              //console.log(congregation);
+              progressIndicator.setProgress(count++, total);
+              if (count == total) {
+              progressIndicator.element.style.display = 'none';
+              }
+              });
+              } catch(e) {
+              console.log(e);
+              //alert(e);
+              }
+              });
+              }, 1000);
+              });
+              }});
+
+              resetSerialButton.element.style.display = 'none';
+              resetVisitDateButton.element.style.display = 'none';
+              resetCongButton.element.style.display = 'none';
+              ##
+              <div class="ms-Grid-row">
+                <div class="ms-Grid-col ms-u-sm12 ms-u-md12 ms-u-lg12">
+                  ##%resetSerialButton##
+                  ##%resetVisitDateButton##
+                  ##%resetCongButton##
+                  ##%progressIndicator##
+                </div>
+                <div class="ms-Grid-col ms-u-sm12 ms-u-md12 ms-u-lg12">
+                  ##%[printOnlyField, searchFilenoField, searchIndexField, searchUidField]##
+                  ##%searchButton##
+                </div>
+                <div class="ms-Grid-col ms-u-sm12 ms-u-md12 ms-u-lg12">
+                  ##%[yearSelectField]##
+                </div>
+
+              </div>
+              <div class="ms-Grid-row">
+                <div class="ms-u-sm12 ms-u-md12 ms-u-lg12">
+                  <div data-bridge-scope-key="##:'trtr_visit_list'##"></div>
+                </div>
+              </div>
+              <div class="trtr_visit_modal" data-bridge-scope-key="##:'trtr_visit_modal'##"></div>
+        </div>
+      </template>
+
+      <template id="mstr-TrtrVisitTable">
+        ##
+        var parentScope = data.parentScope;
+        var trtrVisitConn = data.trtrVisitConn;
+        var EditorTable = bridge.tmpl('msbr-EditorTable');
+        var trtrData = data.trtrData;
+        var updateList = null;
+        var insertButton = null;
+        var tmplScope = tmplScope;
+        var textField = bridge.tmpl('ms-TextField')
+        ({typeClass: 'multiline', type:'textarea', label: trtrData.fileno + '-' + trtrData.serial +
+        '&nbsp;&nbsp;&nbsp;&nbsp;' + trtrData.address2 + '&nbsp;&nbsp;&nbsp;&nbsp;'+ trtrData.name,
+        event: {focusout: function(e, edata, tmplElem) {
+        var preview = textField.element.parentElement.querySelector('.preview');
+        //var year = new Date().getFullYear();
+        var year = parentScope.element.querySelector('input[name="appendYear"]').value; //new Date().getFullYear();
+        var value = e.target.value;
+        if (!value.trim()) {
+        preview.innerHTML = '';
+        return;
+        }
+
+        var hasError = [];
+        var items = value.split('\n');
+        items.forEach(function (str, idx) {
+        var strs = str.trim().split(' ');
+        var date = strs[0];
+        if (strs[0].length == 12) {
+        strs[0] = date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6, 8) + ' ' + date.slice(8, 10) + ':' +
+        date.slice(10, 12) + ':00';
+        } else {
+        strs[0] = year + '-' + date.slice(0, 2) + '-' + date.slice(2, 4) + ' ' + date.slice(4, 6) + ':' + date.slice(6,
+        8) + ':00';
+        }
+
+        var item = items[idx] = {
+        trtr_id: trtrData._id,
+        visit_date: strs[0],
+        visit_week_day: new Date(strs[0]).getDay(),
+        visit_result: strs[1] == 'o' || strs[1] === '1' ? '○' : '×',
+        visit_visiter: strs[2] || '',
+        visit_agesex: strs[3] || '',
+        visit_memo: strs.slice(4).join(' ') || '',
+        };
+
+        if (isNaN(item.visit_week_day)) {
+        hasError[idx] = true;
+        }
+
+        });
+
+        var previewTable = EditorTable({
+        metaData: data.metaData,
+        items: items
+        }, preview);
+
+        insertButton.element.disabled = false;
+        if (hasError.length > 0) {
+        insertButton.element.disabled = true;
+        hasError.forEach(function(o, i) {
+        previewTable.element.querySelector('tbody tr:nth-child(' + (i+1) + ')').style.backgroundColor = '#ffb900';
+        });
+        }
+
+        updateList = items;
+        }, keyup: function(e) {
+        if (!e.ctrlKey && !e.altKey) return;
+        var keyCode = e.keyCode.toString();
+        var ctrlKey = e.ctrlKey.toString();
+        var altKey = e.altKey.toString();
+        for (var i=0, length=backendSetting.trtrShortKeyInputData.length; i < length; i++) { var
+          target=backendSetting.trtrShortKeyInputData[i]; if (keyCode===target.keyCode && ctrlKey===target.ctrl &&
+          altKey===target.alt) { e.target.value=e.target.value + target.text; break; } } }, keydown: function(e) { /* if
+          (e.altKey) { e.preventDefault(); return false; } */ }}}); var helpItems=(backendSetting.trtrShortKeyInputData
+          || []).map(function(item) { return tmpl.ms.Label({label: item.shortCut + ' : ' + item.text}); });
+          tmpl.mstr.trtrSettingHelp({label: 'ShortCut Help' , target: textField.element, content: helpItems}); var
+          textarea=textField.element.querySelector('textarea'); var visitReflash=function(trtr_id, vlistIndex) {
+          status.vlistIndex=Math.max(vlistIndex || status.vlistIndex || 1, 1); trtrVisitConn.reset() .reqList('reqList',
+          {trtr_id: trtr_id}, {sort : {visit_date: -1}, skip: (5 * ( status.vlistIndex - 1 )), limit: 5})
+          .request(function(rvdata) { if (rvdata.error) { alert(rvdata.error); return; } tmplScope.reflash({vlist:
+          rvdata.reqList}); if (rvdata.reqList.length==0) { status.vlistIndex--; } }); } var
+          trtrReflash=function(trtr_id) { tmplScope.element.classList.add('ms-bgColor-themeLight'); trtrConn.reset()
+          .reqData('trtr', trtr_id) .setDataName('trtr_request') .reqList('reqList', {trtr_id: trtr_id, deleted: false})
+          .request(function(result) { if (result.error) { alert(result.error); return; } tmplScope.reflash({rlist:
+          result.reqList, trtrData: result.trtr}); tmplScope.element.classList.remove('ms-bgColor-themeLight'); }); }
+          var Button=bridge.tmpl('ms-Button'); var RequestCommandButton=bridge.tmpl('msbr-RequestCommandButton'); var
+          rlist=new Array(); data.rlist.forEach(function(obj) { var rowData={_id: obj._id, rowCheck: false, finished:
+          obj.finished, _update: obj._update, dataType: RequestCommandButton({items: obj, callback:function() {
+          trtrReflash(trtrData._id); }}) }; changed=obj.changed; changed.keys.forEach(function(key) {
+          rowData[key]=changed.before[key] + ' ⇒' + changed.after[key]; }); rlist.push(rowData); });
+          trtrData.trtrRequestUpdateCallback=function(e, edata) { //requestReflash(trtrData._id);
+          trtrReflash(trtrData._id); } rlist.push(trtrData); var bgColor={ "0" : "ms-bgColor-neutralTertiaryAlt" , "801"
+          : "ms-bgColor-error" , "802" : "ms-bgColor-error" , "803" : "ms-bgColor-error" , "804" : "ms-bgColor-error"
+          , "805" : "ms-bgColor-error" , "806" : "ms-bgColor-error" , "807" : "ms-bgColor-error" , "808"
+          : "ms-bgColor-error" , "809" : "ms-bgColor-error" , "810" : "ms-bgColor-error" } var
+          visit_metaData=data.metaData; ## <div class="trtr_id ##=bgColor[trtrData.serial] || null##">
+          ##%EditorTable({
+          rowCheck: true,
+          metaData: trtr_data_fields,
+          items: rlist
+          })##
+          <br />
+          <span class="ms-font-s">↓訪問履歴</span>
+          <div style="float: right;">
+            ##%status.vlistIndex > 1 ? tmpl.ms.Button({label: 'Prev', prop: {tabindex: -1}, typeClass: 'small', event:
+            function() {
+            visitReflash(trtrData._id, status.vlistIndex - 1);
+            }}) : null##
+            ##%tmpl.ms.Button({label: 'Reload', typeClass: 'primary', prop: {tabindex: -1}, event: function() {
+            visitReflash(trtrData._id, 1);
+            }})##
+            ##%tmpl.ms.Button({label: 'Next', typeClass: 'small', prop: {tabindex: -1}, event: function() {
+            visitReflash(trtrData._id, (status.vlistIndex || 1) + 1);
+            }})##
+          </div>
+          ##%EditorTable({
+          class:'ms-u-fadeIn500',
+          rowCheck: false,
+          metaData: visit_metaData,
+          items: data.vlist,
+          reflash: visitReflash,
+          rowSelectEvent: function(e, edata, tmplElem, tmplScope) {
+          var formScope = bridge.tmpl('msbr-Form')({
+          typeClass: 'underlined',
+          fieldData: trtr_visit_form_fields,
+          formData: edata.sel
+          });
+          var formObj = bridge.form.editor(formScope.element, trtr_visit_form_fields);
+          formScope.data.formObj = formObj;
+          //tmplScope.formObj = formObj;
+          var button = tmpl.ms.Button({
+          label: '登録',
+          typeClass: 'primary',
+          event: function(e, data) {
+          formObj.flash();
+          if (formObj.validate()) {
+          trtrVisitConn.reset().reqSave('reqSave', formObj.values).request(function(result) {
+          result.reqSave._id = formObj.values._id;
+          tmplScope.reflash({item: result.reqSave});
+          brwin.remove();
+          });
+          }
+          }
+          });
+
+          var brwin = tmpl.brui.Window({title: '訪問記録修正', content: [formScope, button], style: 'min-width: 400px;
+          min-height: 400px'});
+          document.getElementById('base').appendChild(brwin.element);
+          }
+          })##
+          <br />
+          ##%textField##
+          <div class="preview"></div>
+          ##%insertButton = bridge.tmpl('ms-Button')({label: '登録', event: function(e, data, tmplElem) {
+          if (!updateList || updateList.length == 0) return;
+          tmplScope.element.classList.add('ms-bgColor-themeLight');
+          var vconn = trtrVisitConn.reset()
+          updateList.forEach(function(data, idx) {
+          vconn.reqSave(idx, data);
+          });
+          vconn.request(function(rdata) {
+          if (rdata.error) alert(rdata.error);
+          tmplScope.element.classList.remove('ms-bgColor-themeLight');
+          visitReflash(trtrData._id);
+          });
+          }})##
+          </div>
+      </template>
+
+
+      <template id="mstr-DownLoadButton">
+        ##
+        data.event = function(e, edata) {
+        var download = function(content) {
+        if (!content) {
+        alert('データがありません。');
+        return;
+        }
+        var link = document.createElement('a');
+        var file = new Blob([content], {type: (data.contentType || 'text/plain')});
+        link.href = URL.createObjectURL(file);
+        //link.href = 'data:' + (data.contentType || 'text/plain') + ';charset=UTF-16LE,' + '\uFEFF' + content;
+        link.download = data.fileName instanceof Function ? data.fileName(data) : data.fileName;
+        link.click();
+        }
+
+        if (data.content instanceof Function) {
+        data.content(download, data);
+        } else {
+        download(data.content);
+        }
+        }
+        ##
+        ##%bridge.tmpl('ms-Button')(data)##
+      </template>
+
+
+      <template id="mstr-CsvDownLoadButton">
+        ##
+        data.event = function(e, edata) {
+        var download = function(content) {
+        if (!content) {
+        alert('データがありません���');
+        return;
+        }
+
+        var csvText = JSON2CSV(content, true, true, escape('\r\n'));
+
+        var link = document.createElement('a');
+        link.download = (data.fileName instanceof Function ? data.fileName(data) : data.fileName).replace('.json',
+        '.csv');
+        link.href = 'data:text/csv;charset=UTF-16LE,' + '\uFEFF' + csvText;
+        link.click();
+        }
+
+        if (data.content instanceof Function) {
+        data.content(download, data);
+        } else {
+        download(data.content);
+        }
+        }
+        ##
+        ##%bridge.tmpl('ms-Button')(data)##
+      </template>
+
+      <template id="mstr-FreeSearch">
+        ##
+        var searchPreset = bridge.tmpl('ms-List')({
+        class:'ms-borderColor-purple',
+        typeClass: 'grid',
+        listItemTmpl: bridge.tmpl('ms-ListItem'),
+        itemProp: {
+        class: 'ms-bgColor-themeLight',
+        event: function(e, edata) {
+        commandAreaTextArea.value = edata.tertiaryText;
+        tableChoice.element.querySelector('input[value="' + edata.table + '"]').checked = true;
+        methodSelctor.element.querySelector('input[value="' + edata.method + '"]').checked = true;
+        fileNameInput.input.value = edata.fileName;
+      }
+    },
+    items: [
+      {table: 'trtr', method: 'reqList', fileName: 'serarch_serial_empty_result.json', secondaryText: 'serial未設定検索', tertiaryText: '{"serial": ""}', class: 'ms-bgColor-success'},
+      {table: 'trtr', method: 'reqList', fileName: 'serarch_UID_empty_result.json', secondaryText: 'UID未設定検索', tertiaryText: '{"uid": ""}'},
+      {table: 'trtr', method: 'reqList', fileName: 'ne_0.json', secondaryText: '区域のみ', tertiaryText: '{"serial": {"$ne": "0"}}'},
+      {table: 'trtr', method: 'reqList', fileName: 'eq_0.json', secondaryText: '区域外のみ', tertiaryText: '{"serial": "0"}'},
+      {table: 'trtr', method: 'reqList', fileName: 'shop_ne0.json', secondaryText: '���域_店のみ', tertiaryText: '{"$and": [ {"serial": {"$ne": "0"}}, {"class": {"$regex": "店"}}]}'},
+      {table: 'trtr', method: 'reqAggregate', fileName: 'max_uid.json', secondaryText: 'UID最大値', tertiaryText: '[{"$group": {"_id": "", "max_uid": {"$max": "$uid"}}}]'},
+      {table: 'trtr', method: 'reqDistinct', fileName: 'congregation.json', secondaryText: '会衆一覧', tertiaryText: 'congregation', class: 'ms-bgColor-success'},
+      {table: 'trtr', method: 'reqDistinct', fileName: 'class.json', secondaryText: 'class一覧', tertiaryText: 'class', class: 'ms-bgColor-success'},
+      {table: 'trtr', method: 'reqList', fileName: 'search_congregation_empty_result.json', secondaryText: '会衆未設定検索', tertiaryText: '{"congregation": ""}', class: 'ms-bgColor-success'},
+      {table: 'trtr', method: 'reqAggregate', fileName: 'fileno_count.json', secondaryText: '区域番号件数', tertiaryText: '[{"$group": {"_id": "$fileno", "count": { "$sum": 1 } }} , { "$sort" : { "_id": 1}} ]', class: 'ms-bgColor-success'},
+      {table: 'trtr', method: 'reqList', fileName: 'search_retrun_visit_result.json', secondaryText: '再訪問検索', tertiaryText: '{"$or" : [{"notice": {"$regex": "재방문"}}, {"class": "個人"}]}', class: 'ms-bgColor-success'},
+
+        ]
+        });
+        var Table = bridge.tmpl('ms-Table');
+        var Dialog = bridge.tmpl('ms-Dialog');
+
+        var countLabel = bridge.tmpl('ms-Label')({});
+        var editorTable = Table({
+        rowCheck:true,
+        rowSelectEvent: function(e, rowData) {
+        if (method != 'reqList') {
+        return;
+        }
+        var selected = rowData.sel;
+        delete selected._update;
+        var aceArea = document.createElement('div');
+        var diffTableArea = document.createElement('div');
+        diffTableArea.classList.add('overflow-scroll');
+        aceArea.id = 'free_search_ace';
+        aceArea.innerHTML = JSON.stringify(selected, null, '\t');
+
+        var updateDialog = Dialog({
+        content: [aceArea, diffTableArea],
+        okLabel: 'Update',
+        okEvent: function(e, edata) {
+        //console.log(tableName, selected._id, diff.after);
+        var conn = new bridge.Connector({dataName : tableName});
+        conn.reqUpdate('freeSearchUpdate', selected._id, diff.after)
+        .request(function(result) {
+        diffTable.render({items: [result.freeSearchUpdate]});
+        Object.keys(diff.after).forEach(function(key) {
+        selected[key] = diff.after[key];
+        });
+        });
+        }
+        }, tmplScope.free_search_dialog);
+
+        //aceArea.style.width = '500px';
+        aceArea.style.height = '400px';
+
+        var diff = {};
+        var diffTable = Table({}, diffTableArea);
+        var editor = ace.edit("free_search_ace");
+        editor.setTheme("ace/theme/monokai");
+        editor.getSession().setMode("ace/mode/json");
+        editor.on("change", function(e) {
+        var editerValue = null;
+        try {
+        editerValue = new Function('return (' + editor.getValue() + ')')();
+        } catch(e) {
+        diffTable.render({items: [{error: e}]});
+        return;
+        }
+
+        diff = bridge.form.diffObject(selected, editerValue);
+        var diffList = new Array();
+        diff.keys.forEach(function(key) {
+        diffList.push({key: key, before: diff.before[key], after: diff.after[key]});
+        });
+
+        diffTable = diffTable.render({items: diffList});
+        });
+
+        }
+        });
+        var Button = bridge.tmpl('ms-Button');
+        var tableChoice = bridge.tmpl('ms-ChoiceFieldGroup')({
+        name: 'table',
+        type: 'radio',
+        value: 'trtr',
+        items: [
+        {label: 'trtr', value: 'trtr'},
+        {label: 'trtr_find_data', value: 'trtr_find_data'},
+        {label: 'trtr_visit', value: 'trtr_visit'},
+        {label: 'trtr_request', value: 'trtr_request'},
+        {label: 'trtr_setting', value: 'trtr_setting'},
+        {label: 'trtr_fileno_status', value: 'trtr_fileno_status'},
+        {label: 'login_user', value: 'login_user'}
+        ]
+        });
+        var methodSelctor = bridge.tmpl('ms-ChoiceFieldGroup')({
+        name: 'method',
+        type: 'radio',
+        value: 'reqList',
+        items: [
+        {label: 'find', value: 'reqList'},
+        {label: 'aggregate', value: 'reqAggregate'},
+        {label: 'count', value: 'reqCount'},
+        {label: 'distinct', value: 'reqDistinct'},
+        ]
+        });
+        var commandArea = bridge.tmpl('ms-TextField')({label: 'command', type:'textarea', typeClass: 'multiline', rows:
+        10});
+        var commandAreaTextArea = commandArea.element.querySelector('textarea');
+
+        var tableName, method, command, option = null;
+        var searchFunc = function(callback) {
+        tableName = tableChoice.element.querySelector('input[name="table"]:checked').value;
+        method = methodSelctor.element.querySelector('input[name="method"]:checked').value;
+        var commandArray = commandAreaTextArea.value.split('||');
+        //var command = null;
+        try {
+        query = JSON.parse(commandArray[0] || '{}');
+        } catch(e) {
+        console.log(e);
+        query = commandArray[0];
+        }
+        option = commandArray[1] ? JSON.parse(commandArray[1]) : undefined;
+
+        var conn = new bridge.Connector({dataName : tableName});
+        var searchConn = conn; // , {skip: (pageSize * ( pageNum - 1 )), limit: pageSize}
+        if (method == 'reqList') {
+        searchConn = searchConn.reqCount('count', query)
+        .reqList('data', query, option);
+        searchConn.request(callback);
+        } else if (method == 'reqAggregate') {
+        searchConn = searchConn[method]('data', query, option);
+        searchConn.request(callback);
+        } else if (method == 'reqCount') {
+        searchConn = searchConn[method]('data', query);
+        searchConn.request(callback);
+        } else if (method == 'reqDistinct') {
+        searchConn = searchConn[method]('data', query, option);
+        searchConn.request(function(result) {
+        if (result.error) {
+        alert(result.error);
+        }
+        result.data.sort();
+        callback(result);
+        });
+        }
+        }
+
+        var fileNameInput = bridge.tmpl('ms-TextField')({placeholder: 'fileName'});
+        var downloadButton = bridge.tmpl('mstr-DownLoadButton')({
+        label: 'DOWNLOAD',
+        typeClass: 'primary',
+        fileName: function() {
+        return fileNameInput.input.value;
+        },
+        content: function(callback) {
+        searchFunc(function(result) {
+        //countLabel = countLabel.reflash({label: 'Count: ' + result.count});
+        callback(result.data ? JSON.stringify(result.data) : '');
+        });
+        }
+        });
+
+        var csvDownloadButton = bridge.tmpl('mstr-CsvDownLoadButton')({
+        label: 'CSV',
+        typeClass: 'primary',
+        fileName: function() {
+        return fileNameInput.input.value;
+        },
+        content: function(callback) {
+        searchFunc(function(result) {
+        //countLabel = countLabel.reflash({label: 'Count: ' + result.count});
+        callback(result.data ? JSON.stringify(result.data) : '');
+        });
+        }
+        });
+        ##
+        <style id="style-mstr-FreeSearch">
+          .freeSearch .ms-Grid-row {
+            margin: 0 2px;
+          }
+
+          .freeSearch .ms-ListItem,
+          .freeSearch .border {
+            border-width: 1px;
+            border-style: solid;
+          }
+
+          .freeSearch #download {
+            padding: 10px 0;
+          }
+
+          /*
+    .free_search_dialog .ms-Dialog-main {
+      min-width: 500px;
+    }
+    .free_search_dialog .map-dialog .ms-Dialog-main {
+      min-width: 600px;
+    }
+    */
+          .free_search_dialog .map-dialog .ms-Dialog-content {
+            height: 500px;
+          }
+
+          .freeSearch #search_result_table {
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: nowrap;
+          }
+
+          .freeSearch #search_result {
+            padding-bottom: 10px;
+          }
+        </style>
+        <div class="freeSearch ms-Grid">
+          <div class="ms-Grid-row">
+            ##%searchPreset##
+          </div>
+          <div class="ms-Grid-row">
+            <div class="ms-Grid-col ms-u-sm6 ms-u-md2 ms-u-lg2">
+              ##%tableChoice##
+            </div>
+            <div class="ms-Grid-col ms-u-sm6 ms-u-md2 ms-u-lg2">
+              ##%methodSelctor##
+            </div>
+            <div class="ms-Grid-col ms-u-sm12 ms-u-md8 ms-u-lg8">
+              ##%commandArea##
+              ##%Button({label: 'Run', typeClass: 'primary', event: function() {
+              searchFunc(function(result) {
+              countLabel = countLabel.reflash({label: 'Count: ' + (result.count || result.data.length)});
+              editorTable = editorTable.reflash({items: result.data});
+              });
+              }})##
+
+              ##%Button({label: 'Map', icon: 'mapMarker', typeClass: 'primary', event: function(e, data) {
+              searchFunc(function(result) {
+              //countLabel = countLabel.reflash({label: 'Count: ' + result.count});
+              var items = [];
+              result.data.forEach(function(item) {
+              items.push({
+              lat: item.lat,
+              lng: item.lng,
+              icon: setIcon(item.uid, icons[item.class][0], icons[item.class][1]),
+              //icon: 'https://chart.googleapis.com/chart?chst=d_map_spin&chld=0.5%7C0%7C' + 'ffb6c1' + '%7C10%7C_%7C' +
+              (item.uid)
+              });
+              });
+
+              var $dialog = bridge.tmpl('ms-Dialog')({
+              class: 'map-dialog',
+              title: 'Count: ' + result.count,
+              content: bridge.tmpl('google-map-marker-view')({items: items})
+              }, tmplScope.free_search_dialog);
+
+              //$dialog.querySelector('.ms-Dialog-main').appendChild(bridge.tmpl('brui-Draggable')({}).element);
+              });
+              }})##
+              <div class="ms-Grid-row" data-bridge-scope-key="##:'download'##">
+                <div class="ms-Grid-col ms-u-sm12 ms-u-md6 ms-u-lg6">
+                  ##%fileNameInput##
+                </div>
+                <div class="ms-Grid-col ms-u-sm12 ms-u-md6 ms-u-lg6">
+                  ##%[downloadButton, csvDownloadButton]##
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ms-Grid-row" data-bridge-scope-key="##:'search_result'##">
+            <div class="ms-Grid-col ms-u-sm12 ms-u-md12 ms-u-lg12 border ms-borderColor-orangeLight overflow-scroll">
+              ##%bridge.tmpl('ms-CommandBar')({
+              main: [
+              {label: 'Edit', icon: 'editBox', event: function(e, edata, tmplElem) {
+              if (method !== 'reqList') {
+              return;
+              }
+              var selectedRowsValues = [];
+              Array.prototype.forEach.call(editorTable.getElementsByTagName('tbody')[0].querySelectorAll('tr.is-selected'),
+              function(node) {
+              selectedRowsValues.push(node.value);
+              });
+
+              var aceArea = document.createElement('div');
+              aceArea.id = 'free_search_editor_ace';
+
+              var resultLabel = bridge.tmpl('ms-Label')({});
+
+              var editorDialog = Dialog({
+              title: 'Editor Target Count: ' + selectedRowsValues.length,
+              content: [aceArea, resultLabel],
+              okLabel: 'Update',
+              okEvent: function(e, edata) {
+              var updateEditorValue = new Function('return (' + updateEditor.getValue() + ')')();
+              var conn = new bridge.Connector({dataName : tableName});
+
+              selectedRowsValues.forEach(function(value) {
+              conn.reqUpdate('Update' + value._id, value._id, updateEditorValue);
+              });
+
+              conn.request(function(result) {
+              if (result.error) {
+              alert(result.error);
+              }
+              resultLabel.render({label: 'Updated.'});
+              });
+              }
+              }, tmplScope.free_search_dialog);
+
+              aceArea.style.height = '400px';
+
+              var updateEditor = ace.edit("free_search_editor_ace");
+              updateEditor.setTheme("ace/theme/monokai");
+              updateEditor.getSession().setMode("ace/mode/json");
+              }},
+              ],
+              side: {label: 'Delete', icon: 'trash', event: function() {
+              if (method !== 'reqList') {
+              return;
+              }
+
+              var selectedRowsValues = [];
+              Array.prototype.forEach.call(editorTable.getElementsByTagName('tbody')[0].querySelectorAll('tr.is-selected'),
+              function(node) {
+              selectedRowsValues.push(node.value);
+              });
+
+
+              if (!confirm(selectedRowsValues.length + '件のデータを作成してもよろしいでしょか？')) {
+              return;
+              }
+
+              var conn = new bridge.Connector({dataName : tableName});
+              selectedRowsValues.forEach(function(value) {
+              conn.reqDelete('Delete' + value._id, value._id);
+              });
+              conn.request(function(result) {
+              if (result.error) {
+              alert(result.error);
+              }
+              alert('Deleted.');
+              });
+              }}
+              })##
+              ##%countLabel##
+              <div data-bridge-scope-key="##:'search_result_table'##">
+                ##%editorTable##
+                <br />
+              </div>
+            </div>
+            <div data-bridge-scope-key="##:'free_search_dialog'##"></div>
+          </div>
+      </template>
+
+
+      <template id="msbr-RequestCommandButton">
+        ##
+        var callback = data.callback || function() {};
+        var Button = bridge.tmpl('ms-Button');
+        ##
+        ##%Button({
+        label: data.items.finished ? '反映済' : '未反映',
+        class: 'ms-bgColor-' + (data.items.finished ? 'neutralTertiaryAlt' : 'magentaLight'),
+        event: function(e, edata, tmplElem) {
+        var requestData = data.items;
+        var callout = bridge.tmpl('ms-Callout')({
+        typeClass: ['close'],
+        actions: [
+        data.items.finished ? null : Button({label: '反映', icon: 'subscribe', event: function(e, edata, tmplElem) {
+        if (!confirm('選択内容を反映しすか？')) {
+        return;
+        };
+
+        var updateData = requestData.changed.after;
+        //var checkedList = tmplElem.querySelectorAll('input:checked');
+        //for(var i=0, size=checkedList.length; i < size; i++) { //
+          updateData[checkedList[i].name]=checkedList[i].value; //} trtrConn.reset() .reqUpdate('reqSave',
+          requestData.trtr_id, updateData) .request(function(result, textStatus, jqXHR) { trtrRequestConn.reset()
+          .reqSave('reqSave', {_id: requestData._id, finished: true}) .request(function(result, textStatus, jqXHR) {
+          callback(); }); }); }}), /* Button({label: '処理済へ' , icon: 'tasks' , event: function(e, edata) { if
+          (!confirm('処理済みにしてもよろしいでしょか？')) { return; }; trtrRequestConn.reset() .reqSave('reqSave', {_id:
+          requestData._id, finished: true}) .request(function(result, textStatus, jqXHR) { callback(); }); }}), */
+          Button({label: '削除' , icon: 'trash' , event: function(e, edata) { if (!confirm('削除してもよろしいでしょか？')) { return; };
+          trtrRequestConn.reset() .reqSave('reqSave', {_id: requestData._id, deleted: true}) .request(function(result,
+          textStatus, jqXHR) { callback(); }); }}) ] }); tmplElem.parentElement.appendChild(callout.element, tmplElem);
+          }})## </template>
+
+          <template id="mstr-FilenoStatus-Detail">
+            <div class="mstr-FilenoStatus-Detail ##=data.class##" style="##=data.style##">
+              ##
+              var fileStatusConn = data.fileStatusConn;
+              var statusInputs = data.statusInputs;
+              var statusSelector = statusInputs.statusSelector;
+              var statusDialogInputDiv = statusInputs.statusDialogInputDiv;
+              var statusInputDialogOpen = data.statusInputDialogOpen;
+              var reflashButton = data.reflashButton;
+              var statusInputDialog = data.statusInputDialog;
+
+              var statusSort = function(a, b) {
+              return a.date > b.date;
+              }
+              var tableFields = ['date', 'status', 'person', 'memo', 'updated'];
+              var items = data.items || [];
+              items.forEach(function(item) {
+              ##
+              <hr />
+              ##%tmpl.ms.Label({label: item.fileno + ' ' + item.filenoLabel})##
+              ##%tmpl.ms.Table({item: item, items: (item.statusList || []).sort(statusSort), metaData: tableFields,
+              rowSelectEvent: function(e, edata, tmplElem) {
+              var sel = edata.sel;
+              var _id = edata.data.item._id;
+              var deleteButton = tmpl.ms.Button({label: '', event: function(e, edata, tmplElem) {
+              fileStatusConn.reqUpdateOperator('delete', {'_id': _id},
+              {$pull: {statusList: {
+              status: sel.status,
+              date: sel.date
+              }}}).request(function(result) {
+              if (result.error) {alert(result.error); return;}
+              reflashButton.element.click();
+              statusInputDialog.remove();
+              });
+              }});
+              statusInputDialogOpen([deleteButton, statusInputs.status_id, statusInputs.status_index]);
+              statusSelector.selectValue(sel.status);
+              statusInputs.status_id.input.value = edata.data.item._id;
+              statusInputs.status_index.input.value = edata.data.items.indexOf(sel);
+              statusInputs.statusDate.input.value = sel.date;
+              statusInputs.havingPerson.input.value = sel.person;
+              statusInputs.memo.input.value = sel.memo;
+              }})##
+              ##});##
+            </div>
+          </template>
+
+          <template id="mstr-FilenoStatus-StatusAll">
+            <div class="mstr-FilenoStatus-StatusAll ##=data.class##" style="##=data.style##">
+              ##
+              var colorCode = data.colorCode;
+              var tableFields = ['date', 'status', 'person', 'memo', 'updated'];
+              var items = data.items || [];
+
+              var period = 12;
+
+              var endDate = new Date();
+              var startDate = new Date();
+              startDate.setMonth(startDate.getMonth() - period);
+              endDate.setMonth(endDate.getMonth() + 1);
+              ##
+
+              ##%tmpl.brui.GanttChart({startDate: startDate, endDate: endDate, items: items,
+              itemKey: {
+              'label': function(item) {return item.fileno + ' ' + item.filenoLabel},
+              'items': 'statusList',
+              'items.label': 'status',
+              'items.startDate': 'date',
+              'items.endDate': function(item, items) {
+              var endDateItem = items[items.indexOf(item) + 1];
+              if (endDateItem && endDateItem.date) {
+              var itemEndDate = new Date(endDateItem.date);
+              itemEndDate.setDate(itemEndDate.getDate() - 1);
+              return itemEndDate;
+              } else {
+              //return endDate;
+              return new Date();
+              }
+              },
+              'items.color': function(item) {
+              return colorCode[item.status];
+              }}})##
+            </div>
+          </template>
+
+          <template id="mstr-FilenoStatus">
+            ##
+            var fileStatusConn = new bridge.Connector({dataName : 'trtr_fileno_status'});
+            //var settingConn = new bridge.Connector({dataName : 'trtr_setting '});
+
+            var filenoListReflash = function() {
+            var selectedFilenoArray = Object.keys(selectedFileno || {}).map(function (key) { return
+            selectedFileno[key].fileno; });
+            fileStatusConn.reqList('filenoList', [{}, {statusList: { $slice: -1 }}], {sort : {fileno: 1}})
+            .request(function(result) {
+            trtrConn.reqDistinct('realFilenos', 'fileno', {}).request(function(result0) {
+            var filenoArray = [];
+            var filenoListItems = result.filenoList.map(function(item) {
+            filenoArray.push(item.fileno);
+            var lastStatus = item.statusList && item.statusList.length > 0 ? item.statusList[item.statusList.length - 1]
+            : {};
+            var statusLabel = tmpl.ms.Label({label: lastStatus.status}).element;
+            statusLabel.style.color = colorCode[lastStatus.status];
+            return {selected: selectedFilenoArray.includes(item.fileno), primaryText: item.fileno, secondaryText:
+            (item.filenoLabel || ''), metaText: statusLabel, _id: item._id, item: item};
+            });
+
+            if (result0.realFilenos && result0.realFilenos.length > 0) {
+            result0.realFilenos.sort().forEach(function(fileno) {
+            if (filenoArray.indexOf(fileno)
+            < 0) { //filenoListItems.push({primaryText: fileno}); } }); } filenoList.reflash({items: filenoListItems});
+              }); }); } filenoListReflash(); var filenoInput=tmpl.ms.TextField({label: 'File No.' }); var
+              fileNameInput=tmpl.ms.TextField({label: 'File Name.' }); var fileNoDialog=tmpl.ms.Dialog({ content:
+              [filenoInput, fileNameInput], okEvent: function(e, edata, tmplElem) { fileStatusConn .reqSave('save',
+              {_id: edata._id, fileno: filenoInput.input.value, filenoLabel: fileNameInput.input.value})
+              .request(function(result) { filenoListReflash(); fileNoDialog.remove(); }); }, actions:
+              tmpl.ms.Button({label: 'Delete' , event: function(e, edata, tmplElem) { if
+              (confirm('No. ' + fileNoDialog.data.fileno + ' を削除してもよろしいでしょか？')) {
+              fileStatusConn.reset().reqDelete('delete', fileNoDialog.data._id).request(function(result) {
+              filenoListReflash(); fileNoDialog.remove(); }); } }}) }); var statusDialogInputDiv=tmpl.brui.Div({}); var
+              statusSelector=tmpl.ms.Dropdown({name: 'status' , style: '' , items: [ {label: '貸出' , value: '貸出' , event:
+              function() { statusDate.input.valueAsDate=new Date(); statusDialogInputDiv.reflash({content:
+              statusDefaultInput.concat([statusDate, havingPerson, memo])}); }}, {label: '返却完了' , value: '返却完了' , event:
+              function() { statusDate.input.valueAsDate=new Date(); statusDialogInputDiv.reflash({content:
+              statusDefaultInput.concat([statusDate, havingPerson, memo])}); }}, {label: '使用完了' , value: '使用完了' , event:
+              function() { statusDate.input.valueAsDate=new Date(); statusDialogInputDiv.reflash({content:
+              statusDefaultInput.concat([statusDate, havingPerson, memo])}); }}, {label: 'データ入力完了' , value: 'データ入力完了' ,
+              event: function() { statusDate.input.valueAsDate=new Date(); statusDialogInputDiv.reflash({content:
+              statusDefaultInput.concat([statusDate, havingPerson, memo])}); }}, {label: '印刷待ち' , value: '印刷待ち' , event:
+              function() { statusDate.input.valueAsDate=new Date(); statusDialogInputDiv.reflash({content:
+              statusDefaultInput.concat([statusDate, havingPerson, memo])}); }}, {label: '印刷完了' , value: '印刷完了' , event:
+              function() { statusDate.input.valueAsDate=new Date(); statusDialogInputDiv.reflash({content:
+              statusDefaultInput.concat([statusDate, havingPerson, memo])}); }}, {label: '空の状態' , value: '空の状態' , event:
+              function() { statusDate.input.valueAsDate=new Date(); statusDialogInputDiv.reflash({content:
+              statusDefaultInput.concat([statusDate, havingPerson, memo])}); }}, ]}); var
+              status_id=tmpl.ms.TextField({label: 'id (readonly)' , type: 'input' , name: '_id' , readonly: true}); var
+              status_index=tmpl.ms.TextField({label: 'index (readonly)' , type: 'input' , name: '_index' , readonly:
+              true}); var statusDate=tmpl.ms.TextField({label: '日付' , type: 'date' , name: 'date' }); var
+              havingPerson=tmpl.ms.TextField({label: '管理者' , type: 'text' , name: 'person' }); var
+              memo=tmpl.ms.TextField({label: 'メモ' , type: 'textarea' , name: 'memo' , rows: 3}); var statusInputs={
+              statusDialogInputDiv: statusDialogInputDiv, status_id: status_id, status_index: status_index,
+              statusSelector: statusSelector, statusDate: statusDate, havingPerson: havingPerson, memo: memo }; var
+              filenoStatusFields={ status: {rule: {isNullAble : false}}, date: {rule: {isNullAble : false}},
+              renderMessage : function(strArray) {
+              this.target.insertAdjacentHTML('afterend', '<span class="ms-fontColor-red">' + strArray.join('<br />') +
+            '</span>');
+            //this.target.parentElement.classList.add('has-error');
+            },
+            clearError : function(strArray) {
+            var desc = this.target.parentElement.querySelector('span.ms-fontColor-red');
+            if (desc) desc.remove();
+            //this.target.parentElement.classList.remove('error');
+            }
+            };
+            var statusInputDialog = tmpl.ms.Dialog({okEvent: function(e, edata, tmplElem) {
+            var conn = fileStatusConn.reset();
+            var statusForm = bridge.form.editor(statusInputDialog.element, filenoStatusFields);
+            if (statusForm.validate()) {
+            var updateQuery = {};
+            var updateKey = null;
+            if (statusForm.values._index) {
+            var _id = statusForm.values._id;
+            var _index = statusForm.values._index;
+            delete statusForm.values._index;
+            updateKey = _id;
+            updateQuery['statusList.' + _index] = Object.assign(statusForm.values, {updated: new Date()});
+            conn = conn.reqUpdate('update', updateKey, updateQuery);
+            conn.request(function(result) {
+            statusInputDialog.remove();
+            statusButtons[2].element.click();
+            });
+            } else {
+            updateKey = {_id: {$in: Object.keys(selectedFileno)}};
+            updateQuery = {$push: {statusList: {
+            $each: [Object.assign(statusForm.values, {updated: new Date()})],
+            $sort: {date: 1}
+            }}};
+            conn = conn.reqUpdateOperator('update', updateKey, updateQuery);
+            conn.request(function(result) {
+            if (statusTypeButton) statusTypeButton.click();
+            filenoListReflash();
+            statusInputDialog.remove();
+            });
+            }
+            }
+            }, content: [statusSelector, statusDialogInputDiv]});
+
+            var statusDefaultInput = null;
+            var statusInputDialogOpen = function(content) {
+            statusDefaultInput = content || [];
+            statusSelector.reset();
+            statusDate.input.value = null;
+            //havingPerson.input.value = null;
+            memo.input.value = null;
+            statusInputDialog.reflash();
+            tmplScope.element.appendChild(statusInputDialog.element);
+            }
+
+            var fileNoDialogOpen = function(data) {
+            filenoInput.input.value = data.fileno || '';
+            fileNameInput.input.value = data.filenoLabel || '';
+            fileNoDialog.reflash(data);
+            tmplScope.element.appendChild(fileNoDialog.element);
+            }
+
+            var selectedFileno = {};
+            var selectedFilenoDiv = tmpl.brui.Div({class: 'mstr-FilenoStatus-header', style:'white-space: nowrap;
+            overflow-x: scroll;'});
+            var mainContentDiv = tmpl.brui.Div({class: 'mstr-FilenoStatus-content overflow-scroll',　style: 'top: 25px;
+            bottom: 32px'});
+
+            var statusDetail = tmpl.mstr.FilenoStatusDetail({
+            //fileNoDialog: fileNoDialog,
+            fileStatusConn: fileStatusConn,
+            statusInputs: statusInputs,
+            statusInputDialogOpen: statusInputDialogOpen,
+            statusInputDialog: statusInputDialog
+            });
+            var statusAll = tmpl.mstr.FilenoStatusStatusAll({colorCode: colorCode});
+
+            var statusTypeButton = null;
+            var statusButtons = [
+            tmpl.ms.Button({label: 'ステータス変更', event: function(e, edata, tmplElem) {
+            if (Object.keys(selectedFileno).length == 0) {
+            alert('ファイルを一つ以上選択してください。');
+            return;
+            }
+            statusDialogInputDiv.reflash({content: null});
+            statusInputDialogOpen();
+            }}),
+            tmpl.ms.Button({label: 'カレンダー', event: function(e, edata, tmplElem) {
+            mainContentDiv.reflash({content: null});
+            statusTypeButton = tmplElem;
+            }}),
+            tmpl.ms.Button({label: '詳細テーブル', event: function(e, edata, tmplElem) {
+            mainContentDiv.reflash({content: statusDetail});
+            fileStatusConn.reset()
+            .reqList('list', {_id: {$in: Object.keys(selectedFileno)}})
+            .request(function(result) {
+            statusDetail.reflash({items: result.list, reflashButton: statusButtons[2]});
+            });
+            statusTypeButton = tmplElem;
+            }}),
+            tmpl.ms.Button({label: 'ガントチャート', event: function(e, edata, tmplElem) {
+            fileStatusConn.reqList('list', [{_id: {$in: Object.keys(selectedFileno)}}, {fileno: 1, filenoLabel: 1,
+            statusList: {$slice: -20}}]).request(function(result) {
+            mainContentDiv.reflash({content: statusAll});
+            statusAll.reflash({items: result.list});
+            statusTypeButton = tmplElem;
+            });
+            }})
+            ];
+
+            var filenoList = tmpl.ms.List({
+            class: 'mstr-FilenoStatus-content overflow-scroll',
+            style: 'top: 32px; bottom: 32px',
+            itemProp: {
+            style: 'padding: 9px 8px 3px 28px;', selectable: true,
+            actions: [{
+            icon: 'editBox',
+            event: function(e, edata, tmplScope) {
+            fileStatusConn.reqData('reqData', edata._id).request(function(result) {
+            fileNoDialogOpen(result.reqData);
+            });
+            }
+            }],
+            toggleSelection: function(e, edata, tmplElem) {
+            if (tmplElem.classList.contains('is-selected')) {
+            selectedFileno[edata._id] = edata.item;
+            } else {
+            delete selectedFileno[edata._id];
+            }
+
+            var valueArray = [];
+            Object.keys(selectedFileno).forEach(function(key) {
+            valueArray.push(selectedFileno[key].fileno);
+            });
+            selectedFilenoDiv.element.innerHTML = valueArray.sort().join(', ');
+            }}
+            });
+            var filenoAddButton = tmpl.ms.Button({label: 'ADD NO', typeClass: '', style: 'width: 100%;',
+            event: function() {
+            fileNoDialogOpen({_id: null});
+            }});
+            var checkFlag = false;
+
+            var filenoSelectClearButton = tmpl.ms.Button({label: 'CHECK ALL', typeClass: '', style: 'width: 100%;',
+            event: function() {
+            selectedFileno = {};
+            selectedFilenoDiv.element.innerHTML = '';
+            checkFlag = !checkFlag;
+            var toggleSelection = filenoList.data.itemProp.toggleSelection;
+            var items = filenoList.data.items;
+            Array.prototype.forEach.call(filenoList.element.querySelectorAll('.is-selectable'), function(ele, idx) {
+            ele.classList[checkFlag ? 'add' : 'remove']('is-selected');
+            toggleSelection(null, items[idx], ele);
+            });
+            }});
+
+
+            ##
+            <style id="style-mstr-FilenoStatus">
+              .mstr-FilenoStatus .mstr-FilenoStatus-header {
+                border-bottom: 1px solid #c8ccd0;
+                position: absolute;
+                width: calc(100% - 0px);
+                top: 0;
+                left: 0;
+                right: 0;
+                background-color: #c8ccd0;
+                z-index: 1;
+              }
+
+              .mstr-FilenoStatus .mstr-FilenoStatus-content {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                right: 0;
+              }
+
+              .mstr-FilenoStatus .mstr-FilenoStatus-footer {
+                border: 1px solid #c8ccd0;
+                position: absolute;
+                width: calc(100% - 2px);
+                bottom: 0;
+                left: 0;
+                right: 0;
+                background-color: #c8ccd0;
+                z-index: 2;
+              }
+
+              .mstr-FilenoStatus .ms-ListItem-primaryText,
+              .mstr-FilenoStatus .ms-ListItem-secondaryText {
+                padding-right: 0px;
+              }
+
+              .mstr-FilenoStatus .ms-Button {
+                padding: 4px 10px 6px;
+              }
+
+              .mstr-FilenoStatus .ms-Dropdown.is-open .ms-Dropdown-items {
+                position: inherit;
+              }
+            </style>
+            <div class="mstr-FilenoStatus">
+              <div class="mstr-FilenoStatus-content">
+                ##%tmpl.brui.SplitterLayout({
+                items: [{
+                content: [
+                tmpl.brui.Div({class: 'mstr-FilenoStatus-header', content: [filenoAddButton]}),
+                filenoList,
+                tmpl.brui.Div({class: 'mstr-FilenoStatus-footer', content: [filenoSelectClearButton]})
+                ], span: 2
+                }, {
+                content: [
+                selectedFilenoDiv,
+                mainContentDiv,
+                tmpl.brui.Div({class: 'mstr-FilenoStatus-footer', content: statusButtons})
+                ], span: 4}]
+                })##
+              </div>
+            </div>
+          </template>
+
+          <template id="congLayer">
+            ##
+            var appSettingConn = new bridge.Connector({dataName : "app_setting", url: "/bridge"});
+            var map = null;
+            var editTargetFeature = null;
+            var congGeoJson = null;
+
+            var setDrawing = function() {
+            map = new google.maps.Map(tmplScope.map, {
+            center: {lat: 35.531328, lng: 139.696899},
+            zoom: 14,
+            mapTypeId: google.maps.MapTypeId.ROADMAP
+            });
+            setTimeout(function() {
+            google.maps.event.trigger(map,'resize');
+            }, 300);
+
+		map.data.setControls(["Polygon"]);
+		map.data.setStyle({
+			fillOpacity: 0.6,
+			//strokeWeight: 1,
+			strokeWeight: 1,
+			clickable: true,
+			editable: false,
+			zIndex: 1
+		});
+		
+		map.data.addListener('setgeometry', function(event) {
+			map.data.overrideStyle(event.feature, {
+				//editable: true,
+			});
+		});
+		
+		map.data.addListener('click', function(event) {
+			map.data.overrideStyle(editTargetFeature, {
+				editable: false,
+			});
+			editTargetFeature = event.feature;
+			var target = editTargetFeature;
+			map.data.overrideStyle(event.feature, {
+				editable: true,
+			});
+			var style = target.getProperty('style');
+			tmplScope.congLayerColor.value = style ? style.fillColor : '';
+			tmplScope.congName.value = target.getProperty('name') || '';
+		});
+		
+		appSettingConn.reqData('reqData', 'congGeoJson', {}).request(function(data) {
+		  congGeoJson = data.reqData.geoJson;
+  		map.data.addGeoJson(congGeoJson);
+  		map.data.setStyle(function(feature) {
+  		    var style = feature.getProperty('style');
+  		    return style;
+  		});
+    });
+	}
+  ##
+	<div class="congLayerPanel" style="position:absolute; z-index:5; left:190px; background-color:#fff; padding:4px;">
+    <input type="text" name="congName" placeholder="会衆名" value="" data-bridge-scope-key="##:'congName'##">
+    <input type="color" name="congLayerColor" placeholder="色" value="" data-bridge-scope-key="##:'congLayerColor'##">
+    <input type="button" name="setToCongLayer" data-bridge-event="##:function(e, edata, tmplElem) {
+      var target = editTargetFeature;
+      target.setProperty('name', tmplScope.congName.value);
+      var color = tmplScope.congLayerColor.value;
+      var style = {
+        fillColor: color,
+        fillOpacity: 0.35,
+        strokeColor: color,
+        strokeOpacity: 0.8,
+        strokeWeight: 1
+      };
+      map.data.overrideStyle(target, style);
+      target.setProperty('style', style);
+    }##" value="��録">
+              <input type="button" name="removeCongLayer" data-bridge-event="##:function() {
+      var target = editTargetFeature;
+      map.data.remove(target);
+    }##" value="削除">
+            </div>
+            <div class="congLayerPanel"
+              style="position:absolute; z-index:5; left:530px; background-color:#fff; padding:4px;">
+              <input type="button" name="reloadGeoJson" data-bridge-event="##:function() {
+      appSettingConn.reqData('reqData', 'congGeoJson', {}).request(function(data) {
+      congGeoJson = data.reqData.geoJson;
+      var mapData = map.data;
+      map.data.forEach(function(feature) {
+        mapData.remove(feature);
+      });
+        map.data.addGeoJson(congGeoJson);
+      });
+    }##" value="reload from server">
+              <input type="button" id="mapGeoJsonExport" data-bridge-event="##:function() {
+      map.data.toGeoJson(function(geoJson){
+        var geoJsonData = {'_id': 'congGeoJson', 'geoJson': geoJson};
+        appSettingConn.reqSave('result', geoJsonData).request(function(data) {
+          findServiceModel_congGeoJson = geoJson;
+          console.log('save');
+        });
+      });
+  }##" value="save to server">
+            </div>
+            <div class="congMap" style="height:calc(100% - 0px);" data-bridge-scope-key="##:'map'##"></div>
+            ###
+            setDrawing();
+            ##
+          </template>
+
+<template id="mstr-BulkInsert">
+  <style id="style-mstr-BulkInsert">
+    .mstr-BulkInsert {
+      height: 100%;
+    }
+    .mstr-BulkInsert .inputArea {
+      height: 200px;
+      padding: 0px 8px;
+    }
+    .mstr-BulkInsert .ms-TextField {
+      height: 100%;
+    }
+    .mstr-BulkInsert .ms-TextField textarea {
+      height: calc(100% - 50px);
+    }
+    .mstr-BulkInsert .inputArea .ms-ChoiceField {
+      width: 100px;
+      float: right;
+    }
+    .mstr-BulkInsert .controls {
+      clear: both;
+      padding: 0px 8px;
+    }
+    .mstr-BulkInsert .tableArea {
+      clear: both;
+      height: calc(100% - 232px);
+    }
+    .mstr-BulkInsert .msbr-EditorTable .ms-Table td.column {
+      padding: 0px;
+      min-width: 100px;
+    }
+    .mstr-BulkInsert .msbr-EditorTable .ms-Table td.column.button,
+    .mstr-BulkInsert .msbr-EditorTable .ms-Table .button {
+      padding: 0px;
+      max-width: 40px;
+      min-width: 40px;
+    }
+    .mstr-BulkInsert .msbr-EditorTable .ms-Table .button .ms-Button {
+      padding: 0px 0px;
+    }
+    .mstr-BulkInsert .msbr-EditorTable .ms-Table td.column.description {
+      min-width: 400px;
+    }
+    .mstr-BulkInsert .msbr-EditorTable .ms-Table .ms-TextField {
+      margin-bottom: 0px;
+    }
+    .mstr-BulkInsert .ms-TextField.is-disabled .ms-TextField-field {
+      background-color: #eaeaea;
+    }
+  </style>
+  ##
+  var lines, keyHeaders, inputDatas, beforEditInputDatas = null;
+  var countLabel = tmpl.ms.Label({});
+  var dialog = tmpl.ms.Dialog({title: 'Geocoding.. Wait.. ', content: countLabel});
+  var textArea = tmpl.ms.TextField({label: 'Data', type: 'textarea', name: 'csv', rows: 10,
+    inputEvent: {change: function(e, edata, tmplElem, scope) {
+      inputDatas = [];
+      var text = scope.input.value;
+      var separator = separatorChoice.value();
+      lines = text.split("\n");
+      keyHeaders = lines.shift().split(separator);
+      for(var i=0, length=lines.length; i < length; i++) {
+        var lineArray = lines[i].split(separator);
+        if (lineArray.length == 1) continue;
+        var lineJson = inputDatas[i] = {};
+        for(var j=0, keyLength=keyHeaders.length; j < keyLength; j++) {
+          if (keyHeaders[j]) lineJson[keyHeaders[j]] = lineArray[j] ? lineArray[j].trim() : '';
+        }
+      }
+      editorTable.reflash({items: inputDatas});
+      beforEditInputDatas = JSON.parse(JSON.stringify(inputDatas));
+      sessionStorage.setItem(sessionKey, text);
+    }}
+  });
+  var sessionKey = data.sessionKey || textArea._id;
+  data.sessionKey = sessionKey;
+  textArea.input.value = sessionStorage.getItem(sessionKey);
+
+  var updateResult = [];
+  var doUpdate = function(item, idx, maxUid) {
+    var updateObj = {};
+    if (!item._id || !item.uid) {
+      maxUid++;
+      item.uid = updateObj.uid = maxUid.toString();
+    }
+
+    var key = null;
+    for (var i=0, length=metaDataKeys.length; i < length; i++) {
+      key = metaDataKeys[i];
+      if (key == "button") continue;
+      updateObj[key] = item[key] || "";
+    }
+
+    trtrConn.reset().reqSave('reqSave', updateObj).request(function(saveData) {
+      item._id = item._id || saveData.reqSave._id;
+      _idInputs[idx].value = item._id;
+      uidInputs[idx].value = saveData.reqSave.uid;
+      updateResult[idx] = saveData.reqSave;
+    });
+    return maxUid;
+  }
+  var updateFunc = function(item, idx) {
+    trtrConn.reset().reqAggregate('uid', [{"$group": {"_id": "", "max_uid": {"$max": "$uid"}}}]).request(function(result) {
+      var maxUid = parseInt(result.uid[0].max_uid || 0);
+
+      if (Array.isArray(item)) {
+        item.forEach(function(singleItem, index) {
+          maxUid = doUpdate(singleItem, index, maxUid);
+        });
+      } else {
+        doUpdate(item, idx, maxUid);
+      }
+    });
+  }
+
+  var inputEvent = function(column, item, data) {
+    return {change: function(e, edata, tmplElem) {
+      var input = e.target;
+      var beforeValue = beforEditInputDatas[data.index][column.name] || '';
+      var value = item[column.name] = input.value || '';
+      if (value != beforeValue) {
+        input.style.backgroundColor = 'yellow';
+      } else {
+        input.style.backgroundColor = '';
+      }
+    }};
+  }
+  var uidInputs = [];
+  var _idInputs = [];
+  var filenoInputs = [];
+  var metaData = [
+    {name: "button", label: '登録', value: function(column, item, data, mode) {
+      var idx = data.index;
+      return tmpl.ms.Button({label: '登録', typeClass: 'primary', event: function() {
+        updateFunc(item, idx);
+      }}).element
+    }},
+    {name: "_id", label: "#_id", value: function(column, item, data, mode) {
+      var scope = tmpl.ms.TextField({name: '_id', value: item._id, class: 'is-disabled'});
+      _idInputs[data.index] = scope.input;
+      return scope.element;
+    }},
+    {name: "uid", label: "#uid", value: function(column, item, data, mode) {
+      var scope = tmpl.ms.TextField({name: 'uid', value: item.uid, class: 'is-disabled'});
+      uidInputs[data.index] = scope.input;
+      return scope.element;
+    }},
+    {name: "class", label:"区域種別", type: 'search', options: JSON.parse(localStorage.getItem('class')).value},
+    {name: "button", thClass: 'button', tdClass: 'button', value: function(column, item, data, mode) {
+      return tmpl.mstr.FilenoSearchButton({label: "検索", typeClass: 'primary', class: 'button', keyword: function() {
+          return item.town;
+        }, selectCallback: function(fileno) {
+          filenoInputs[data.index].value = fileno;
+          inputDatas[data.index].fileno = fileno
+        }}).element;
+    }},
+    {name: "fileno", label:"区域番号", value: function(column, item, data, mode) {
+      var scope = tmpl.ms.TextField({name: 'fileno', value: item.fileno, inputEvent: inputEvent(column, item, data)});
+      filenoInputs[data.index] = scope.input;
+      return scope.element;
+    }},
+    {name: "serial", label:"#serial"},
+    {name: "name", label:"名前"},
+    {name: "notice", label:"■備考（強調表示項目）"},
+    {name: "supplier", label:"情報元", type: 'search', options: JSON.parse(localStorage.getItem('supplier')).value},
+    {name: "congregation", label:"日本語会衆", type: 'search', options: JSON.parse(localStorage.getItem('congregation')).value},
+    {name: "zipcode", label:"郵便番号"},
+    {name: "button", thClass: 'button2', tdClass: 'button2', value: function(column, oitem, data, mode, tmplScope) {
+      return tmpl.ms.Button({label: "geocoding", typeClass: 'primary', class: 'button2', event: function() {
+        geocoding(oitem, function(result, item, address) {
+          addressParserWithZip(result[0], item, function() {
+            tmplScope.reflash({item: item});
+          });
+        });
+      }}).element;
+    }},
+    {name: "prefecture", label:"都道府県"},
+    {name: "cityward", label:"市区名"},
+    {name: "town", label:"町名"},
+    {name: "phonetic_town", label:"町名フリガナ"},
+    {name: "chome", label:"丁目"},
+    {name: "banchi", label:"番地"},
+    {name: "gou", label:"号"},
+    {name: "address2", label:"住所2"},
+    {name: "lat", label:"緯度"},
+    {name: "lng", label:"経度"},
+    {name: "tel", label:"電話番号"},
+    {name: "description", label:"備考", tdClass: 'description'},
+    {name: "lastvisit", label:"最終訪問日"},
+    {name: "lastmet", label:"最終在宅日"},
+    {name: "link", label:"WEBページ"}
+  ];
+  var metaDataKeys = metaData.map(function(meta) {
+    return meta.name;
+  });
+
+  metaData.forEach(function(column) {
+    column.value = column.value ? column.value : function(column, item, data, mode) {
+      return tmpl.ms.TextField({name: column.name, value: item[column.name], inputEvent: inputEvent(column, item, data)}).element;
+    }
+  });
+  
+  var editorTable = tmpl.msbr.EditorTable({metaData: metaData});
+  var separatorChoice = tmpl.ms.ChoiceFieldGroup({
+    name: 'separator',
+    type: 'radio',
+    value: '\t',
+    items: [
+      {label: 'csv', value: ","},
+      {label: 'tsv', value: "\t"}
+    ]
+  });
+  
+  var geocodingCount = 0;
+  var geocoder = new google.maps.Geocoder();
+  var geocoding = function(data, callback) {
+    var address = (data.prefecture || '') + (data.cityward || '') + (data.town || '')
+      + [data.chome, data.banchi, data.gou].filter(Boolean).join('-') + ' ' + (data.address2 || '');
+    geocoder.geocode({'address': address, region: 'ja'}, function(results, status) {
+      geocodingCount--;
+      if (status === google.maps.GeocoderStatus.OK) {
+        //if (callback) callback.call(results[0].geometry.location);
+        if (results[0]) {
+          if (callback) callback(results, data, address);
+        } else {
+          alert("no results for " + address);
+        }
+      } else {
+        alert('Geocode was not successful for the following reason: ' + status);
+      }
+    });
+    return address;
+  }
+
+  var fieldKeys = Array.prototype.filter.call(Object.keys(trtr_fields), function(key) {
+      return trtr_fields[key].address_component_key;
+  });
+  var addressParserWithZip = function(address, item, callback) {
+  /*
+    var locality = new Array();
+    var sublocality = new Array();
+    address.address_components.forEach(function(addr) {
+      if (addr.types.includes('locality')) {
+        if (addr.types.includes('ward')) {
+          locality[1] = addr.long_name;
+        } else {
+          locality[0] = addr.long_name;
+        }
+      } else if (addr.types.includes('sublocality_level_3') || addr.types.includes('sublocality_level_4') || addr.types.includes('sublocality_level_5')) {
+        sublocality.push(toHan(addr.long_name));
+      } else if (addr.types.includes('sublocality_level_2')) {
+        item.chome = toHan(addr.long_name);
+      }
+    });
+    fieldKeys.forEach(function(fieldKey) {
+      item[fieldKey] = null;
+      address.address_components.forEach(function(addr) {
+        if (addr.types.includes(trtr_fields[fieldKey].address_component_key)) {
+          item[fieldKey] = addr.long_name;
+        }
+      });
+    });
+    item.cityward = locality.join('');
+    sublocality.reverse();
+    item.banchi = sublocality[0] || '';
+    item.gou = (sublocality[1] || '') + (sublocality[2] ? " -" + sublocality[2] : "" ); if (item.address3)
+              item.address2=(item.address2 || '' ) + item.address3; */ var latlng=address.geometry.location;
+              item.lat=latlng.lat(); item.lng=latlng.lng(); addressParser(address, function(type, fieldKey, value) {
+              item[fieldKey]=value; }) zipToAddress(item.zipcode, function(type, fieldKey, value) {
+              item.phonetic_town=value; callback(); }); } ## <div class="mstr-BulkInsert">
+              <div class="inputArea">
+                ##%separatorChoice##
+                ##%textArea##
+              </div>
+              <div class="controls">
+                ##/*tmpl.ms.Button({label: 'Address', typeClass: 'primary', event: function() {
+                document.body.appendChild(dialog.element);
+                var dataSize = inputDatas.length;
+                geocodingCount = dataSize;
+
+                var loop = function(idx) {
+                var doAddress = geocoding(inputDatas[idx], function(result, item, address) {
+                addressParser(result[0], item);
+                if (geocodingCount === 0) {
+                setTimeout(function() {
+                editorTable.reflash({items: inputDatas});
+                beforEditInputDatas = JSON.parse(JSON.stringify(inputDatas));
+                dialog.remove();
+                }, 2000);
+                } else {
+                countLabel.reflash({label: dataSize + ' / ' + (idx + 1) + ' / ' + geocodingCount + ' ' + doAddress});
+                setTimeout(function() {
+                loop(idx+1);
+                }, 500);
+                }
+                });
+                }
+                loop(0);
+                }})*/##
+                ##%tmpl.ms.Button({label: 'Update Data', style: 'float: right;', typeClass: 'primary', event: function()
+                {
+
+                if (!confirm('Confirm Update ?')) {
+                return;
+                }
+                updateResult = [];
+                updateFunc(inputDatas);
+
+                /*
+                trtrConn.reset().reqAggregate('uid', [{"$group": {"_id": "", "max_uid": {"$max":
+                "$uid"}}}]).request(function(result) {
+                var maxUid = parseInt(result.uid[0].max_uid || 0);
+                inputDatas.forEach(function(item, idx) {
+                if (!item._id || !item.uid) {
+                maxUid++;
+                item.uid = maxUid.toString();
+                }
+                trtrConn.reset().reqSave('reqSave', item).request(function(saveData) {
+                item._id = item._id || saveData.reqSave._id;
+                _idInputs[idx].value = item._id;
+                uidInputs[idx].value = saveData.reqSave.uid;
+                });
+                });
+                });
+                */
+
+                }})##
+                ##%tmpl.mstr.CsvDownLoadButton({
+                label: 'CSV',
+                style: 'float: right;',
+                typeClass: '',
+                fileName: function() {
+                return 'bulk_result_' + bridge.date.dateStr.getNowDate('yyyyMMdd_HHmmss') + '.csv';
+                },
+                content: function(callback) {
+                callback(updateResult);
+                }
+                })##
+              </div>
+              <div class="tableArea overflow-scroll">
+                ##%editorTable##
+              </div>
+              </div>
+          </template>
+
+          <template id="mstr-FilenoSearchButton">
+            ##
+            var keyword = data.keyword;
+            var selectCallback = data.selectCallback;
+            data.event = function() {
+            if (!keyword) return;
+            var keywordStr = keyword();
+            if (!keywordStr) return;
+            trtrConn.reset().reqList('list', {town: {'$regex': keywordStr}}).request(function(result) {
+            var dialog = tmpl.ms.Dialog({
+            content: tmpl.msbr.EditorTable({
+            metaData: [
+            {name: "button", label: "選択", value: function(column, item, data, mode) {
+            return tmpl.ms.Button({label: item.fileno, event: function() {
+            selectCallback(item.fileno);
+            dialog.remove();
+            }}).element;
+            }},
+            {name: "uid", label: '#uid'},
+            {name: "name", label: 'お名前'},
+            {name: "address", label: "住所", value: function(column, item, data, mode) {
+            var address = (item.prefecture || '') + (item.cityward || '') + (item.town || '')
+            + [item.chome, item.banchi, item.gou].filter(Boolean).join('-') + ' ' + (item.address2 || '');
+            return address;
+            }}
+            ],
+            items: result.list
+            })
+            });
+            document.body.appendChild(dialog.element);
+
+            });
+
+            }
+            ##
+            ##%tmpl.ms.Button(data)##
+          </template>
+
+          <template id="mstr-AppDock">
+            ##
+            var pivot = tmpl.ms.Pivot({items: [], typeClass: 'tabs'});
+            var items = pivot.data.items;
+            tmplScope.push = function(label, app) {
+            var item = {
+            icon: 'x',
+            iconEvent: function() {
+            delete app.remove();
+            delete tmplScope.remove1(item);
+
+            /*
+            item = null;
+            app = null;
+            label = null;
+            */
+
+            item = void 0;
+            app = void 0;
+            label = void 0;
+
+            /*
+            delete item;
+            delete app;
+            delete label;
+            */
+
+            },
+            label: label,
+            clickCallback: function() {
+            app.element.click();
+            }
+            };
+            items.push(item);
+            pivot.reflash({items: items});
+            return item;
+            };
+            tmplScope.remove1 = function(item) {
+            items.splice(items.indexOf(item), 1);
+            pivot.reflash({items: items});
+
+            //item = null;
+            item = void 0;
+            //delete item;
+            };
+            ##
+            ##%pivot##
+          </template>
+
+          <template id="mstr-Window">
+            ##
+            var appDock = data.appDock;
+            var brwin = tmpl.brui.Window(Object.assign({
+            style: 'min-width: 770px; min-height: 500px',
+            clickCallback: function() {
+            if (appDockItem) appDockItem.select();
+            },
+            windowClose: {clickCallback: function() {
+            delete appDock.remove1(appDockItem);
+            delete tmplScope.remove();
+            /*
+            remove = null;
+            appDock = null;
+            brwin = null;
+            appDockItem = null;
+            */
+
+            remove = void 0;
+            appDock = void 0;
+            brwin = void 0;
+            appDockItem = void 0;
+
+            /*
+            delete remove;
+            delete appDock;
+            delete brwin;
+            delete appDockItem;
+            */
+            }}
+            }, data));
+
+            var appDockItem = appDock.push(data.title, brwin);
+            appDockItem.select();
+            tmplScope.appDockItem = appDockItem;
+            var remove = tmplScope.remove;
+            tmplScope.remove = function() {
+            delete appDock.remove1(appDockItem);
+            remove();
+            /*
+            remove = null;
+            appDock = null;
+            brwin = null;
+            appDockItem = null;
+            */
+
+            remove = void 0;
+            appDock = void 0;
+            brwin = void 0;
+            appDockItem = void 0;
+
+            /*
+            delete remove;
+            delete appDock;
+            delete brwin;
+            delete appDockItem;
+            */
+            }
+            ##
+            ##%brwin##
+          </template>
+
+          <template id="mstr-FilenoEditor">
+            <style id="style-mstr-FilenoEditor">
+              .mstr-FilenoEditor .ms-TextField.fileno {
+                float: left;
+                width: calc(100% - 306px);
+              }
+
+              .mstr-FilenoEditor .marker-label {
+                min-width: 32px;
+                height: 6px;
+                border: 0.5px solid #ffffff;
+                border-radius: 2px;
+                text-align: center;
+                line-height: 6px;
+                font-size: 7px;
+                color: #ffffff;
+                padding: 1px;
+                font-weight: 100;
+                white-space: nowrap;
+              }
+
+              .mstr-FilenoEditor .fileTablesDiv {
+                height: calc(100% - 160px);
+                overflow-y: auto;
+                background-color: #eee;
+              }
+            </style>
+            ##
+            var fileStatusConn = new bridge.Connector({dataName : 'trtr_fileno_status'});
+            var metaData = [
+            {name: "uid", label: 'UID'},
+            {name: "fileno", label: 'fileno'},
+            {name: "serial", label: 'serial'},
+            {name: "afterFileno", label: 'after fileno'},
+            ];
+
+            var tables = {};
+            var changedDatas = {};
+            var resultDatas = null;
+            var dragTarget = null;
+            var dragTargetData = null;
+            var dragTargetScope = null;
+
+            var targetDragEvent = {
+            load: function(target, edata) {
+            target.dataset.uid = edata.sel.uid;
+            if (edata.sel.pointed) target.classList.add('pointed');
+            if (edata.sel.afterFileno) target.classList.add('checked');
+            },
+            dragstart: function(e, edata, tmplElem, tableScope) {
+            dragTarget = e.target;
+            dragTargetData = edata;
+            dragTargetScope = tableScope.divScope;
+            e.target.style.opacity = '0.4';
+            },
+            dragend: function(e) {
+            e.target.style.opacity = '1';
+            }
+            }
+
+            var tableDragEvent = {
+            dragenter: function(e, edata, tmplElem) {
+            tmplElem.classList.add('over');
+            },
+            dragleave: function(e, edata, tmplElem) {
+            tmplElem.classList.remove('over');
+            },
+            dragover: function(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+            },
+            drop: function(e, edata, tmplElem, tableScope) {
+            e.stopPropagation();
+            var target_id = dragTargetData.sel._id;
+            var item = dragTargetData.sel;
+            if (item.fileno == edata.fileno || edata.fileno == 'uid_list') {
+            delete changedDatas[target_id];
+            delete item.afterFileno;
+            } else {
+            item.afterFileno = edata.fileno;
+            item.serial = '';
+            changedDatas[target_id] = item;
+            }
+
+            var beforeFileArray = resultDatas[dragTargetData.data.fileno];
+            beforeFileArray.splice(beforeFileArray.indexOf(item), 1);
+            resultDatas[edata.fileno].unshift(item);
+
+            var marker = afterMap.markerArray.find(function(marker) {
+            return marker.item._id == target_id;
+            });
+
+            var colorIndex = colorIndexArray.indexOf(item.afterFileno || item.fileno);
+            //var icon = setIcon( (item.afterFileno || item.fileno) + '|' + item.uid, colorArray[colorIndex]);
+            //marker.setIcon(icon);
+            marker.icon.fillColor = hexToRGB('#' + colorArray[colorIndex], 0.8);
+            marker.setIcon(marker.icon);
+            marker.labelStyle.background = hexToRGB('#' + colorArray[colorIndex], 0.8);
+            marker.label.setStyles();
+            dragTargetScope.reflash();
+            tableScope.reflash();
+            }
+            }
+
+            var colorArray = null;
+            var colorIndexArray = [];
+            var reflashMap = function(mapScope, resultData, before) {
+            if (before) colorArray = [];
+            var items = [];
+            colorIndexArray = [];
+            (mapScope.data.items || items).length = 0;
+            Object.keys(resultData).forEach(function(fileno) {
+
+            var colorIndex = colorIndexArray.indexOf(fileno);
+            if (colorIndex == -1) {
+            colorIndexArray.push(fileno);
+            colorIndex = colorIndexArray.length - 1;
+            if (before) {
+            var color = ('00000'+(Math.random()*(1<<24)|0).toString(16)).slice(-6); colorArray[colorIndex]=color; } }
+              resultData[fileno].forEach(function(item) { var colorIndex=colorIndexArray.indexOf(item.afterFileno ||
+              item.fileno); if (colorIndex==-1) { colorIndexArray.push(item.afterFileno || item.fileno);
+              colorIndex=colorIndexArray.length - 1; if (before) { var
+              color=('00000'+(Math.random()*(1<<24)|0).toString(16)).slice(-6); colorArray[colorIndex]=color; } } var
+              markerColor='#' + colorArray[colorIndex]; var marker={ obj: item, lat: item.lat, lng: item.lng, uid:
+              item.uid, _id: item._id, objetClass: MarkerWithLabel, option: { draggable: true, animation:
+              google.maps.Animation.DROP, position: new google.maps.LatLng(item.lat, item.lng), title: item.fileno
+              + ' / ' + item.uid, icon: { //url: 'http://image.flaticon.com/icons/svg/252/252025.svg' ,
+              //path: 'M0-48c-9.8 0-17.7 7.8-17.7 17.4 0 15.5 17.7 30.6 17.7 30.6s17.7-15.4 17.7-30.6c0-9.6-7.9-17.4-17.7-17.4z'
+              ,
+              //path: 'M17.07,2.93c-3.906-3.906-10.234-3.906-14.141,0c-3.906,3.904-3.906,10.238,0,14.141     c0,0,7.066,6.93,7.066,14.93c0-8,7.074-14.93,7.074-14.93C20.977,13.168,20.977,6.834,17.07,2.93z M9.996,14.006     c-2.207,0-3.996-1.789-3.996-4s1.789-4,3.996-4c2.215,0,4.004,1.789,4.004,4S12.211,14.006,9.996,14.006z'
+              ,
+              path: 'M44.7,50.6v24.9h3.4V50.6c8.2-0.8,14.5-7.8,14.5-16.1c0-8.9-7.3-16.2-16.2-16.2s-16.2,7.3-16.2,16.2   C30.2,42.8,36.6,49.7,44.7,50.6z'
+              , //path: google.maps.SymbolPath.BACKWARD_CLOSED_ARROW, fillColor: markerColor, fillOpacity: 1,
+              strokeColor: '#ffffff' , strokeWeight: 0.8, strokeOpacity: 1, scale: 0.3, //scaledSize: new
+              google.maps.Size(80, 80), //origin: new google.maps.Point(0, 0), anchor: new google.maps.Point(47, 74) },
+              labelContent: item.fileno + ' / ' + item.uid, labelAnchor: new google.maps.Point(18, -4),
+              labelClass: "marker-label" , labelStyle: { background: hexToRGB(markerColor, 0.8), }, labelInBackground:
+              false, }, event: before ? null : { click: function() { var self=this; var
+              element=fileTablesDiv.querySelector('tr[data-uid="' + self.item.uid + '" ]'); if (self.getAnimation()) {
+              self.setAnimation(null); if (element) { self.item.obj.pointed=false; element.classList.remove('pointed');
+              //element.parentElement.parentElement.parentElement.scrollTop=element.offsetTop; } } else {
+              self.setAnimation(google.maps.Animation.BOUNCE); if (element) { self.item.obj.pointed=true;
+              element.classList.add('pointed');
+              element.parentElement.parentElement.parentElement.scrollTop=element.offsetTop; } } } } };
+              items.push(marker); /* items.push({ _id: item._id, uid: item.uid, obj: item, fileno: item.fileno, class:
+              item.class, title: item.fileno + ' / ' + item.uid, lat: item.lat, lng: item.lng, draggable: true, //icon:
+              setIcon(item.fileno + '|' + item.uid, colorArray[colorIndex]), icon: {
+              path: 'M21,0.5H3c-1.65,0-3,1.35-3,3v11c0,1.65,1.35,3,3,3h2v6l6-6h10c1.65,0,3-1.35,3-3v-11C24,1.85,22.65,0.5,21,0.5'
+              , fillColor: '#' + colorArray[colorIndex], fillOpacity: 1, strokeColor: '' , strokeWeight: 0.4,
+              strokeOpacity: 0.5, //size: new google.maps.Size(45, 45), //origin: new google.maps.Point(0, 0), //anchor:
+              new google.maps.Point(0, 20), //scaledSize: new google.maps.Size(20, 20), labelOrigin: new
+              google.maps.Point(9, 8) }, label: { text: item.fileno + '<br />' + item.uid, fontWeight: 'bold' ,
+              fontSize: '8px' , fontFamily: '"Courier New", Courier,Monospace' , color: 'white' }, event: before ? null
+              : { click: function() { var self=this; var
+              element=fileTablesDiv.querySelector('tr[data-uid="' + self.item.uid + '" ]'); if (self.getAnimation()) {
+              self.setAnimation(null); if (element) { self.item.obj.pointed=false; element.classList.remove('pointed');
+              //element.parentElement.parentElement.parentElement.scrollTop=element.offsetTop; } } else {
+              self.setAnimation(google.maps.Animation.BOUNCE); if (element) { self.item.obj.pointed=true;
+              element.classList.add('pointed');
+              element.parentElement.parentElement.parentElement.scrollTop=element.offsetTop; } } } } }); */ }); });
+              mapScope.reflash({items: items}); if (!before) { var selectClearButton=tmpl.ms.Button({label: 'Clear' ,
+              typeClass: 'primary' , style: 'position: absolute; bottom: 0px;' , event: function() {
+              afterMap.markerArray.filter(function(marker) { return marker.item.obj.pointed; }).map(function(marker) {
+              marker.setAnimation(null); marker.item.obj.pointed=false; }); var
+              pointed=fileTablesDiv.querySelectorAll('.pointed'); Array.prototype.forEach.call(pointed, function(ele) {
+              ele.classList.remove('pointed'); }); }}); mapScope.element.appendChild(selectClearButton.element); } };
+              var dataSearch=function() { while (fileTablesDiv.firstElementChild)
+              fileTablesDiv.removeChild(fileTablesDiv.firstElementChild); var
+              _searchIndex=searchIndexField.input.value.trim(); var _searchUid=searchUidField.input.value.trim(); if
+              (_searchIndex) { var _searchIndexArray=_searchIndex.split(','); trtrIndexConn.reset().reqList('index',
+              {_id: {$in: _searchIndexArray}}).request(function(result) { if (!result.index) return; var trtr_ids=[];
+              result.index.forEach(function(target) { trtr_ids=trtr_ids.concat(target.trtr_ids); });
+              searchIndexField.input.value="" ; searchUidField.input.value=trtr_ids.join(','); dataSearch(); }); /*
+              trtrIndexConn.reset().reqData('index', _searchIndex).request(function(result) { if (!result.index) return;
+              searchIndexField.input.value="" ; searchUidField.input.value=result.index.trtr_ids; dataSearch(); }); */
+              return; } var filenoString=filenosInput.value.split(' ').join('');
+    if (filenoString == "" && _searchUid == "") return;
+
+    var conn = trtrConn.reset();
+    if (filenoString) {
+      var filenoArray = filenoString.split(' ,'); var printOnly=printOnlyField.input.checked;
+              filenoArray.forEach(function(fileno) { var query={fileno: fileno}; if (printOnly) {
+              //query['serial']={$gt: "0" }; query['$or']=[{serial: {$gt: "0" }}, {serial: {$eq: "" }}] }
+              conn.reqList(fileno, query, {sort: {serial: 1}}); }); } if (_searchUid) { var
+              _searchUidArray=_searchUid.split(' ').join('').split(' ,'); if (_searchUidArray.length> 1) {
+              _searchUid = {$in: _searchUidArray};
+              }
+
+              var query = {$or: [{_id: _searchUid}, {uid: _searchUid}]};
+              if (printOnly) {
+              query = {$and: [query, {$or: [{serial: {$gt: "0"}}, {serial: {$eq: ""}}]}]};
+              }
+              conn.reqList('uid_list', query, {sort: {uid: 1}});
+              }
+
+              var idsChecker = [];
+              conn.request(function(result) {
+              resultDatas = result;
+              Object.keys(resultDatas).forEach(function(fileno) {
+              if (fileno != 'uid_list') {
+              idsChecker = idsChecker.concat(resultDatas[fileno].map(function(x) {return x._id}));
+              }
+              });
+
+              var uid_list = resultDatas['uid_list'];
+              if (uid_list) {
+              resultDatas['uid_list'] = uid_list.filter(function(x) {
+              return idsChecker.indexOf(x._id) < 0; }); } reflashMap(beforeMap, resultDatas, true); reflashMap(afterMap,
+                resultDatas, false); fileStatusConn.reqList('filenoList', [{fileno: {$in: filenoArray}}, {statusList: {
+                $slice: -1 }}], {sort : {fileno: 1}}).request(function(statusResult) { var filenoListItems={};
+                statusResult.filenoList.forEach(function(item) { var lastStatus=item.statusList &&
+                item.statusList.length> 0 ? item.statusList[item.statusList.length - 1] : {};
+                var statusLabel = tmpl.ms.Label({label: lastStatus.status}).element;
+                statusLabel.style.color = colorCode[lastStatus.status];
+                filenoListItems[item.fileno] = statusLabel;
+                });
+
+                Object.keys(result).forEach(function(fileno) {
+                var markerColor = '#' + colorArray[colorIndexArray.indexOf(fileno)];
+                var table = tmpl.mstr.FilenoEditorTable({fileno: fileno, markerColor: markerColor, status:
+                filenoListItems[fileno], items: result[fileno], metaData: metaData, event: tableDragEvent,
+                rowSelectEvent: targetDragEvent, dataSearch: dataSearch});
+                fileTablesDiv.appendChild(table.element);
+                });
+                });
+                });
+                };
+
+                var beforeMap = tmpl.google.mapmarkerview({});
+                var afterMap = tmpl.google.mapmarkerview({});
+                var fileTablesDiv = tmpl.brui.Div({class: 'fileTablesDiv'}).element;
+
+                var printOnlyField = tmpl.ms.ChoiceField({
+                type: 'checkbox',
+                style: 'float: left;',
+                label: 'remove 0',
+                checked: true
+                });
+
+                var filenos = tmpl.ms.TextField({label: 'fileno : ', typeClass: 'underlined', class: 'fileno',
+                enterKeyEvent: function(e) {
+                dataSearch();
+                }});
+                var filenosInput = filenos.input;
+
+                var searchIndexField = tmpl.ms.TextField({label: 'index : ', typeClass: 'underlined', class: '',
+                enterKeyEvent: function(e) {
+                dataSearch();
+                }});
+
+                var searchUidField = tmpl.ms.TextField({label: 'uid, oid : ', typeClass: 'underlined', class: '',
+                enterKeyEvent: function(e) {
+                dataSearch();
+                }});
+
+                var searchButton = tmpl.ms.Button({label: '検索', typeClass: 'primary', event: function() {
+                changedDatas = {};
+                dataSearch();
+                }});
+
+                var submitButton = tmpl.ms.Button({label: '変更を反映', typeClass: '', style: 'float: left; margin-right:
+                30px', event: function() {
+                var items = [];
+                Object.keys(changedDatas).forEach(function(key) {
+                items.push(changedDatas[key]);
+                });
+
+                var dialog = tmpl.ms.Dialog({
+                content: tmpl.ms.Table({
+                metaData: metaData,
+                items: items
+                }),
+                okEvent: function() {
+                if (confirm('更新しますか？')) {
+                var conn = trtrConn.reset();
+                items.forEach(function(item) {
+                conn.reqUpdate(item._id, item._id, {fileno: item.afterFileno, serial: ''});
+                });
+                conn.request(function(result) {
+                if (result.error) {
+                alert(result.erro);
+                }
+                dataSearch();
+                dialog.remove();
+                changedDatas = {};
+                alert('更新しました。');
+                });
+                }
+                }
+                });
+                document.body.appendChild(dialog.element);
+                }});
+                /*
+                var layout = tmpl.brui.SplitterLayout({items: [{
+                content: tmpl.brui.SplitterLayout({items: [beforeMap, afterMap]}),
+                span: 2
+                },{
+                content: [submitButton, printOnlyField, filenos, searchButton, searchIndexField, searchUidField,
+                fileTablesDiv],
+                span: 3
+                }], direction: 'vertical', class: 'mstr-FilenoEditor'});
+                */
+
+                var layout = tmpl.brui.SplitterLayout({
+                items: [afterMap, [submitButton, printOnlyField, filenos, searchButton, searchIndexField,
+                searchUidField, fileTablesDiv]],
+                class: 'mstr-FilenoEditor',
+                span: 2});
+                ##
+                ##%layout##
+          </template>
+
+          <template id="mstr-FilenoEditorTable">
+            <style id="style-mstr-FilenoEditorTable">
+              .mstr-FilenoEditorTable {
+                width: 220px;
+                float: left;
+                margin-right: 4px;
+                border: 1px solid #c8ccd0;
+                background-color: #ffffff;
+              }
+
+              .mstr-FilenoEditorTable .headerDiv {
+                border-bottom: 1px solid #c8ccd0;
+              }
+
+              .mstr-FilenoEditorTable .headerDiv .ms-Label {
+                display: initial;
+              }
+
+              .mstr-FilenoEditorTable .headerDiv .command {
+                float: right;
+              }
+
+              .mstr-FilenoEditorTable .headerDiv .command .ms-Button {
+                height: 20px;
+                line-height: 20px;
+              }
+
+              .mstr-FilenoEditorTable .tableDiv {
+                overflow-y: auto;
+                height: 180px;
+              }
+
+              /*
+    .mstr-FilenoEditorTable.over {
+      border: 1px dashed #b4009e;
+    }
+    */
+              .mstr-FilenoEditorTable table tr.pointed {
+                background-color: #F7BE81;
+              }
+
+              .mstr-FilenoEditorTable table tr.checked {
+                background-color: #b3d6f2;
+              }
+
+              .mstr-FilenoEditorTable table td {
+                cursor: move;
+              }
+            </style>
+            ##
+            var table = tmpl.ms.Table({fileno: data.fileno, items: data.items, metaData: data.metaData, rowSelectEvent:
+            data.rowSelectEvent});
+            table.divScope = tmplScope;
+            tmplScope.getTable = function() {
+            return table;
+            }
+            var trs = table.element.querySelectorAll('tr');
+            for (var i=0, length = trs.length; i < length; i++) { trs[i].draggable=true; } ## <div
+              class="mstr-FilenoEditorTable" data-bridge-event="##:data.event##">
+              <div class="headerDiv">
+                <span style="background-color: ##=data.markerColor##;">&nbsp;&nbsp;</span>##=data.fileno##
+                ##%data.status## (##=data.items.length##)
+                <div class="command">
+                  ##%tmpl.mstr.CommandIcon({icon: 'sortLines', typeClass:'command', event: function() {
+                  if (confirm(data.fileno + 'のserialを更新しますか？\n filenoの変更を反映してから実行してください。')) {
+                  resetSerial(data.fileno, data.dataSearch);
+                  }
+                  }})##
+                </div>
+              </div>
+              <div class="tableDiv">
+                ##%table##
+              </div>
+              </div>
+          </template>
+
+          <template id="mstr-CommandIcon">
+            <style id="style-mstr-CommandIcon">
+              .mstr-CommandIcon .ms-Button-label {
+                display: none;
+              }
+            </style>
+            ##
+            var mouseEvent = {
+            mouseover: function(e, edata, tmplElem) {
+            tmplElem.querySelector('.ms-Button-label').classList.add('ms-u-slideRightIn20');
+            tmplElem.querySelector('.ms-Button-label').style.display = 'inline';
+            },
+            mouseout: function(e, edata, tmplElem) {
+            tmplElem.querySelector('.ms-Button-label').style.display = 'none';
+            }
+            }
+            ##
+            ##%tmpl.ms.Button({label: data.label, icon: data.icon, class: 'mstr-CommandIcon', typeClass: data.typeClass
+            || 'command', event: [data.event, mouseEvent]})##
+          </template>
+
+          <template id="mstr-backendSetting">
+            <style id="style-mstr-backendSetting">
+              .mstr-backendSetting {
+                height: 100%;
+              }
+
+              .mstr-backendSetting .content {
+                height: calc(100% - 41px);
+                border-top: 1px solid #9E9E9E;
+              }
+            </style>
+            ##
+            var backendSettingConn = new bridge.Connector({dataName : 'backend_setting'});
+            var pivot = tmpl.ms.Pivot({
+            clickCallback: function(e, clickData, selected) {
+            var tmpl = bridge.tmpl('mstr-trtrSetting-' + selected.type);
+            tmpl(Object.assign(selected, {backendSettingConn: backendSettingConn}), content);
+            },
+            items: [
+            {label: 'preset 設定', type: 'ListType1', _id: 'trtr_update_preset', valueName: 'preset_list', formTmplName:
+            'TrtrUpdatePreset-Form', active: true},
+            {label: 'short key input 設定', type: 'ListType1', _id: 'trtr_short_key_input', valueName: 'list',
+            formTmplName: 'TrtrShortCutInput-Form'}
+            ], typeClass: 'tabs'});
+            ##
+            <div class="mstr-backendSetting">
+              ##%pivot##
+              <div class="content" data-bridge-var="##:content##"></div>
+            </div>
+            ###
+            pivot.data.items[0].select();
+            ##
+          </template>
+          <template id="mstr-trtrSetting-ListType1">
+            <style id="style-mstr-trtrSetting-ListType1">
+              .mstr-trtrSetting-ListType1 {
+                height: 100%;
+              }
+
+              .mstr-trtrSetting-ListType1 div.buttons button {
+                width: 100%;
+                margin-left: 0px;
+                margin-top: 1px;
+                margin-bottom: 1px;
+              }
+            </style>
+            ##
+            var _id = data._id;
+            var valueName = data.valueName;
+            var formTmplName = data.formTmplName;
+
+            var backendSettingConn = data.backendSettingConn;
+            var presetButtonDiv = tmpl.br.Div({class: 'buttons'}).element;
+            var presetContentDiv = tmpl.br.Div({class: 'content'});
+            var newButton = tmpl.ms.Button({label: 'ADD NEW', event: function() {
+            bridge.tmpl('mstr-trtrSetting-' + formTmplName)({backendSettingConn: backendSettingConn, parent: tmplScope,
+            setting_id: _id, valueName: data.valueName}, presetContentDiv.element);
+            }});
+            presetButtonDiv.appendChild(newButton.element);
+
+            var layout = tmpl.brui.SplitterLayout({items: [{
+            content: presetButtonDiv,
+            span: 1
+            }, {
+            content: presetContentDiv,
+            span: 4
+            }]});
+
+            var operator = {};
+            operator[valueName] = 1;
+            backendSettingConn.reqList('setting', [{'_id': _id}, operator]).request(function(result) {
+            var items = result.setting && result.setting[0] && result.setting[0][valueName] ?
+            result.setting[0][valueName] : [];
+
+            while (presetButtonDiv.firstChild) presetButtonDiv.removeChild(presetButtonDiv.firstChild);
+            presetButtonDiv.appendChild(newButton.element);
+            items.forEach(function(item) {
+            var button = tmpl.ms.Button({label: item.label, event: function() {
+            bridge.tmpl('mstr-trtrSetting-' + formTmplName)(Object.assign(item, {backendSettingConn: backendSettingConn,
+            parent: tmplScope, setting_id: _id, valueName: data.valueName}), presetContentDiv.element);
+            }});
+            presetButtonDiv.appendChild(button.element);
+            });
+            });
+            ##
+            <div class="mstr-trtrSetting-ListType1">##%layout##</div>
+          </template>
+
+
+          <template id="mstr-trtrSetting-Update-Button">
+            ##
+            var setting_id = data.setting_id;
+            var item_id = data._id;
+            var valueName = data.valueName;
+            var parent = data.parent;
+            var callback = data.callback;
+
+            var backendSettingConn = data.backendSettingConn;
+            ##
+            ##%tmpl.ms.Button({label: 'UPDATE', typeClass: 'primary', style: 'float: right;', event: function() {
+            var formObj = bridge.form.editor(parent.element, {});
+            var values = formObj.values;
+            var keys = [].concat(values.key);
+            var value = [].concat(values.value);
+            var items = [];
+            keys.forEach(function(key, idx) {
+            if (key) items.push({key: key, value: value[idx]});
+            });
+            if (items.length > 0) values.items = items;
+            delete values.key;
+            delete values.value;
+
+            if (values._id) {
+            var _id = values._id;
+            var query = {_id: setting_id};
+            query[valueName + '._id'] = values._id;
+            var operatorSub = {};
+            operatorSub[valueName + '.$'] = values;
+            backendSettingConn.reqUpdateOperator('update', query, {$set: operatorSub}).request(function(result) {
+            if (callback) callback();
+            });
+            } else {
+            values = Object.assign(values, {_id: new Date().getTime().toString(), updated: new Date()});
+            var operatorSub = {};
+            operatorSub[valueName] = values;
+            backendSettingConn.reqUpdateOperator('update', {'_id': setting_id}, {$push:
+            operatorSub}).request(function(result) {
+            if (callback) callback();
+            });
+            }
+            }})##
+          </template>
+
+          <template id="mstr-trtrSetting-Delete-Button">
+            ##
+            var setting_id = data.setting_id;
+            var item_id = data._id;
+            var valueName = data.valueName;
+            var callback = data.callback;
+
+            var backendSettingConn = data.backendSettingConn;
+            ##
+            ##%tmpl.ms.Button({label: 'DELETE', typeClass: '', style: 'float: right;', event: function() {
+            if (confirm('削除しますか？')) {
+            backendSettingConn.reqUpdateOperator('delete',
+            {'_id': setting_id},
+            {$pull: {preset_list: {_id: item_id}}}).request(function(result) {
+            if (callback) callback();
+            });
+            }
+            }})##
+          </template>
+
+
+          // https://docs.mongodb.com/v3.4/reference/operator/update/positional/
+          <template id="mstr-trtrSetting-TrtrUpdatePreset-Form">
+            ##
+            var setting_id = data.setting_id;
+            var valueName = data.valueName;
+
+            var backendSettingConn = data.backendSettingConn;
+            var parent = data.parent;
+            var rebuild = function() {
+            backend_setting_stroage.rebuild(null, function() {
+            backendSetting.trtrUpdatePresetData = backend_setting_stroage.getByKey('trtr_update_preset').preset_list;
+            parent.reflash();
+            });
+            }
+            ##
+            <div class="mstr-trtrSetting-TrtrUpdatePreset-Form">
+              ##%tmpl.ms.TextField({label: '_id', name: '_id', value: data._id, disabled: true})##
+              ##%tmpl.ms.TextField({label: 'Label', name: 'label', value: data.label, typeClass: 'underlined', style:
+              'width: 50%'})##
+              <div class="fields" data-bridge-var="##:fields##">
+                ##(data.items || []).forEach(function(item) {##
+                ##%tmpl.mstr.trtrSettingTrtrUpdatePresetFormField(Object.assign(item, {}))##
+                ##});##
+              </div>
+              ##%tmpl.ms.Button({label: 'ADD LINE', event: function() {
+              var field = tmpl.mstr.trtrSettingTrtrUpdatePresetFormField({});
+              fields.appendChild(field.element);
+              }})##
+              ##%tmpl.mstr.trtrSettingUpdateButton(Object.assign(data, {parent: tmplScope, callback: rebuild}))##
+              ##%data._id ? tmpl.mstr.trtrSettingDeleteButton(Object.assign(data, {callback: rebuild})) : null##
+            </div>
+          </template>
+
+          <template id="mstr-trtrSetting-TrtrUpdatePreset-Form-Field">
+            <style id="style-mstr-trtrSetting-TrtrUpdatePreset-Form-Field">
+              .mstr-trtrSetting-TrtrUpdatePreset-Form-Field {
+                display: inline-block;
+              }
+
+              .mstr-trtrSetting-TrtrUpdatePreset-Form-Field .ms-TextField.ms-TextField--underlined {
+                width: 40%;
+                float: left;
+              }
+
+              .mstr-trtrSetting-TrtrUpdatePreset-Form-Field button {
+                width: 20%;
+                float: left;
+              }
+            </style>
+            <div class="mstr-trtrSetting-TrtrUpdatePreset-Form-Field">
+              ##%tmpl.ms.TextField({label: 'key', name: 'key', value: data.key, typeClass: 'underlined'})##
+              ##%tmpl.ms.TextField({label: 'value', name: 'value', value: data.value, typeClass: 'underlined'})##
+              ##%tmpl.ms.Button({label: 'REMOVE', typeClass: 'small', event: function(e) {
+              tmplScope.remove();
+              }})##
+            </div>
+          </template>
+
+
+          <template id="mstr-trtrSetting-TrtrShortCutInput-Form">
+            ##
+            var backendSettingConn = data.backendSettingConn;
+            var parent = data.parent;
+            var rebuild = function() {
+            backend_setting_stroage.rebuild(null, function() {
+            backendSetting.trtrShortKeyInputData = backend_setting_stroage.getByKey('trtr_short_key_input').list;
+            parent.reflash();
+            });
+            }
+            var keyEvent = function(e) {
+            var keyCode = e.keyCode;
+            if (keyCode == 17 || keyCode == 18) return;
+            var form = tmplScope.element;
+            form.querySelector('input[name="ctrl"]').value = e.ctrlKey;
+            form.querySelector('input[name="alt"]').value = e.altKey;
+            form.querySelector('input[name="keyCode"]').value = e.keyCode;
+
+            var keys = [];
+            if (e.ctrlKey) keys.push('Ctrl');
+            if (e.altKey) keys.push('Alt');
+            keys.push(String.fromCharCode(keyCode));
+            e.target.value = keys.join(' + ');
+            }
+            ##
+            <div class="mstr-trtrSetting-TrtrShortCutInput-Form">
+              ##%tmpl.ms.TextField({label: '_id', name: '_id', value: data._id, disabled: true})##
+              ##%tmpl.ms.TextField({label: 'Label', name: 'label', value: data.label, typeClass: 'underlined', style:
+              'width: 50%'})##
+              ##%tmpl.ms.TextField({label: 'Insert Text', name: 'text', value: data.text, typeClass: 'underlined'})##
+              ##%tmpl.ms.TextField({label: 'ShortCut Key', name: 'shortCut', value: data.shortCut, typeClass:
+              'underlined', event: {keydown: keyEvent, keyup: keyEvent}})##
+
+              ##%tmpl.ms.TextField({label: 'ctrl', name: 'ctrl', value: data.ctrl, typeClass: 'underlined', disabled:
+              true})##
+              ##%tmpl.ms.TextField({label: 'alt', name: 'alt', value: data.alt, typeClass: 'underlined', disabled:
+              true})##
+              ##%tmpl.ms.TextField({label: 'keyCode', name: 'keyCode', typeClass: 'underlined', value: data.keyCode,
+              disabled: true})##
+
+              ##%tmpl.mstr.trtrSettingUpdateButton(Object.assign(data, {parent: tmplScope, callback: rebuild}))##
+              ##%data._id ? tmpl.mstr.trtrSettingDeleteButton(Object.assign(data, {callback: rebuild})) : null##
+            </div>
+          </template>
+
+
+          <template id="mstr-trtrPresetUpdatePanel">
+            <style id="style-mstr-trtrPresetUpdatePanel">
+              .mstr-trtrPresetUpdatePanel .under {
+                border-bottom: 1px gray solid;
+                padding-top: 10px;
+              }
+
+              .mstr-trtrPresetUpdatePanel .under>div {
+                width: 47%;
+                float: left;
+                padding: 10px;
+                height: 420px;
+              }
+
+              .mstr-trtrPresetUpdatePanel .ms-TextField.ms-TextField--underlined.latlng {
+                width: 37%;
+                float: left;
+                min-width: 150px;
+              }
+
+              .mstr-trtrPresetUpdatePanel .latlng input {
+                min-width: 100px;
+              }
+            </style>
+            ##
+            var withMap = data.withMap;
+            var trtrData = data.trtrData;
+            var trtrFormat1 = ['class', 'notice', 'fileno', 'serial', 'supplier', 'congregation', 'tel', 'name'];
+            var trtrFormatAddress = ['zipcode', 'prefecture', 'cityward', 'town', 'phonetic_town', 'chome', 'banchi',
+            'gou', 'address2'];
+
+            var before, after, diff = null;
+            if (trtrData._id) {
+            before = JSON.parse(JSON.stringify(trtrData));
+            after = JSON.parse(JSON.stringify(trtrData));
+            } else {
+            before = {};
+            after = {};
+            ['description'].concat(trtrFormat1, trtrFormatAddress).forEach(function(key) {
+            before[key] = after[key] = '';
+            });
+            }
+
+            var defaultTableValue = {key: '', before: '', after: ''};
+            var diffTable = tmpl.ms.Table({items: [defaultTableValue]});
+            var reflashDiffTable = function() {
+            diff = bridge.form.diffObject(before, after);
+            var diffList = [];
+            diff.keys.forEach(function(key) {
+            diffList.push({key: key, before: diff.before[key], after: diff.after[key]});
+            });
+            if (diffList.length == 0) diffList = [defaultTableValue];
+            diffTable = diffTable.render({items: diffList});
+            }
+            resetSearchAddress = function(item) {
+            searchAddress.input.value = item.cityward + item.town + [item.chome, item.banchi,
+            item.gou].filter(function(v) {return v}).join('-');
+            };
+            tmplScope.copy = function(trtrData) {
+            Object.keys(trtrData).forEach(function(fieldKey) {
+            after[fieldKey] = trtrData[fieldKey];
+            if (inputField[fieldKey]) inputField[fieldKey].input.value = trtrData[fieldKey];
+            });
+            var latlng = new google.maps.LatLng(trtrData.lat, trtrData.lng);
+            setTimeout(function() {
+            //google.maps.event.trigger(mapScope.map, 'resize');
+            mapScope.marker.setPosition(latlng);
+            mapScope.map.setCenter(latlng);
+            }, 2000);
+            latScope.input.value = trtrData.lat;
+            lngScope.input.value = trtrData.lng;
+            resetSearchAddress(trtrData);
+            reflashDiffTable();
+            }
+            tmplScope.getTown = function() {
+            return inputField['town'].input.value;
+            }
+            tmplScope.setFileno = function(fileno) {
+            after['fileno'] = inputField['fileno'].input.value = fileno;
+            reflashDiffTable();
+            }
+
+            tmplScope.update = function(callback) {
+            if (!diff || diff.keys.length == 0) return;
+            var sendData = {
+            trtr_id: trtrData._id,
+            changed: diff,
+            finished: true,
+            deleted: false
+            };
+
+            if (trtrData._id) {
+            // for update
+            trtrConn.reset()
+            .reqUpdate('reqSave', trtrData._id, diff.after)
+            .request(function(result, textStatus, jqXHR) {
+            if (result.reqSave) {
+            Object.keys(diff.after).forEach(function(key) {
+            trtrData[key] = diff.after[key];
+            });
+            trtrData._update = {last_update_date: result.reqSave['_update.last_update_date']};
+            }
+            });
+
+            trtrRequestConn.reset().reqSave('reqSave', sendData).request(function(rdata) {
+            if (rdata.error) {
+            alert(rdata.error);
+            } else {
+            if (trtrData.trtrRequestUpdateCallback) trtrData.trtrRequestUpdateCallback(rdata.reqSave);
+            if (callback) callback();
+            }
+            });
+            } else {
+            // new insert
+            trtrConn.reset().reqAggregate('uid', [{"$group": {"_id": "", "max_uid": {"$max":
+            "$uid"}}}]).request(function(result) {
+            var uid = parseInt(result.uid[0].max_uid || 0) + 1;
+            var insertData = Object.assign({uid: uid.toString()}, after);
+            trtrConn.reset().reqSave('reqSave', insertData).request(function(saveData) {
+            alert('uid: ' + uid + ' で新規追加しました。');
+            if (callback) callback();
+            });
+            });
+            }
+            }
+
+            var fieldKeys = Array.prototype.filter.call(Object.keys(trtr_fields), function(key) {
+            return trtr_fields[key].address_component_key;
+            });
+
+            var mapScope = bridge.tmpl('google-map-basic')({
+            style: 'clear: both;',
+            height: '300px',
+            marker: {lat: parseFloat(trtrData.lat), lng: parseFloat(trtrData.lng), draggable: true, event: {dragend:
+            function(e) {
+            after['lat'] = e.latLng.lat();
+            after['lng'] = e.latLng.lng();
+            latScope.input.value = e.latLng.lat();
+            lngScope.input.value = e.latLng.lng();
+            reflashDiffTable();
+            }}},
+            header: [
+            ]
+            });
+            var inputField = {};
+            var searchAddress, latScope, lngScope = null;
+            ##
+            <div class="mstr-trtrPresetUpdatePanel">
+              <div class="presetButtonArea">
+                ##(backendSetting.trtrUpdatePresetData || []).forEach(function(preset) {##
+                ##%tmpl.ms.Button({label: preset.label, event: function() {
+                preset.items.forEach(function(item) {
+                after[item.key] = item.value;
+                if (inputField[item.key]) inputField[item.key].input.value = item.value;
+                if (item.key == 'description') {
+                var input = inputField.appendDescription.input;
+                input.value = input.value + ' ' + item.value;
+                input.focus();
+                }
+                });
+                reflashDiffTable();
+                }})##
+                ##});##
+              </div>
+              <div class="under">
+                <div class="diffArea overflow-scroll">
+                  ##%diffTable##
+                </div>
+                <div class="inputArea">
+                  ##trtrFormat1.forEach(function(key) {##
+                  ##%inputField[key] = tmpl.ms.TextField({label: key, name: key, value: before[key], typeClass:
+                  'underlined', event: {focusout: function(e) {
+                  after[key] = e.target.value;
+                  reflashDiffTable();
+                  }}})##
+                  ##})##
+                  ##%inputField.appendDescription = tmpl.ms.TextField({label: '備考', name: 'description', value:
+                  before.description, typeClass: 'multiline', type: 'textarea', rows: 5, event: {focusout: function(e) {
+                  after['description'] = e.target.value;
+                  reflashDiffTable();
+                  }, keyup: function(e) {
+                  if (!e.ctrlKey && !e.altKey) return;
+                  var keyCode = e.keyCode.toString();
+                  var ctrlKey = e.ctrlKey.toString();
+                  var altKey = e.altKey.toString();
+                  for (var i=0, length=backendSetting.trtrShortKeyInputData.length; i < length; i++) { var
+                    target=backendSetting.trtrShortKeyInputData[i]; if (keyCode===target.keyCode &&
+                    ctrlKey===target.ctrl && altKey===target.alt) { e.target.value=e.target.value + target.text; break;
+                    } } }, keydown: function(e) { /* if (e.ctrlKey || e.altKey) { e.preventDefault(); return false; } */
+                    }}})## </div>
+                    <div class="addressArea">
+                      ##if (withMap) {##
+                      ##%mapScope##
+                      <div>
+                        ##%searchAddress = tmpl.ms.TextField({label: '検索用住所：', name: 'searchAddress', style: 'width:
+                        73%; float: left;', typeClass: 'underlined'})##
+                        ##resetSearchAddress(before);##
+                        ##%bridge.tmpl('google-map-geocoding-button')({
+                        label: '地図を検索', icon: 'mapMarker', typeClass: 'command',
+                        map: function (eData) {
+                        return mapScope.map;
+                        },
+                        address: function(eData) {
+                        return searchAddress.input.value;
+                        },
+                        marker: function(eData) {
+                        return mapScope.marker;
+                        },
+                        callback: function(latLng, marker) {
+                        after['lat'] = latLng.lat();
+                        after['lng'] = latLng.lng();
+                        latScope.input.value = latLng.lat();
+                        lngScope.input.value = latLng.lng();
+                        reflashDiffTable();
+                        }
+                        })##
+                      </div>
+                      <div>
+                        ##%latScope = tmpl.ms.TextField({label: 'lat：', name: 'lat', value: before.lat, disabled: true,
+                        typeClass: 'underlined', class: 'latlng'})##
+                        ##%lngScope = tmpl.ms.TextField({label: 'lng：', name: 'lng', value: before.lng, disabled: true,
+                        typeClass: 'underlined', class: 'latlng'})##
+                        ##%bridge.tmpl('google-map-reverse-geocoding-button')({label: '住所選択', icon: 'fieldText',
+                        typeClass: 'command', style: 'float: left;', selectButton: {typeClass: 'compound'},
+                        dialogArea: document.body,
+                        latLng: function(eData) {
+                        return mapScope.marker.getPosition();
+                        },
+                        addressSelectEvent: function(e, eData, address, dialog) {
+                        var updateFunc = function(type, fieldKey, value) {
+                        if (type == 'clear') {
+                        if (inputField[fieldKey]) inputField[fieldKey].input.value = value;
+                        } else {
+                        after[fieldKey] = value || '';
+                        if (inputField[fieldKey]) inputField[fieldKey].input.value = value;
+                        }
+                        };
+                        addressParser(address, updateFunc);
+                        zipToAddress(after['zipcode'], after['cityward'], updateFunc);
+                        reflashDiffTable();
+                        dialog.remove();
+                        }
+                        })##
+                      </div>
+                      ##} else {##
+                      ##%tmpl.ms.Button({label: '住所変更用のマップを表示', event: function() {
+                      tmplScope.reflash({withMap: true});
+                      }})##
+                      ##}##
+                    </div>
+                    <div class="addressAreaInput" style="margin-top: -15px;">
+                      ##trtrFormatAddress.forEach(function(key) {##
+                      ##%inputField[key] = tmpl.ms.TextField({label: key, name: key, value: before[key], typeClass:
+                      'underlined', event: {focusout: function(e) {
+                      after[key] = e.target.value;
+                      reflashDiffTable();
+                      }}})##
+                      ##})##
+                    </div>
+                </div>
+              </div>
+          </template>
+
+
+          <template id="mstr-trtrSetting-Help">
+            <style id="style-mstr-trtrSetting-Help">
+              .mstr-trtrSetting-Help {
+                position: fixed;
+                top: 4px;
+                right: 4px;
+                text-align: right;
+              }
+
+              .mstr-trtrSetting-Help .content {
+                padding: 10px;
+                border: 1px solid gray;
+                text-align: left;
+              }
+            </style>
+            ##
+            var label = data.label;
+            var target = data.target;
+            status.focusin = status.focusin = function(e) {
+            if (window.mstrHelp) window.mstrHelp.element.remove();
+            window.mstrHelp = tmplScope;
+            document.body.appendChild(tmplScope.element);
+            }
+            target.addEventListener('focusin', status.focusin);
+            status.focusout = status.focusout || function(e) {
+            setTimeout(function() {
+            if (window.mstrHelp && !window.mstrHelp.show()) window.mstrHelp.element.remove();
+            }, 1000);
+            };
+            target.addEventListener('focusout', status.focusout);
+            status.show = status.show || false;
+            tmplScope.show = function() {
+            return status.show;
+            }
+            ##
+            <div class="mstr-trtrSetting-Help">
+              ##%tmpl.ms.Button({label: label, event: function() {
+              status.show = !status.show;
+              tmplScope.reflash();
+              }})##
+              ##if (status.show) {##
+              <div class="content">
+                ##%data.content##
+              </div>
+              ##}##
+            </div>
+          </template>
+
+          <template id="mstr-trtrSetting">
+            <style id="style-mstr-trtrSetting">
+            </style>
+            <div class="mstr-trtrSetting">
+            </div>
+          </template>
+
+          <template id="mstr-appSetting">
+            <style id="style-mstr-appSetting">
+            </style>
+            <div class="mstr-appSetting">
+
+            </div>
+          </template>
+
+</body>
+
+<script>
+  var isEdge = function () {
+    var myNav = navigator.userAgent.toLowerCase();
+    return (myNav.indexOf('edge') != -1) ? true : false;
+  }
+
+  if (bridge.tmplTool) {
+    var HTMLImports = HTMLImports;
+    bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+        : (document._currentScript || document.currentScript).ownerDocument.body);
+    console.log('trtr.backend.components.html');
+  }
+</script>

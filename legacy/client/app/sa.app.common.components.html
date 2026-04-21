@@ -1,0 +1,1591 @@
+<body>
+
+  <template id="satrtr-TrtrEditHistory">
+  <style id="style-satrtr-TrtrEditHistory">
+
+    .satrtr-TrtrEditHistory .sacom-PageControl {
+      text-align: center;
+      padding: 0;
+    }
+    .satrtr-TrtrEditHistory .history_table {
+      /*overflow: auto;*/
+      padding: 2px;
+    }
+    .satrtr-TrtrEditHistory .mdl-data-table {
+      width: 100%;
+    }
+    .satrtr-TrtrEditHistory .mdl-data-table button {
+      line-height: 24px;
+      height: 24px;
+      min-width: 40px;
+      border: 1px solid;
+      margin: 2px;
+      padding: 0 4px;
+    }
+    .satrtr-TrtrEditHistory .mdl-data-table th {
+      text-align: center;
+      position: -webkit-sticky;
+      position: sticky;
+      top: -1px;
+      z-index: 100;
+      background-color: white;
+    }
+    .satrtr-TrtrEditHistory .mdl-data-table th:first-child {
+      width: 104px;
+    }
+    .satrtr-TrtrEditHistory .mdl-data-table th,
+    .satrtr-TrtrEditHistory .mdl-data-table td {
+      padding: 0px 4px;
+      height: unset;
+      text-align: center;
+    }
+    .satrtr-TrtrEditHistory .mdl-data-table tbody tr {
+      height: 24px;
+      background-color: #0000000a;
+      /*border: 2px solid #4f4f4f;*/
+      box-shadow: 0 2px 2px 0 rgba(0,0,0,.14), 0 3px 1px -2px rgba(0,0,0,.2), 0 1px 5px 0 rgba(0,0,0,.12);
+    }
+    .satrtr-TrtrEditHistory .mdl-data-table tbody tr:nth-child(even) {
+      background-color: #00000024;
+    }
+    .satrtr-TrtrEditHistory .mdl-data-table td .mdl-cell {
+      padding: 1px;
+      white-space: initial;
+      overflow-wrap: break-word;
+      min-height: 20px;
+      line-height:20px;
+      border-top: 1px solid #0000001a;
+    }
+    .satrtr-TrtrEditHistory .mdl-data-table td .mdl-cell.header {
+      background-color: #0000001a;
+      /*border-top: 1px solid white;*/
+    }
+    /*
+    .satrtr-TrtrEditHistory .mdl-data-table tr:nth-child(even) td .mdl-cell.header {
+      background-color: #3f51b542;
+    }
+    */
+  </style>
+  ##
+  var meta = trtrModel.trtr_structures;
+
+  var callback = data.callback;
+  var trtrData = data.trtrData
+  var tableData = data.tableData;
+  var totalCount = data.totalCount;
+  var pageSize = data.pageSize || 10;
+
+  var TrtrFileDataAreaRowOpenButton = bridge.tmpl('trset-TrtrFileDataAreaRowOpenButton');
+
+  var adminExtender = [
+    {label: '変更日', value: function(editData) {
+      //return editData._update.last_update_date;
+      return bridge.date.dateStr.format('yy-MM-dd hh:mm', new Date(editData._update.last_update_date));
+    }},
+    {label: '変更者', value: function(editData) {
+      return editData._update.last_update_name;
+    }},
+    {label: 'UID', value: function(editData) {
+      return editData.uid;
+    }}
+  ];
+
+  if (TrtrFileDataAreaRowOpenButton) {
+    adminExtender.push({label: '区域情報', value: function(editData) {
+      return TrtrFileDataAreaRowOpenButton({tmplValues: {trtr_id: editData.trtr_id}});
+    }});
+  }
+
+  var extender = isAdmin('trtr_request') ? adminExtender : [{label: '変更日', value: function(pageData) {
+    return pageData._update.last_update_date.slice(0, -3);
+  }}];
+
+  var query = data.query  || {trtr_id: trtrData._id};
+  var sort = data.sort || {'_update.last_update_date': -1};
+
+  var dataMap = function(dataList) {
+    return dataList.map(function(pageData) {
+      var changed = [];
+      pageData.changed.keys.forEach(function(key) {
+try {
+        changed.push(tmpl.mdl.Grid({items: [
+          {content: meta[key] ? meta[key].label : key, class: 'header', options: ['4-col', '2-col-tablet', '4-col-phone']},
+          {content: pageData.changed.before[key], options: ['4-col', '3-col-tablet', '4-col-phone']},
+          {content: pageData.changed.after[key], options: ['4-col', '3-col-tablet', '4-col-phone']}
+        ], gridOptions: ['no-spacing']}));
+} catch(e) {
+console.log(e);
+}
+      });
+      var viewData = [].concat(extender.map(function(obj) {
+        return obj.value(pageData);
+      }), [changed]);
+      return viewData;
+    });
+  }
+
+  var trtrHistory = tmpl.mdl.Table({
+    shadow: 2,
+    //options: ['selectable'],
+    thead: [].concat(
+      extender.map(function(obj) {
+        return obj.label;
+      }),
+      tmpl.mdl.Grid({
+        items: [
+          {content: '変更対象', options: ['4-col', '2-col-tablet', '4-col-phone']},
+          {content: '変更前', options: ['4-col', '3-col-tablet', '4-col-phone']},
+          {content: '変更後', options: ['4-col', '3-col-tablet', '4-col-phone']}
+        ],
+        gridOptions: ['no-spacing']
+      })
+    ),
+    tbody: tableData ? dataMap(tableData) : []
+  });
+
+  var trtrHistoryReflash = tmplScope.trtrHistoryReflash = function(pageIndex) {
+    conn.trtrRequest.reset()
+        .reqCount('count', query)
+        .reqList('reqList', query, {sort: sort, skip: (pageSize * ( pageIndex - 1 )), limit: pageSize})
+        .request(function(result, textStatus, jqXHR) {
+      if (result.error) {
+        alert(result.error);
+        return;
+      }
+
+      pageControl.reflash({totalCount: result.count, pageIndex: pageIndex});
+      var dataList = dataMap(result.reqList);
+
+      trtrHistory.reflash({pageIndex: pageIndex, tbody: dataList});
+      if (callback) callback();
+    });
+  };
+
+  var pageControl = tmpl.sacom.PageControl({pageSize: pageSize, pageIndex: 1, totalCount: totalCount, pageMoveEvent: trtrHistoryReflash});
+  ##
+  <div class="satrtr-TrtrEditHistory">
+    <div class="history_table">##%trtrHistory##</div>
+    ##%pageControl##
+  </div>
+  ###
+  if (!tableData) trtrHistoryReflash(1);
+  ##
+</template>
+
+
+  <template id="sacom-PageControl">
+  <style id="style-sacom-PageControl">
+    .sacom-PageControl .mdl-button {
+      text-align: center;
+      visibility: hidden;
+      height: 24px;
+      line-height: 24px;
+      width: 24px;
+      min-width: 24px;
+      box-shadow: unset;
+    }
+    .sacom-PageControl.prev .prev {
+      margin-right: 10px;
+      visibility: visible;
+    }
+    .sacom-PageControl .counter {
+      height: 30px;
+      line-height: 30px;
+    }
+    .sacom-PageControl.next .next {
+      margin-left: 10px;
+      visibility: visible;
+    }
+  </style>
+  ##
+  var pageMoveEvent = data.pageMoveEvent;
+  var pageIndex = data.pageIndex;
+  var pageSize = data.pageSize || 10;
+  var totalCount = data.totalCount || 0;
+  status.pageIndex = Math.max(pageIndex || status.pageIndex || 1, 1);
+  var lastIndex = Math.ceil(totalCount / pageSize);
+  //pageCounter.innerText = ('Total: ' + count + ', Page: ' + status.pageIndex + ' / ' + lastIndex);
+  ##
+  <div class="sacom-PageControl">
+    ##%tmpl.mdl.Button({icon: 'navigate_before', class: 'prev', options: ['fab', 'mini-fab'], typeClass: 'small', event: function() {
+      pageMoveEvent(status.pageIndex - 1);
+      status.pageIndex = status.pageIndex - 1;
+    }})##
+    <label class="counter" data-bridge-var="##:pageCounter##">##='Total: ' + totalCount + ', Page: ' + status.pageIndex + ' / ' + lastIndex##</label>
+    ##%tmpl.mdl.Button({icon: 'navigate_next', class: 'next', options: ['fab', 'mini-fab'], typeClass: 'small', event: function() {
+      pageMoveEvent((status.pageIndex || 1) + 1);
+      status.pageIndex = (status.pageIndex || 1) + 1;
+    }})##
+  </div>
+  ###
+  if (status.pageIndex > 1) {
+    this.classList.add('prev');
+  }
+  if (status.pageIndex < lastIndex) {
+    this.classList.add('next');
+  }
+  ##
+</template>
+
+  <template id="satrtr-VisitHistory">
+  <style id="style-satrtr-VisitHistory">
+    .satrtr-VisitHistory {
+      /*overflow: auto;*/
+      padding: 2px;
+    }
+    .satrtr-VisitHistory .sacom-PageControl {
+      text-align: center;
+      padding: 0;
+    }
+    .satrtr-VisitHistory .mdl-data-table {
+      width: 100%;
+      margin-bottom: 0px;
+      border: 0px;
+    }
+    .satrtr-VisitHistory .mdl-data-table button {
+      line-height: 24px;
+      height: 24px;
+      min-width: 40px;
+      border: 1px solid;
+      margin: 2px;
+      padding: 0 4px;
+    }
+    .satrtr-VisitHistory .mdl-data-table th {
+      text-align: center;
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #ececec;
+    }
+    .satrtr-VisitHistory .mdl-data-table th:nth-child(-n+1),
+    .satrtr-VisitHistory .mdl-data-table td:nth-child(-n+1) {
+      position: -webkit-sticky;
+      position: sticky;
+      left: 0px;
+      z-index: 101;
+      background-color: #ececec;
+
+    }
+
+    /*
+    .satrtr-VisitHistory .mdl-data-table th:last-child,
+    .satrtr-VisitHistory .mdl-data-table td:last-child {
+      position: -webkit-sticky;
+      position: sticky;
+      right: 0px;
+      z-index: 101;
+      background-color: #f0f0f0;
+    }
+    */
+    .satrtr-VisitHistory .mdl-data-table th,
+    .satrtr-VisitHistory .mdl-data-table td {
+      padding: 0px 2px;
+      height: unset;
+      text-align: center;
+      font-size: 11px;
+    }
+    .satrtr-VisitHistory .mdl-data-table th:first-child {
+      width: 104px;
+    }
+    .satrtr-VisitHistory .mdl-data-table thead tr {
+      box-shadow: 0 2px 2px 0 rgba(0,0,0,.14),
+                  0 3px 1px -2px rgba(0,0,0,.2),
+                  0 1px 5px 0 rgba(0,0,0,.12);
+    }
+    .satrtr-VisitHistory .mdl-data-table tbody tr {
+      height: 32px;
+    }
+    .satrtr-VisitHistory .visit_table {
+      overflow-x: auto;
+      overflow-y: hidden;
+      outline: 1px solid #0a0a0a1f;
+    }
+    .satrtr-VisitHistory .visit_table .status_visit {
+      font-size: 10px;
+    }
+    .satrtr-VisitHistory .visit_table .status_visit.active {
+      background-color: #3f51b5;
+      color: white;
+    }
+  </style>
+  ##
+  var selectable = data.selectable || false;
+  var editCallback = data.editCallback;
+  var trEvent = data.trEvent;
+  var callback = data.callback;
+  var trtrData = data.trtrData;
+  var pageSize = data.pageSize || 10;
+  var keys = data.keys || ['visit_visiter', 'visit_status', 'visit_memo']; // ['visit_date', 'visit_week_day', 'visit_result', 'visit_visiter', 'visit_status', 'visit_memo'];
+  var query = data.query  || {trtr_id: trtrData._id};
+
+  var sort = data.sort || {visit_date: -1};
+
+  var tableData = data.tableData;
+  var totalCount = data.totalCount;
+
+  var presetMap = trtrModel.trtr_preset.map;
+  var statusVisitPreset = presetMap['status_visit'];
+
+  var meta = trtrModel.trtr_visit_structures;
+  var structures = [];
+  structures.push({
+    name: 'visit_result',
+    label: '訪問日時',
+    control: function(visitData) {
+      return custom_func.yyMMddHHmm(visitData.visit_date) + ' (' + meta.visit_week_day.indexValue[visitData.visit_week_day] + ')  ' + visitData.visit_result;
+    }
+  });
+  keys.forEach(function(key) {
+    structures.push(meta[key]);
+  });
+  structures.push({
+    label: '操作',
+    control: function(visitData) {
+      if (auth('trtr_visit', visitData._update)) {
+        var editButton = tmpl.mdl.Button({label: '修正', class: 'edit', options: ['colored'], event: function() {
+          editCallback(visitData);
+        }});
+        var deleteButton = tmpl.mdl.Button({label: '削除', class: 'delete', options: ['accent'], event: function() {
+          if (!confirm(visitData.visit_date + ' の記録を削除しますか？')) {
+            return;
+          }
+          conn.trtrVisit.reset().reqDelete('delete', visitData._id).request(function(result) {
+            visitReflash(1);
+          });
+        }});
+        return [editButton, deleteButton];
+      }
+      return null;
+    }
+  });
+
+  var dataMap = function(dataList) {
+    let returnValue = dataList.map(function(visitData) {
+      var viewData = {};
+      viewData._id = visitData._id;
+
+      structures.forEach(function(structure) {
+        try {
+          if (structure.control) {
+            viewData[structure.name] = structure.control(visitData);
+          } else if (structure.printType) {
+            var printValue = custom_func[structure.printType](objTools.value(visitData, structure.name), structure[structure.printType], visitData) || '';
+            viewData[structure.name] = printValue;
+          } else {
+            var printValue = objTools.value(visitData, structure.name) || '';
+            if (Array.isArray(printValue)) {
+              viewData[structure.name] = printValue.join(', ');
+            } else {
+              viewData[structure.name] = printValue;
+            }
+          }
+        } catch(e) {
+          console.log(e, structure, visitData, objTools.value(visitData, structure.name));
+          viewData[structure.name] = '';
+        }
+      });
+
+      var trtrData = visitData.trtr_data[0];
+      if (statusVisitPreset && (trtrData.status == 'visit')) {
+        var list = viewData['trtr_data.0.status_visit'] = [];
+        statusVisitPreset.list.forEach(function(statusVisit) {
+          var button = tmpl.mdl.Button({
+            label: statusVisit.label,
+            class: 'status_visit ' + (trtrData.status_visit == statusVisit.value ? 'active' : ''),
+            options: ['colored'],
+            event: function() {
+              trtrUpdate({_id: trtrData._id, status_visit: statusVisit.value, status_date: bridge.date.dateStr.format('yyyy-MM-dd hh:mm:ss', new Date())}, function(result) {
+                var trtr_data = dataList.find(o => o.trtr_id == trtrData._id).trtr_data[0];
+                trtr_data.status_date = result.status_date;
+                trtr_data.status_visit = result.status_visit;
+                visitHistory.reflash({tbody: dataMap(dataList)});
+              });
+            }
+          })
+          list.push(button);
+        });
+      };
+      return viewData;
+    });
+    return returnValue;
+  }
+
+  var visitHistory = tmpl.mdl.Table({
+    shadow: 2,
+    options: [selectable ? 'selectable': null],
+    thead: structures.map(function(obj) {
+      return obj.label;
+    }),
+    rowItemKeys: structures.map(function(obj) {
+      return obj.name;
+    }),
+    trEvent: trEvent,
+    tbody: tableData ? dataMap(tableData) : []
+  });
+
+  tmplScope.selectedItems = () => {
+    return visitHistory.selectedItems(status.searchedItems || []);
+  }
+
+  var visitReflash = tmplScope.visitReflash = function(pageIndex) {
+    if (!pageIndex) pageIndex = status.pageIndex || 1;
+    conn.trtrVisit.reset()
+        .reqCount('count', query)
+        .reqAggregate('reqList',
+          [
+            {$match: query},
+            {$sort: sort},
+            {$skip: (pageSize * ( pageIndex - 1 ))},
+            {$limit: pageSize},
+            {$lookup: {
+              from: "trtr",
+              localField: "trtr_id",
+              foreignField: "_id",
+              as: "trtr_data"
+            }}
+          ])
+        .request(function(result, textStatus, jqXHR) {
+      if (result.error) {
+        alert(result.error);
+        return;
+      }
+      pageControl.reflash({totalCount: result.count, pageIndex: pageIndex});
+      var dataMapList = dataMap(result.reqList);
+      visitHistory.reflash({tbody: dataMapList});
+      status.searchedItems = result.reqList;
+      status.pageIndex = pageIndex;
+      if (callback) callback();
+    });
+  };
+  var pageControl = tmpl.sacom.PageControl({pageSize: pageSize, pageIndex: 1, totalCount: totalCount, pageMoveEvent: visitReflash});
+  if (!tableData) visitReflash(1);
+  ##
+  <div class="satrtr-VisitHistory">
+    <div class="visit_table">##%visitHistory##</div>
+    ##%pageControl##
+  </div>
+</template>
+
+  <template id="satrtr-VisitEditor">
+  <style id="style-satrtr-VisitEditor">
+    .satrtr-VisitEditor {
+      padding: 6px 0px 6px 6px;
+      margin-top: 6px;
+      /*
+      overflow-y: scroll;
+      height: 370px;
+      */
+      background-color: rgba(0,0,0,.04);
+    }
+    .satrtr-VisitEditor .mdl-radio {
+      font-size: 30px;
+    }
+    .satrtr-VisitEditor .mdl-textfield {
+      width: 100%;
+    }
+  </style>
+  ##
+  var trtrData = data.trtrData;
+  var visitData = data.visitData;
+
+  var meta = trtrModel.trtr_visit_structures;
+  var structures = [];
+
+  tmplScope.save = function(callback) {
+    var formObj = bridge.form.editor(tmplScope.element, meta);
+    formObj.flash();
+    if (formObj.validate()) {
+      var values = Object.assign({trtr_id: (visitData && visitData.trtr_id) || trtrData._id, visit_week_day: custom_func.toDate(formObj.values.visit_date).getDay()}, formObj.values);
+      if (visitData) values._id = visitData._id;
+      conn.trtrVisit.reset()
+                    .reqSave('reqSave', values)
+                    .reqExecMethod('updateLastVisitById', 'updateLastVisitById', (visitData && visitData.trtr_id) || trtrData._id)
+                    .request(function(result) {
+        if (result.error) {
+          alert(result.error);
+        }
+        if (callback) callback(result.reqSave);
+      });
+    }
+  }
+
+  var visitForm = [];
+  ['visit_date', 'visit_week_day', 'visit_result', 'visit_visiter', 'visit_memo'].forEach(function(key) {
+    var stru = meta[key];
+    structures.push(stru);
+    var inputType = bridge.tmpl(stru.inputType);
+    var input = null;
+    if (inputType) {
+      input = inputType({structure: stru, value: visitData ? visitData[stru.name] : null});
+      visitForm.push(input);
+    }
+  });
+
+  var visitStatus = [];
+  ['visit_status', 'visit_status2'].forEach(function(key) {
+    var stru = meta[key];
+    structures.push(stru);
+    var inputType = bridge.tmpl(stru.inputType);
+    var input = null;
+    if (inputType) {
+      input = inputType({structure: stru, value: visitData ? visitData[stru.name] : null});
+      visitStatus.push(input);
+    }
+  });
+  ##
+  <div class="satrtr-VisitEditor">
+    ##%visitForm##
+    ##%visitStatus##
+  </div>
+</template>
+
+  <template id="sacom-Trtr-StatusUpdater">
+  <style id="style-sacom-Trtr-StatusUpdater">
+    .sacom-Trtr-StatusUpdater .status_table_wrapper {
+      width: calc(100vw - 45px);
+      overflow-x: auto;
+    }
+    .sacom-Trtr-StatusUpdater .mdl-data-table {
+      width: 100%;
+    }
+    .sacom-Trtr-StatusUpdater .mdl-data-table tbody tr:nth-child(2) td:nth-child(n+2) {
+      color: red;
+    }
+    .sacom-Trtr-StatusUpdater .mdl-data-table tbody tr {
+      height: 100%;
+    }
+    .sacom-Trtr-StatusUpdater .mdl-data-table th,
+    .sacom-Trtr-StatusUpdater .mdl-data-table td {
+      line-height: 24px;
+      font-size: 11px;
+      padding: 0px 6px;
+      height: unset;
+      text-align: center;
+    }
+
+    .sacom-Trtr-StatusUpdater .mdl-mini-footer,
+    .sacom-Trtr-StatusUpdater .mdl-mega-footer {
+      padding: 8px 16px;
+    }
+    .sacom-Trtr-StatusUpdater .mdl-mega-footer__heading {
+      margin: 14px 14px 8px 0px;
+      text-overflow: initial;
+    }
+    .sacom-Trtr-StatusUpdater .mdl-mega-footer__link-list li.active {
+      background-color: #cccccc;
+      margin-right: 10px;
+      color: black;
+      padding-left: 10px;
+      min-width: fit-content;
+    }
+    .sacom-Trtr-StatusUpdater .mdl-mega-footer__bottom-section {
+      padding-top: 0px;
+      margin-bottom: 0px;
+    }
+    .sacom-Trtr-StatusUpdater .mdl-mega-footer__right-section {
+      margin-bottom: 0px;
+    }
+  </style>
+  ##
+  var trtrData = data.trtrData;
+  var updateCallback = data.updateCallback;
+
+  var presetList = trtrModel.trtr_preset.list;
+  var presetSet = presetKeyArray.map(function(key) {
+    return presetList.find(function(obj) {
+      return obj.key == key;
+    });
+  });
+
+  var theader = [''];
+  var beforeStatus = ['変更前']; //, trtrData.category, trtrData.lang, trtrData.status, trtrData.status_reson
+  var afterStatus = ['変更後']; //, '', '', '', ''
+  presetSet.forEach(function(preset) {
+    theader.push(preset.label);
+    var tmp = preset.map[trtrData[preset.key]];
+    beforeStatus.push(tmp ? tmp.value : trtrData[preset.key]); //  obj.labels[obj.values.indexOf(trtrData[obj.key])]
+    afterStatus.push('');
+  });
+  var statusTable = tmpl.mdl.Table({
+    shadow: 0,
+    //options: ['selectable'],
+    thead: theader,
+    tbody: [
+      beforeStatus, afterStatus
+    ]
+  });
+
+  var values = {_id: trtrData._id};
+  var diff = {
+    keys: [],
+    before: {},
+    after: {}
+  };
+
+  var statusDropdown = [];
+  presetList.forEach(function(preset, presetIndex) {
+    values[preset.key] = trtrData[preset.key];
+    var items = [];
+    var lineObj = {
+      heading: preset.label,
+      items: items,
+      class: preset.key,
+    };
+    statusDropdown.push(lineObj);
+    (preset.list || []).forEach(function(item, index) {
+      if (item.value == 'input') {
+        //var content = tmpl.satrtr.TrtrEditorUpdateText({trtrData: trtrData, updateCallback: updateCallback, keys: [preset.key], options: []});
+        //items.push({content: content, class: 'input', options: ['3-col', '2-col-tablet', '2-col-phone']});
+      } else {
+        items.push({
+          label: item.label,
+          liClass: trtrData[preset.key] == item.value ? 'active' : '',
+          //options: ['2-col', '2-col-tablet', '2-col-phone'],
+          class: item.value,
+          event: function(e, edata, tmplElem) {
+
+            afterStatus[presetIndex + 1] = (beforeStatus[presetIndex + 1] != item.value) ? (item.value || '""') : '';
+            statusTable.reflash();
+
+            var targetParent = e.target.parentElement;
+            var befor = targetParent.parentElement.querySelector('.active');
+            if (befor) befor.classList.remove('active');
+            targetParent.classList.add('active');
+
+            values[preset.key] = item.value;
+            diff.before[preset.key] = trtrData[preset.key] || '';
+            diff.after[preset.key] = item.value;
+            diff.keys = Object.keys(diff.after);
+
+            diff.keys.forEach(function(key) {
+              if (diff.before[key] == diff.after[key]) {
+                delete diff.before[key];
+                delete diff.after[key];
+              }
+            });
+
+            diff.keys = Object.keys(diff.after);
+          }
+        });
+      }
+    });
+  });
+
+  tmplScope.save = function(updateCallback) {
+    if (diff.keys.length == 0) return;
+    var changeDate = bridge.date.dateStr.format('yyyy-MM-dd hh:mm:ss', new Date());
+    diff.before['status_date'] = trtrData['status_date'];
+    diff.after['status_date'] = changeDate;
+    if (diff.keys.indexOf('status_date') == -1) diff.keys.push('status_date');
+    values['status_date'] = changeDate;
+    trtrSave(values, {
+      trtr_id: trtrData._id,
+      uid: trtrData.uid,
+      changed: diff
+    }, function(resultTrTr, resultDiff) {
+      //trtrData = Object.assign(trtrData, resultTrTr);
+      if (updateCallback) updateCallback(resultTrTr, resultDiff, tmplScope);
+      //tmplScope.reflash();
+    });
+  }
+
+  tmplScope.values = function() {
+    return values;
+  }
+
+  tmplScope.diff = function() {
+    return diff;
+  }
+
+  var collectionArray = [{label: '言語', key: 'lang & status & reson'}, {label: '変更理由', key: 'status & reson'}];
+  var multiPresetList = trtrModel.trtr_multi_preset.list;
+  var mutilPreset = [];
+  collectionArray.forEach(function(collection) {
+    var items = [];
+    var lineObj = {
+      heading: collection.label,
+      items: items
+    };
+    mutilPreset.push(lineObj);
+
+    (multiPresetList || []).filter(function(pc) {
+      return collection.key == '' ? pc.collection == undefined || pc.collection == '' : collection.key == pc.collection;
+    }).forEach(function(presetObj) {
+      items.push({
+        label: presetObj.label,
+        content: presetObj.label,
+        options: ['2-col', '2-col-tablet', '2-col-phone'],
+        event: function() {
+          //var values = {_id: trtrItem._id};
+          var isUpdate = false;
+          presetObj.items.forEach(function(preset) {
+            var value = preset.value;
+            var alist = statusSelector.element.querySelectorAll('.' + preset.key + ' a');
+            var target = Array.prototype.find.call(alist, function(e) {
+              return e.classList.contains(value);
+            });
+            if(target) target.click();
+          });
+        }
+      });
+    });
+  });
+
+  var mutilSet = tmpl.mdl.MegaFooter({
+    middle: {
+      dropDown: mutilPreset
+    }
+  });
+
+  var statusSelector = tmpl.mdl.MegaFooter({
+    middle: {
+      dropDown: statusDropdown
+    },
+    bottom: {
+      right: [
+        updateCallback ? tmpl.mdl.Button({label: "更新", options: ['raised', 'colored'], event: function() {
+          tmplScope.save(updateCallback);
+        }}) : null
+      ]
+    }
+  });
+
+  ##
+  <div class="sacom-Trtr-StatusUpdater">
+    ##%mutilSet##
+    <div class="status_table_wrapper">
+      ##%statusTable##
+    </div>
+    ##%statusSelector##
+  </div>
+</template>
+
+  <template id="satrtr-Grid-Control">
+  <style id="style-Grid-Control">
+    .satrtr-Grid-Control {
+      background-color: #FFFFFF85;
+      border: 1px solid #dddddd;
+      padding: 4px;
+    }
+    .satrtr-Grid-Control .reflash-progress>.progressbar {
+        background-color: rgb(63,81,181);
+    }
+    .satrtr-Grid-Control .mdl-button.func_button {
+      background-color: white;
+      color: #757575;
+      border-radius: 50%;
+      min-width: 32px;
+      width: 32px;
+      height: 32px;
+    }
+    .satrtr-Grid-Control .mdl-button.func_button:active,
+    .satrtr-Grid-Control .mdl-button.func_button.active {
+      background-color: #757575;
+      color: white;
+    }
+    .satrtr-Grid-Control .mdl-button.func_button.mdl-button--fab:focus:not(:active),
+    .satrtr-Grid-Control .mdl-button.func_button.mdl-button--fab:active {
+      box-shadow: 0 1px 1.5px 0 rgba(0,0,0,.12), 0 1px 1px 0 rgba(0,0,0,.24);
+    }
+  </style>
+  ##
+  let item = data.item || [];
+  let map = data.map;
+  let gridArray = [];
+  let callback = data.callback;
+
+  let intVal = value => parseInt((value + '').replace('.', ''));
+
+  let genRect = (bounds, editable = false) => {
+
+    let rectangle = new google.maps.Rectangle({
+      strokeColor: '#9d9d9d',
+      strokeOpacity: 0.8,
+      strokeWeight: 1,
+      fillColor: '#9d9d9d',
+      fillOpacity: 0.2,
+      map: map,
+      bounds: bounds,
+      editable: true,
+      draggable: true
+    });
+    rectangle.addListener("click", (event) => {
+      var startDateInput = tmpl.satrtr.DatePicker({structure: {
+      	name: "startDate",
+    		label: "開始日",
+    		autoClose: true,
+    		rule: {
+    			required: true
+    		}
+      }});
+      var endDateInput = tmpl.satrtr.DatePicker({structure: {
+      	name: "endDate",
+    		label: "終了日",
+    		autoClose: true,
+    		rule: {
+    			required: true
+    		}
+      }});
+
+	    let structures = {
+      	userLabel: {
+      		name: "userLabel",
+      		label: "使用者",
+      		inputType: "satrtr-Input-Text"
+      	},
+      	memo: {
+      		name: "memo",
+        		label: "メモ",
+      		inputType: "satrtr-Input-Text"
+      	}
+      }
+
+      var form = [startDateInput, endDateInput];
+      ['userLabel', 'memo'].forEach(function(key) {
+        var stru = structures[key];
+        var inputType = bridge.tmpl(stru.inputType);
+        if (inputType) form.push(inputType({structure: stru, value: item[key]}));
+      });
+      var formDiv = tmpl.br.Div({content: form});
+
+      var dialog = tmpl.mdl.Dialog({
+        class: 'app-dialog title',
+        title: {
+          type: 'h4',
+          label: 'グリッド設定',
+        },
+        content: [formDiv],
+        actions: {
+          items: [
+          {label: '登録', class: 'do left back', options: ['raised', 'colored'], event: function(e, tmplElem) {
+            var target = e.currentTarget;
+            target.disabled = true;
+
+            var formObj = bridge.form.editor(formDiv.element, structures);
+            if (!confirm('登録しますか？')) {
+              return;
+            }
+            if (formObj.validate()) {
+              formObj.values.bounds = rectangle.getBounds().toJSON();
+
+              if (item._id) {
+                conn.overlayObject.reset().reqUpdate('update', item._id, formObj.values).request(function(result2) {
+                  if (callback) callback(result2.update);
+                });
+              } else {
+                conn.overlayObject.reset().reqSave('save', formObj.values).request(function(result2) {
+                  if (callback) callback(result2.save);
+                });
+              }
+            }
+
+            // 自動リリース
+            setTimeout(function() {
+              target.disabled = false;
+            }, 2000);
+          }}]
+        },
+        close: function() {
+          dialog.remove();
+        }
+      });
+      document.body.appendChild(dialog.element);
+      dialog.showModal();
+
+    });
+    gridArray.push(rectangle);
+  }
+
+  tmplScope.open = () => {
+    comp.mainMap.getMap().controls[google.maps.ControlPosition.BOTTOM_RIGHT].push(tmplScope.element);
+  }
+  tmplScope.close = () => {
+    gridArray.forEach(a => a.setMap(null));
+    gridArray = [];
+    comp.mainMap.getMap().controls[google.maps.ControlPosition.BOTTOM_RIGHT].removeAt(0);
+  }
+
+  let newGridButton = tmpl.mdl.Button({icon: 'add', class: 'func_button', options: ['fab'], event: (e, edata, tmplElem) => {
+    let bound = map.getBounds().toJSON();
+    let center = map.getBounds().getCenter();
+    let wdiff = (bound.east - bound.west) / 4;
+    let hdiff = (bound.north - bound.south) / 4;
+
+    genRect({
+      north: center.lat() - hdiff,
+      west: center.lng() - wdiff,
+      south: center.lat() + hdiff,
+      east: center.lng() + wdiff,
+    }, true);
+  }});
+  ##
+  <div class="satrtr-Grid-Control" style="position: relative;">
+    <span style="font-size: 14px;">Grid:  </span>##%[newGridButton]##
+  </div>
+  ###
+  this.index = 1;
+  ##
+</template>
+
+
+  <template id="satrtr-Overlay-Dialog">
+  <style id="style-satrtr-Overlay-Dialog">
+    .satrtr-Overlay-Dialog .satrtr-Input-Button-Group label:first-child {
+      display: block;
+    }
+    .satrtr-Overlay-Dialog .mdl-icon-toggle.is-checked .mdl-icon-toggle__label::before {
+      content: '〇';
+    }
+    .satrtr-Overlay-Dialog .satrtr-Input-Button-Group .mdl-icon-toggle__label {
+      min-width: 10px;
+    }
+  </style>
+##
+let overlay = data.overlay;
+let item = data.item || [];
+let overlayData = data.overlayData;
+let map = data.map;
+let callback = data.callback;
+
+let structures = {
+  startDate: {
+  	name: "startDate",
+  	label: "開始日",
+  	autoClose: true,
+  	rule: {
+  		required: true
+  	},
+		inputType: "satrtr-DatePicker"
+  },
+  endDate: {
+  	name: "endDate",
+  	label: "終了日",
+  	autoClose: true,
+  	rule: {
+  		required: true
+  	},
+		inputType: "satrtr-DatePicker"
+  },
+  'overlayData.fillColor': {
+		name: "overlayData.fillColor",
+		label: "色",
+		inputType: "satrtr-Input-Button-Group",
+		rule: {
+			required: true
+		},
+		options: [{
+			value: "#EF5350"
+		}, {
+			value: "#EC407A"
+		}, {
+			value: "#AB47BC"
+		}, {
+			value: "#7E57C2"
+		}, {
+			value: "#5C6BC0"
+		}, {
+			value: "#42A5F5"
+		}, {
+			value: "#29B6F6"
+		}, {
+			value: "#26C6DA"
+		}, {
+			value: "#26A69A"
+		}, {
+			value: "#66BB6A"
+		}, {
+			value: "#9CCC65"
+		}, {
+			value: "#D4E157"
+		}]
+	},
+	userLabel: {
+		name: "userLabel",
+		label: "ラベル(使用者など)",
+		rule: {
+			required: true
+		},
+		inputType: "satrtr-Input-Text"
+	},
+	memo: {
+		name: "memo",
+  	label: "メモ",
+  	rows: 2,
+		inputType: "satrtr-Input-Text"
+	}
+}
+structures['overlayData.fillColor'].options.forEach(o => {
+  o.label = ' ';
+  o.prop = {style: 'background-color:' + o.value + ';'}
+});
+
+var itemCopy = Object.assign({}, item);
+Object.keys(itemCopy.overlayData || []).forEach(key => {
+  itemCopy['overlayData.' + key] = itemCopy.overlayData[key];
+});
+// itemCopy['overlayData.fillColor'] = itemCopy['overlayData.fillColor'] || '#EF5350p00';
+
+var form = [];
+['userLabel', 'startDate', 'endDate', 'overlayData.fillColor', 'memo'].forEach(function(key) {
+  var stru = structures[key];
+  var inputType = bridge.tmpl(stru.inputType);
+  if (inputType) form.push(inputType({structure: stru, value: itemCopy[key]}));
+});
+var formDiv = tmpl.br.Div({content: form});
+
+var dialog = tmpl.mdl.Dialog({
+  class: 'app-dialog satrtr-Overlay-Dialog',
+  title: {
+    type: 'h4',
+    label: 'エリア設定',
+  },
+  content: [formDiv],
+  actions: {
+    items: [
+      {label: '登録', class: 'left', options: ['', 'colored'], event: (e, tmplElem) => {
+        var target = e.currentTarget;
+        target.disabled = true;
+
+        var formObj = bridge.form.editor(formDiv.element, structures);
+        if (formObj.validate()) {
+          if (!confirm('登録しますか？')) {
+            target.disabled = false;
+            overlay.setEditable(false);
+            return;
+          }
+
+          let values = Object.assign({}, formObj.values);
+          values.overlayData = Object.assign({}, overlayData, values.overlayData);
+          if (item._id) {
+            conn.overlayObject.reset().reqUpdate('update', item._id, values).request((result2) => {
+              Object.assign(item, values);
+              if (callback) callback(result2.update);
+              dialog.remove();
+            });
+          } else {
+            conn.overlayObject.reset().reqSave('save', values).request((result2) => {
+              item._id = result2.save._id;
+              Object.assign(item, values);
+              if (callback) callback(result2.save);
+              dialog.remove();
+            });
+          }
+        }
+
+        // 自動リリース
+        setTimeout(function() {
+          target.disabled = false;
+        }, 2000);
+      }},
+      {label: 'CLOSE', class: '', options: [''], event: (e, tmplElem) => {
+        dialog.remove();
+      }},
+      {label: 'RESIZE', class: '', options: [''], event: (e, tmplElem) => {
+        overlay.setEditable(true);
+        overlay.setDraggable(true);
+        dialog.remove();
+      }},
+      {label: '削除', class: '', options: ['', 'accent'], event: (e, tmplElem) => {
+        if (!item._id) {
+          overlay.setMap(null);
+          dialog.remove();
+        } else if (item._id && confirm('削除してもよろしいでしょか？')) {
+          conn.overlayObject.reset().reqDelete('deleted', item._id).request((result2) => {
+            overlay.setMap(null);
+            dialog.remove();
+          });
+        }
+      }}
+    ],
+    close: false
+  }
+});
+document.body.appendChild(dialog.element);
+dialog.showModal();
+##
+</template>
+
+  <template id="satrtr-Bottom-Control">
+  <style id="style-satrtr-Bottom-Control">
+    .satrtr-Bottom-Control .reflash-progress>.progressbar {
+        background-color: rgb(63,81,181);
+    }
+    .satrtr-Bottom-Control .mdl-button.func_button {
+      background-color: white;
+      color: #757575;
+      border-radius: 50%;
+      min-width: 32px;
+      width: 32px;
+      height: 32px;
+    }
+    .satrtr-Bottom-Control .mdl-button.func_button:active,
+    .satrtr-Bottom-Control .mdl-button.func_button.active {
+      background-color: #757575;
+      color: white;
+    }
+    .satrtr-Bottom-Control .mdl-button.func_button.mdl-button--fab:focus:not(:active),
+    .satrtr-Bottom-Control .mdl-button.func_button.mdl-button--fab:active {
+      box-shadow: 0 1px 1.5px 0 rgba(0,0,0,.12), 0 1px 1px 0 rgba(0,0,0,.24);
+    }
+
+    .satrtr-Bottom-Control .markerLabelSubControl {
+      top: -194px;
+      margin-left: 0px;
+      width: 32px;
+      position: absolute;
+    }
+
+    .satrtr-Bottom-Control .markerCustomSubControl {
+      top: -130px;
+      margin-left: 32px;
+      width: 32px;
+      position: absolute;
+    }
+    .satrtr-Bottom-Control .markerFill1ColorSubControl {
+      top: 0px;
+      margin-left: 34px;
+      width: 128px;
+      position: absolute;
+    }
+    .satrtr-Bottom-Control .markerFill2ColorSubControl {
+      top: 32px;
+      margin-left: 34px;
+      width: 128px;
+      position: absolute;
+    }
+    .satrtr-Bottom-Control .markerLabelColorSubControl {
+      top: 64px;
+      margin-left: 34px;
+      width: 128px;
+      position: absolute;
+    }
+    .satrtr-Bottom-Control .markerScaledSizeSubControl {
+      top: 96px;
+      margin-left: 34px;
+      width: 96px;
+      position: absolute;
+    }
+    .satrtr-Bottom-Control .markerScaledSizeSubControl .mdl-button.func_button {
+      font-size: 14px;
+    }
+
+    .satrtr-Bottom-Control .mapCoustomSubControl {
+      top: -66px;
+      margin-left: 64px;
+      width: 32px;
+      position: absolute;
+    }
+    .satrtr-Bottom-Control .mapTypeSubControl {
+      top: 0px;
+      margin-left: 34px;
+      width: 128px;
+      position: absolute;
+    }
+    .satrtr-Bottom-Control .helpSubControl {
+      top: -240px;
+      left: 5px;
+      position: absolute;
+    }
+    .satrtr-Bottom-Control .helpSubControl > * {
+      width: 240px;
+      height: 240px;
+    }
+  </style>
+  ##
+  var markerSetting = data.markerSetting;
+  var selectColorItems = data.selectColorItems;
+  var markerLabelData = data.markerLabelData;
+  var map = data.map;
+  var saveSetting = data.saveSetting;
+  var getData = data.getData;
+  let controlArray = [];
+
+  let buttonCreater = (item) => {
+    let sub = null;
+    if (item.sub) {
+      sub = document.createElement('div');
+      sub.classList.add(item.id.replace('Control', 'SubControl'));
+    }
+    return {
+      button: tmpl.mdl.Button(Object.assign({class: 'func_button ' + item.id, options: ['fab']}, item)),
+      tip: tmpl.mdl.Tooltip({for: item.id, content: item.tipContent, options: [ item.tipPosition || 'right']}),
+      sub: sub
+    }
+  }
+  ////////////////////////////////////////////////
+
+
+  let markerLabelControl = buttonCreater({
+    id: 'markerLabelControl',
+    icon: 'format_shapes',
+    tipContent: 'ラベル表示選択',
+    tipPosition: 'top',
+    sub: true,
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      tmplScope.element[flag ? 'appendChild' : 'removeChild'](markerLabelControl.sub);
+      componentHandler.upgradeElements(markerLabelControl.sub.querySelectorAll('.mdl-tooltip'));
+    }
+  });
+
+  markerLabelData = markerLabelData || [
+    {label: 'F', key: 'fileno', tip: 'ファイル番号', selected: false},
+    {label: 'S', key: 'serial', tip: '連番', selected: false},
+    {label: 'U', key: 'uid', tip: 'UID', selected: false},
+    {label: 'C', key: 'category', tip: '訪問先分類', selected: false},
+    {label: 'L', key: 'lang', tip: '言語', selected: false},
+    {label: 'S', key: 'status_visit', tip: '訪問区分', selected: false},
+  ];
+  markerSetting.labelText.forEach(key => (markerLabelData.find(item => item.key === key).selected = true));
+  markerLabelData.forEach(obj => {
+    let markerLabelSubControl = tmpl.mdl.Button({
+      label: obj.label, id: 'markerLabelSubControl-' + obj.key,
+      class: 'func_button marker-label-selector ' + (obj.selected ? 'active' : ''), options: ['fab'],
+      event: function(e, edata, tmplElem) {
+
+        let target = markerLabelData.find(o => o.key === obj.key);
+        target.selected = !target.selected;
+        tmplElem.classList[target.selected ? 'add' : 'remove']('active');
+        markerSetting.labelText = markerLabelData.filter(o => o.selected).map(o => o.key);
+        saveSetting();
+
+        let values = getData();
+        for (let i=0, length=values.length; i < length; i++) {
+          let target = values[i];
+          let marker = target.marker;
+          let label = markerSetting.labelText.map(key => target.data[key]).join('-');
+          marker.labelContent = label;
+          let visibility = marker.labelStyle.visibility;
+          marker.labelStyle.visibility = label ? 'initial' : 'hidden';
+          if (visibility != marker.labelStyle.visibility && marker.getMap() != null) marker.label.setStyles();
+          marker.label.setContent();
+        }
+    }});
+    let markerLabelSubControlTip = tmpl.mdl.Tooltip({for: 'markerLabelSubControl-' + obj.key, content: obj.tip, options: ['right']});
+    markerLabelControl.sub.appendChild(markerLabelSubControl.element);
+    markerLabelControl.sub.appendChild(markerLabelSubControlTip.element);
+  });
+
+  ////////////////////////////////////////////////
+
+  let markerCustomControl = buttonCreater({
+    id: 'markerCustomControl',
+    icon: 'edit_location',
+    tipContent: 'マーカーカスタマイズ',
+    tipPosition: 'top',
+    sub: true,
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      tmplScope.element[flag ? 'appendChild' : 'removeChild'](markerCustomControl.sub);
+      componentHandler.upgradeElements(markerCustomControl.sub.querySelectorAll('.mdl-tooltip'));
+    }
+  });
+
+  let markerScaledSizeControl = buttonCreater({
+    id: 'markerScaledSizeControl',
+    icon: 'exposure',
+    tipContent: 'マーカースケール',
+    tipPosition: 'top',
+    sub: true,
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      markerCustomControl.sub[flag ? 'appendChild' : 'removeChild'](markerScaledSizeControl.sub);
+      componentHandler.upgradeElements(markerScaledSizeControl.sub.querySelectorAll('.mdl-tooltip'));
+    }
+  });
+
+  let iconScaleChange = (scale) => {
+    if (scale < 10 || scale > 26) return;
+    markerSetting.iconWidth = scale;
+    let values = getData();
+    saveSetting();
+    for (let i=0, length=values.length; i < length; i++) {
+      let marker = values[i].marker;
+      let icon = marker.getIcon();
+      icon.scaledSize = new google.maps.Size(markerSetting.iconWidth, markerSetting.iconHeight);
+      icon.size = icon.scaledSize;
+      marker.setIcon(icon);
+    }
+    iconScaleButton.reflash({label: scale});
+  }
+  let iconScaleUpButton = tmpl.mdl.Button({icon: 'add_circle_outline', class: 'func_button', options: ['fab'], event: (e, edata, tmplElem) => {
+      iconScaleChange(markerSetting.iconWidth + 1);
+  }});
+  let iconScaleButton = tmpl.mdl.Button({label: markerSetting.iconWidth, class: 'func_button', options: ['fab']});
+  let iconScaleDownButton = tmpl.mdl.Button({icon: 'remove_circle_outline', class: 'func_button', options: ['fab'], event: (e, edata, tmplElem) => {
+      iconScaleChange(markerSetting.iconWidth - 1);
+  }});
+  markerScaledSizeControl.sub.appendChild(iconScaleUpButton.element);
+  markerScaledSizeControl.sub.appendChild(iconScaleButton.element);
+  markerScaledSizeControl.sub.appendChild(iconScaleDownButton.element);
+
+  let colorSelector = (id, target, parent) => {
+    let selectedValue = markerSetting[target];
+    (selectColorItems || [
+      {key: 'selectLangColor', label: 'L', tip: '言語'},
+      {key: 'selectCategoryColor', label: 'C', tip: '訪問先分類'},
+      {key: 'selectStatusColor', label: 'S', tip: '訪問区分'},
+      {key: 'selectFilenoColor', label: 'F', tip: 'ファイル番号'}
+    ]).forEach(item => {
+      let colorControl = buttonCreater({
+        id: id + '-' + item.key,
+        label: item.label,
+        tipContent: item.tip,
+        tipPosition: 'top',
+        event: (e, edata, tmplElem) => {
+          let before = tmplElem.parentElement.querySelector('.active');
+          if (before) before.classList.remove('active');
+          let flag = tmplElem.classList.toggle('active');
+          markerSetting[target] = item.key;
+          saveSetting();
+          getData().forEach(o => {
+            var marker = o.marker || o;
+            if (target == 'labelColor' && marker.getMap() != null) {
+              o.marker.labelStyle['background'] = window[markerSetting.labelColor](o.data, 0.6);
+              o.marker.label.setStyles();
+            } else {
+              o.marker.setIcon(selectTrtrIcon(o.data));
+            }
+          });
+        }
+      });
+      if (selectedValue == item.key) colorControl.button.element.classList.add('active');
+      parent.appendChild(colorControl.button.element);
+      parent.appendChild(colorControl.tip.element);
+    });
+  };
+
+  let markerLabelColorControl = buttonCreater({
+    id: 'markerLabelColorControl',
+    icon: 'format_color_text',
+    tipContent: 'ラベル色',
+    tipPosition: 'top',
+    sub: true,
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      markerCustomControl.sub[flag ? 'appendChild' : 'removeChild'](markerLabelColorControl.sub);
+      componentHandler.upgradeElements(markerLabelColorControl.sub.querySelectorAll('.mdl-tooltip'));
+    }
+  });
+  colorSelector('markerLabelColorSubControl', 'labelColor', markerLabelColorControl.sub);
+
+  let markerFill1ColorControl = buttonCreater({
+    id: 'markerFill1ColorControl',
+    icon: 'format_color_fill',
+    tipContent: 'マーカー色',
+    tipPosition: 'top',
+    sub: true,
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      markerCustomControl.sub[flag ? 'appendChild' : 'removeChild'](markerFill1ColorControl.sub);
+      componentHandler.upgradeElements(markerFill1ColorControl.sub.querySelectorAll('.mdl-tooltip'));
+    }
+  });
+  colorSelector('markerFill1ColorSubControl', 'fill1', markerFill1ColorControl.sub);
+
+  let markerFill2ColorControl = buttonCreater({
+    id: 'markerFill2ColorControl',
+    icon: 'opacity',
+    tipContent: 'マーカー中心部色',
+    tipPosition: 'top',
+    sub: true,
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      markerCustomControl.sub[flag ? 'appendChild' : 'removeChild'](markerFill2ColorControl.sub);
+      componentHandler.upgradeElements(markerFill2ColorControl.sub.querySelectorAll('.mdl-tooltip'));
+    }
+  });
+  colorSelector('markerFill2ColorSubControl', 'fill2', markerFill2ColorControl.sub);
+
+  markerCustomControl.sub.appendChild(markerFill1ColorControl.button.element);
+  markerCustomControl.sub.appendChild(markerFill1ColorControl.tip.element);
+  markerCustomControl.sub.appendChild(markerFill2ColorControl.button.element);
+  markerCustomControl.sub.appendChild(markerFill2ColorControl.tip.element);
+  markerCustomControl.sub.appendChild(markerLabelColorControl.button.element);
+  markerCustomControl.sub.appendChild(markerLabelColorControl.tip.element);
+  markerCustomControl.sub.appendChild(markerScaledSizeControl.button.element);
+  markerCustomControl.sub.appendChild(markerScaledSizeControl.tip.element);
+
+  ////////////////////////////////////////////////
+
+
+  let mapCustomControl = buttonCreater({
+    id: 'mapCoustomControl',
+    icon: 'map',
+    tipContent: 'マップカスタマイズ',
+    tipPosition: 'right',
+    sub: true,
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      tmplScope.element[flag ? 'appendChild' : 'removeChild'](mapCustomControl.sub);
+      componentHandler.upgradeElements(mapCustomControl.sub.querySelectorAll('.mdl-tooltip'));
+    }
+  });
+
+  var trafficLayer = new google.maps.TrafficLayer();
+  let trafficLayerControl = buttonCreater({
+    id: 'trafficLayerControl',
+    icon: 'traffic',
+    tipContent: '交通状態',
+    tipPosition: 'top',
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      trafficLayer.setMap(flag ? map : null);
+    }
+  });
+
+  let mapTypeControl = buttonCreater({
+    id: 'mapTypeControl',
+    icon: 'satellite',
+    tipContent: '衛星写真',
+    tipPosition: 'top',
+    sub: true,
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      mapCustomControl.sub[flag ? 'appendChild' : 'removeChild'](mapTypeControl.sub);
+      componentHandler.upgradeElements(mapTypeControl.sub.querySelectorAll('.mdl-tooltip'));
+    }
+  });
+
+  ['ROADMAP', 'TERRAIN', 'SATELLITE', 'HYBRID'].forEach(type => {
+    let mapTypeSubControl = buttonCreater({
+      id: 'trafficLayerControl-' + type,
+      label: type[0],
+      tipContent: type,
+      tipPosition: 'top',
+      event: (e, edata, tmplElem) => {
+        let before = tmplElem.parentElement.querySelector('.active');
+        if (before) before.classList.remove('active');
+        tmplElem.classList.toggle('active');
+        map.setMapTypeId(google.maps.MapTypeId[type]);
+      }
+    });
+    mapTypeControl.sub.appendChild(mapTypeSubControl.button.element);
+    mapTypeControl.sub.appendChild(mapTypeSubControl.tip.element);
+  });
+
+  mapCustomControl.sub.appendChild(mapTypeControl.button.element);
+  mapCustomControl.sub.appendChild(mapTypeControl.tip.element);
+  mapCustomControl.sub.appendChild(trafficLayerControl.button.element);
+  mapCustomControl.sub.appendChild(trafficLayerControl.tip.element);
+
+  ////////////////////////////////////////////////
+
+  let helpControl = buttonCreater({
+    id: 'helpControl',
+    icon: 'help_outline',
+    tipContent: 'ラベル色',
+    tipPosition: 'top',
+    sub: true,
+    event: (e, edata, tmplElem) => {
+      let flag = tmplElem.classList.toggle('active');
+      tmplScope.element[flag ? 'appendChild' : 'removeChild'](helpControl.sub);
+    }
+  });
+  helpControl.sub.appendChild(tmpl.satrtr.ColorHelp({}).element);
+
+  ////////////////////////////////////////////////
+  controlArray.push(markerLabelControl.button);
+  controlArray.push(markerLabelControl.tip);
+  controlArray.push(markerCustomControl.button);
+  controlArray.push(markerCustomControl.tip);
+  controlArray.push(mapCustomControl.button);
+  controlArray.push(mapCustomControl.tip);
+  controlArray.push(helpControl.button);
+  controlArray.push(helpControl.tip);
+  ##
+  <div class="satrtr-Bottom-Control" style="position: relative;">
+    ##%controlArray##
+  </div>
+  ###
+  this.index = 1;
+  ##
+</template>
+
+  <template id="satrtr-ColorHelp">
+  <style id="style-satrtr-ColorHelp">
+    .satrtr-ColorHelp {
+      background-color: white
+    }
+    .satrtr-ColorHelp .func_button {
+      border-radius: inherit;
+      box-shadow: initial;
+    }
+    .satrtr-ColorHelp .mdl-list {
+      overflow-y: auto;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      top: 48px;
+      left: 0;
+      padding: 0px;
+      margin: 0px;
+    }
+    .satrtr-ColorHelp .mdl-list .mdl-list__item {
+      padding: 4px;
+      min-height: 32px;
+    }
+    .satrtr-ColorHelp .mdl-list .mdl-list__item .material-icons {
+      text-shadow: -1px 0 black, 0 1px black, 1px 0 black, 0 -1px black;
+    }
+  </style>
+  ##
+  let colorTypes = [
+    {key: 'selectLangColor', label: 'L', tip: '言語',
+      active: true,
+      content: tmpl.mdl.List({
+        items: trtrModel.trtr_preset.map.lang.list.map(o => {
+          return {title: o.label, icon: 'lens', iconProp: {style: 'color: ' + o.color + ';'}};
+        })
+      })
+    },
+    {key: 'selectCategoryColor', label: 'C', tip: '訪問先分類',
+      content: tmpl.mdl.List({
+        items: trtrModel.trtr_preset.map.category.list.map(o => {
+          return {title: o.label, icon: 'lens', iconProp: {style: 'color: ' + o.color + ';'}};
+        })
+      })
+    },
+    {key: 'selectStatusColor', label: 'S', tip: '訪問区分',
+      content: tmpl.mdl.List({
+        items: trtrModel.trtr_preset.map.status.list.map(o => {
+          return {title: o.label, icon: 'lens', iconProp: {style: 'color: ' + o.color + ';'}};
+        }).concat(trtrModel.trtr_preset.map.status_visit.list.map(o => {
+          return {title: o.label, icon: 'lens', iconProp: {style: 'color: ' + o.color + ';'}};
+        }))
+      })
+    },
+    {key: 'selectFilenoColor', label: 'F', tip: 'ファイル番号',
+      content: tmpl.mdl.List({
+        items: Object.keys(filenoColorData).map(key => {
+          return {title: key, icon: 'lens', iconProp: {style: 'color: ' + filenoColorData[key] + ';'}};
+        })
+      })
+    }
+  ];
+  let buildColorTypesViewer = () => {
+    let area = document.createElement('div');
+    let buttonArea = document.createElement('div');
+  }
+
+  /*
+  let fill1Content = tmpl.mdl.Tabs({
+    items: statusArea.map(o => ({label: o.label, id: 'markerFill1ColorControl-help-panel' + o.key, content: o.key, active: o.key == 'selectLangColor'}))
+  });
+  */
+  ##
+  <div class="satrtr-ColorHelp">
+    ##%tmpl.mdl.Tabs({
+      items: colorTypes.map(o => ({
+        active: o.active,
+        label: o.label,
+        id: 'markerFill1ColorControl-help-panel' + o.key,
+        content: o.content
+      }))
+    })##
+  </div>
+</template>
+
+
+</body>

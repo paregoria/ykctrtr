@@ -1,0 +1,1118 @@
+<body>
+
+  <template id="brsb-WolBase">
+  <style id="style-brsb-WolBase">
+    .brsb-WolBase {
+      height: 100%;
+    }
+
+    .brsb-WolContent {
+      height: 100%;
+      overflow: auto;
+    }
+
+    .brsb-WolContent .brui-Window {
+      min-width: 50%;
+      min-height: 200px;
+    }
+
+    .brsb-WolContent .brui-Window .brui-Window-Title {
+      background-color: #EAEAEA;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .brsb-WolContent .brui-Window .brui-Window-Content {
+      padding: 10px;
+      margin-top: 10px;
+      overflow: auto;
+      top: 15px;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      position: absolute;
+    }
+
+    .brsb-WolContent .brui-Window .brui-Window-Content .ms-Button {
+      white-space: nowrap;
+    }
+
+    .brsb-SubContent .brsb-SubContent-Title .ms-Button {
+      height: 20px;
+      line-height: 20px;
+    }
+
+    .brsb-SubContent .brsb-SubContent-Title {
+      background-color: #EAEAEA;
+      /*
+    top: 0;
+    left: 0;
+    right: 0;
+    position: absolute;
+    */
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .brsb-SubContent .brsb-SubContent-Content {
+      background-color: #FFFFFF;
+      padding: 10px;
+      /*padding-top: 20px;*/
+    }
+
+    .brsb-SubContent .brsb-SubContent-Content .ms-Button {
+      white-space: nowrap;
+    }
+
+    .brsb-WolSearch .brsb-WolSearch-Content {
+      bottom: 0;
+      overflow: auto;
+      position: absolute;
+      top: 55px;
+    }
+
+    /*
+  .brsb-WolNavigator .content:first-child {
+    max-width: 400px;
+    max-height: 520px;
+  }
+  */
+
+    .brsb-WolDtSlector-DateButton button {
+      width: 100%;
+    }
+
+    .brsb-WolBase .ms-Panel.ms-Panel--left .ms-Panel-commands,
+    .brsb-WolBase .ms-Panel.ms-Panel--left .ms-Panel-contentInner {
+      display: block;
+    }
+
+    .brsb-WolBase .ms-Panel .selectAbleEditonList {
+      height: 400px;
+      overflow: auto;
+      border: 1px solid #c8c8c8;
+    }
+
+    .brsb-WolBase .ms-Panel .selectedEditonList {
+      height: 200px;
+      overflow: auto;
+      border: 1px solid #767676;
+    }
+
+    .brsb-WolBase .ms-CommandBarItem-link:focus {
+      outline: initial;
+    }
+
+    .brsb-WolBase .ms-CommandBarItem-link:focus:before {
+      position: initial;
+      left: initial;
+      right: initial;
+      top: initial;
+      bottom: initial;
+      border: initial;
+      content: initial;
+    }
+
+    .brsb-WolBase .ms-Toggle {
+      margin-bottom: 16px;
+    }
+
+    .brsb-WolBase .ms-Button.ms-Button--command+.ms-Button.ms-Button--command {
+      margin-left: 0px;
+    }
+
+    .brsb-WolBase .brsb-WolNavigator .ms-PeoplePicker-personaRemove {
+      height: 40px;
+    }
+
+    .brsb-WolBase .brsb-WolNavigator .ms-PeoplePicker-persona .ms-Persona {
+      width: calc(100% - 40px);
+    }
+
+    @media (min-width:480px) {
+      .brsb-WolBase .ms-Panel-main .ms-CommandBar {
+        display: block;
+      }
+    }
+
+    @media (min-width: 640px) {
+      .brsb-WolBase .ms-Panel-contentInner {
+        padding: 10px;
+      }
+    }
+  </style>
+  ##
+  let beforeHash = null;
+  window.onhashchange = function() {
+    var hashUrl = location.hash.replace('#', '');
+    // console.log('hash:', hashUrl, beforeHash);
+    if (hashUrl && hashUrl != beforeHash) {
+      pageLoad(hashUrl);
+      beforeHash = hashUrl;
+    }
+  }
+
+  var pageLoad = function(url, urlType) {
+    wolContents.forEach(function(scope, idx) {
+      if (scope.data.setting.isSync) {
+        //wolContents[idx] =
+        scope.reflash({url: url, urlType: urlType, idx: idx});
+      }
+    });
+  }
+
+  //var wolContents = [];
+  window.wolContents = [];
+  wol.userSettings.forEach(function(setting) {
+    wolContents.push(tmpl.brsb.WolContent({
+      setting: setting, pageLoad: pageLoad,
+      wolContents: wolContents, idx: wolContents.length,
+      //direction: 'vertical'
+    }));
+  });
+
+  var wolNavBarItems = [
+    {label: 'Menu', icon: 'menu', typeClass: 'right', event: function(e, edata, tmplElem) {
+      indexMenu.panel.open();
+    }},
+
+    {label: 'Direction', icon: 'refresh', typeClass: 'right', event: function() {
+      wolLayout.reflash({
+        items: wolContents,
+        direction: wolLayout.direction == 'vertical' ? '' : 'vertical'
+      });
+    }}
+  ];
+
+  var wolLayout = null;
+  var indexMenu = null;
+  ##
+  <div class="brsb-WolBase" data-bridge-scope-key="##:'wolBase'##">
+  ##%wolLayout=tmpl.brui.SplitterLayout({items: wolContents})##
+  ##%indexMenu=tmpl.brsb.WolNavigator({pageLoad: pageLoad, wolContents: wolContents, wolLayout: wolLayout})##
+  </div>
+
+  ###
+  tmplScope.navBarItems = wolNavBarItems;
+  indexMenu.panel.data.CommandBar.main[0].event();
+
+  // /ko/wol/dt/r8/lp-ko/2016/6/10
+  var date = new Date();
+
+  var lib = wol.searchEditon.libs[0];
+  var url = '/' + wol.searchEditon.locale +'/wol/dt/'
+    + lib.researchConfigurationID + '/' + lib.symbol + '/'
+    + date.getFullYear() + '/' + (date.getMonth() + 1) + '/' + date.getDate();
+  location.href = '#' + url;
+  ##
+</template>
+
+  <template id="brsb-WolNavigator">
+  ##
+  var wolLayout = data.wolLayout;
+  var wolContents = data.wolContents;
+  var pageLoad = data.pageLoad;
+  var appSetting = wol.appSetting;
+  var naviScope = tmplScope;
+  ##
+  <div class="brsb-WolNavigator"></div>
+  ###
+
+  var settingEvent = function(e, edata, tmplElem) {
+    var contentArea = tmplScope.element.querySelector('.ms-Panel-content');
+    while(contentArea.firstElementChild) contentArea.removeChild(contentArea.firstElementChild);
+
+    var selectAbleLocale = wol.selectAbleLocale;
+    var selectAbleEdition = [];
+    var selectAbleEditonListData = [];
+    var toggleSelection = function(e, edata, tmplElem) {
+      var isSelected = tmplElem.classList.contains('is-selected');
+      if (isSelected) {
+        if(!selectAbleLocale.includes(edata.locale)) {
+          selectAbleLocale.push(edata.locale);
+          selectAbleEdition.push(edata.edition);
+        }
+      } else {
+        var idx = selectAbleLocale.indexOf(edata.locale);
+        if (idx > -1) {
+          selectAbleLocale.splice(idx, 1);
+          selectAbleEdition.splice(idx, 1);
+        }
+      }
+      ls.push('wol.selectAbleLocale', selectAbleLocale);
+      searchLocaleSelector = searchLocaleSelector.reflash({});
+      editionListReset();
+      userEditionPicker = userEditionPicker.reflash({});
+    }
+    wol.wol_editions.forEach(function(obj) {
+      if (obj.ietfLocales.some((locale) => selectAbleLocale.includes(locale))) {
+        selectAbleEdition.push(obj);
+      }
+      selectAbleEditonListData.push({
+        edition: obj,
+        locale: obj.locale,
+        primaryText: obj.asciiEnglishName,
+        secondaryText: obj.vernacularName,
+        metaText: obj.locale,
+        selectable: true,
+        selected: selectAbleLocale.includes(obj.locale),
+        toggleSelection: toggleSelection
+      });
+    });
+    var selectAbleEditonList = tmpl.ms.List({
+      nonblocking: 0,
+      items: selectAbleEditonListData,
+      class: 'selectAbleEditonList'
+    });
+
+
+    var editionListData = [];
+    var selectedEditionListData = [];
+    var addEditionEvent = function(e, item, tmplElem) {
+      var setting = {locale: item.locale, isSync: true};
+      wol.userSettings.push(setting);
+      var content = tmpl.brsb.WolContent({setting: setting, pageLoad: pageLoad, wolContents: wolContents, idx: wolContents.length});
+      item.content = content.element;
+      //item.idx = wolContents.length;
+      wolContents.push(content);
+      wolLayout.reflash();
+      wolFunc.resetEdition();
+    };
+    var removeEditionEvent = function(e, item, tmplElem) {
+      var selected = wolContents.find(function(element) {
+        return element == item.content;
+      });
+
+      var begin = wolContents.indexOf(selected);
+      wolContents.splice(begin, 1);
+      wol.userSettings.splice(begin, 1);
+      wolLayout.reflash();
+      wolFunc.resetEdition();
+    };
+    wol.userSettings.forEach(function(obj, index) {
+      var edition = wol.userEditon[obj.locale];
+      selectedEditionListData.push({
+        content: wolContents[index],
+        //idx: index,
+        locale: obj.locale,
+        typeClass: 'sm',
+        initialsText: edition.locale,
+        primaryText: edition.vernacularName,
+        secondaryText: edition.asciiEnglishName,
+        //addSelectedEvent: addEditionEvent,
+        removeSelectedEvent: removeEditionEvent
+      });
+    });
+
+    var editionListReset = function() {
+      editionListData.length = 0;
+      selectAbleEdition.forEach(function(edition) {
+        editionListData.push({
+          locale: edition.locale,
+          typeClass: 'sm',
+          initialsText: edition.locale,
+          primaryText: edition.vernacularName,
+          secondaryText: edition.asciiEnglishName,
+          selectElementEventCallBack: addEditionEvent,
+          removeSelectedEvent: removeEditionEvent
+        });
+      });
+    }
+    editionListReset();
+    var userEditionPicker = tmpl.ms.PeoplePicker({
+      listItemTmpl: tmpl.brsb.SelectLocale,
+      selectedItems: selectedEditionListData,
+      groups: [{title: 'Selectable Locales', items: editionListData}],
+      class: 'userEditionPicker',
+      placeholder: 'Click Here'
+    });
+
+    var searchLocaleSelector = tmpl.brsb.SelectLocale({locale: wol.searchLocale, selectEvent: function(e, item) {
+      ls.push('wol.searchLocale', item.locale);
+      wol.searchLocale = item.locale;
+      wol.searchEditon = item;
+      wolFunc.resetEdition();
+      wolLv.reflash();
+    }});
+
+    var menuSideSelector = tmpl.ms.Toggle({
+      description: 'Menu Side', offLabel: 'right', onLabel: 'left', id: 'menuSideSelector',
+      checked: appSetting.menuSide == 'left',
+      inputEvent: function(e, edata, tmplElem) {
+        appSetting['menuSide'] = tmplElem.input.checked ? 'left' : 'right';
+        ls.push('wol.appSetting', appSetting);
+        thisScope.panel = panel.reflash();
+      }
+    });
+
+    contentArea.appendChild(
+      tmpl.ms.Label({label: 'Search Locale'}).element
+    );
+    contentArea.appendChild(searchLocaleSelector.element);
+
+    contentArea.appendChild(
+      tmpl.ms.Label({label: 'Menu side is adopt after reload.'}).element
+    );
+    contentArea.appendChild(menuSideSelector.element);
+
+    contentArea.appendChild(
+      tmpl.ms.Label({label: 'Select Locale Edition'}).element
+    );
+    contentArea.appendChild(userEditionPicker.element);
+
+    contentArea.appendChild(
+      tmpl.ms.Label({label: 'Check Selectable Locale'}).element
+    );
+    contentArea.appendChild(selectAbleEditonList.element);
+  };
+
+  var wolLv = tmpl.brsb.WolLv({});
+  var wolSearch = tmpl.brsb.WolSearch({pageLoad: pageLoad, panel: function() {return panel}});
+
+  var panel = tmpl.ms.Panel({
+    typeClass: appSetting.menuSide || '',
+    CommandBar: {
+      main: [
+        {label: 'Index', event: function(e, edata, tmplElem) {
+          var contentArea = tmplScope.element.querySelector('.ms-Panel-content');
+          while(contentArea.firstElementChild) contentArea.removeChild(contentArea.firstElementChild);
+          contentArea.appendChild(wolLv.element);
+        }},
+
+        {label: 'Daily Text', event: function(e, edata, tmplElem) {
+          var contentArea = tmplScope.element.querySelector('.ms-Panel-content');
+          tmpl.brsb.WolDtSlector({event: function(e, edata, tmplElem) {
+
+            // /ko/wol/dt/r8/lp-ko/2016/6/10
+            var date = edata.date;
+
+            var lib = wol.searchEditon.libs[0];
+            var url = '/' + wol.searchEditon.locale +'/wol/dt/'
+              + lib.researchConfigurationID + '/' + lib.symbol + '/'
+              + date.getFullYear() + '/' + (date.getMonth() + 1) + '/' + date.getDate();
+
+            //pageLoad(url);
+            panel.close();
+            location.href = '#' + url;
+          }}, contentArea);
+        }},
+
+        {label: 'Search', event: function(e, edata, tmplElem) {
+          var contentArea = tmplScope.element.querySelector('.ms-Panel-content');
+          while(contentArea.firstElementChild) contentArea.removeChild(contentArea.firstElementChild);
+          contentArea.appendChild(wolSearch.element);
+        }},
+
+        {label: 'Setting', event: settingEvent},
+      ]
+    }
+  }, this);
+  var thisScope = tmplScope;
+  thisScope.panel = panel;
+  wolLv.panel = panel;
+  ##
+</template>
+
+  <template id="brsb-WolLv">
+  ##
+  var lib = wol.searchEditon.libs[0];
+  var url = '/' + wol.searchEditon.locale +'/wol/lv/'
+    + lib.researchConfigurationID + '/' + lib.symbol + '/0';
+
+  var lvLoad = function(url) {
+    var contentArea = tmplScope.contentArea;
+
+    if (url && !url.match(/\/lv\//)) {
+      //pageLoad(url);
+      tmplScope.panel.close();
+      return;
+    }
+//console.log('lv:', url);
+
+    url = wolUrl._base + url;
+    wolFunc.getPageElement(url, function(data) {
+      while (contentArea.firstChild) contentArea.removeChild(contentArea.firstChild);
+      //if (contentArea.firstElementChild) contentArea.removeChild(contentArea.firstElementChild);
+      var content = data.querySelector('#content');
+      var linkList = data.querySelectorAll('link[rel="stylesheet"]');
+      var refreshMeta = data.querySelectorAll('meta[http-equiv="refresh"]');
+
+      wolFunc.loadCss(linkList);
+
+      if (content) {
+        contentArea.appendChild(
+          wolFunc.linkReplace(content, function(e, href) {
+            lvLoad(href);
+          })
+        );
+
+      } else if (refreshMeta) {
+//console.log('refreshMeta', refreshMeta);
+        var refreshUrl = refreshMeta[0].content.match(/url=(.*)?/)[1];
+        if (refreshUrl) {
+          pageLoad(refreshUrl);
+        }
+      } else {
+//console.log(data);
+      }
+    });
+  }
+
+  ##
+  <div class="brsb-WolLv" data-bridge-scope-key="##:'contentArea'##" data-bridge-event="##:{load: function() {
+    lvLoad(url);
+  }}##"></div>
+</template>
+
+  <template id="brsb-WolDtSlector">
+  ##
+  var event = data.event;
+  var addDays = function(days) {
+    var result = new Date();
+    result.setDate(result.getDate() + days);
+    return result;
+  }
+
+  var dateFormat = bridge.date.dateStr.format;
+  var weekFormat = ['日', '月', '火', '水', '木', '金', '土'];
+  ##
+  <div class="brsb-WolDtSlector">
+    <input type="date" data-bridge-event="##:{change: function(e, edata, tmplElem) {
+      event.call(this, e, {date: new Date(this.value)}, tmplElem);
+    }}##">
+    <div class="brsb-WolDtSlector-DateButton">
+      ##%tmpl.ms.Button({label: dateFormat('yyyy-MM-dd (E)', addDays(-7), weekFormat), date: addDays(-7), event: event})##
+      <br>
+      <br>
+      ##%tmpl.ms.Button({label: dateFormat('yyyy-MM-dd (E)', addDays(-2), weekFormat), date: addDays(-2), event: event})##
+      <br>
+      ##%tmpl.ms.Button({label: dateFormat('yyyy-MM-dd (E)', addDays(-1), weekFormat), date: addDays(-1), event: event})##
+      <br>
+      ##%tmpl.ms.Button({label: dateFormat('yyyy-MM-dd (E)', addDays(0), weekFormat), date: addDays(0), event: event, typeClass: 'primary'})##
+      <br>
+      ##%tmpl.ms.Button({label: dateFormat('yyyy-MM-dd (E)', addDays(1), weekFormat), date: addDays(1), event: event})##
+      <br>
+      ##%tmpl.ms.Button({label: dateFormat('yyyy-MM-dd (E)', addDays(2), weekFormat), date: addDays(2), event: event})##
+      <br>
+      <br>
+      ##%tmpl.ms.Button({label: dateFormat('yyyy-MM-dd (E)', addDays(7), weekFormat), date: addDays(7), event: event})##
+    </div>
+  </div>
+</template> // http://m.wol.jw.org/ko/wol/s/r8/lp-ko?q=%EA%B0%80%EB%82%98%EC%95%88&p=par
+  <template id="brsb-WolSearch">
+  <div class="brsb-WolSearch">
+    ##
+    var panel = data.panel;
+    var pageLoad = data.pageLoad;
+    var lib = wol.searchEditon.libs[0];
+
+    var searchLoad = function(url) {
+      if (url && !url.match(/\/s\//)) {
+        //panel.close();
+        //return;
+      }
+//console.log('search:', url);
+
+      contentArea = tmplScope.contentArea;
+
+      url = wolUrl._base + url;
+      wolFunc.getPageElement(url, function(data) {
+        while (contentArea.firstChild) {
+          contentArea.removeChild(contentArea.firstChild);
+        }
+
+        var content = data.querySelector('#content');
+        var linkList = data.querySelectorAll('link[rel="stylesheet"]');
+        var refreshMeta = data.querySelectorAll('meta[http-equiv="refresh"]');
+
+        wolFunc.loadCss(linkList);
+
+        if (content) {
+          contentArea.appendChild(
+            wolFunc.linkReplace(content, function(e, href) {
+              pageLoad(href);
+              panel().close();
+            })
+          );
+
+        } else if (refreshMeta) {
+//console.log('refreshMeta', refreshMeta);
+          var refreshUrl = refreshMeta[0].content.match(/url=(.*)?/)[1];
+          if (refreshUrl) {
+            pageLoad(refreshUrl);
+          }
+        } else {
+//console.log(data);
+        }
+      });
+    }
+    ##
+    ##%tmpl.ms.TextField({placeholder: 'Search Word', event: {keyup: function(e, edata, tmplElem) {
+      if (e.keyCode != 13) return;
+      var url = '/' + wol.searchEditon.locale +'/wol/s/'
+        + lib.researchConfigurationID + '/' + lib.symbol + '?q=' + this.input.value + '&p=par';
+      searchLoad(url);
+    }}})##
+    <div class="brsb-WolSearch-Content" data-bridge-scope-key="##:'contentArea'##"></div>
+  </div>
+</template>
+
+  //http://m.wol.jw.org/ja/wol/d/r7/lp-j/1001060008 /ko/wol/d/r8/lp-ko/1001061101 http://m.wol.jw.org/ko/wol/dsync/r8/lp-ko/r7/lp-j/1001060010#h=4-4 http://m.wol.jw.org/ko/wol/sydp/r8/lp-ko/r7/lp-j/r8/lp-ko/1001061111/4 http://m.wol.jw.org/ko/wol/dsync/r8/lp-ko/r7/lp-j/1001060010
+  /ko/wol/d/r8/lp-ko/1001061110#h=1-1 /ko/wol/sydp/r8/lp-ko/r8/lp-ko/r8/lp-ko/1001061110#h=1-1/1
+  <a id="linkSynchronize" href="/ko/wol/sydp/r8/lp-ko/r7/lp-j/r8/lp-ko/1001061109/{no}" aria-label="일치 기능" rel="nofollow" class="lang-ja lib-ja">
+      <span class="icon"></span>
+      <span class="label">日本語</span>
+  </a>
+  http://m.wol.jw.org/ko/wol/b/r8/lp-ko/nwt/KO/2014/3/13 http://m.wol.jw.org/ko/wol/sybv/r8/lp-ko/nwt/KO/2014/r7/lp-j/r8/lp-ko/3/13/{no} http://m.wol.jw.org/ko/wol/sybv/r8/lp-ko/nwt/KO/2014/r7/lp-j/r8/lp-ko/3/13/1 http://m.wol.jw.org/ko/wol/bsync/r8/lp-ko/Rbi8/J/1985/r7/lp-j/3/13
+  http://m.wol.jw.org/ko/wol/bsync/r8/lp-ko/Rbi8/J/1985/r7/lp-j/3/13#h=94:0-94:29
+
+
+
+  <a id="linkSynchronize" href="/ko/wol/sybv/r8/lp-ko/nwt/KO/2014/r7/lp-j/r8/lp-ko/3/13/{no}" aria-label="일치 기능" rel="nofollow" class="lang-ja lib-ja">
+      <span class="icon"></span>
+      <span class="label">日本語</span>
+  </a>
+
+
+  <template id="brsb-WolContent">
+  ##
+//console.log('WolContent', data.url);
+  var idx = data.idx;
+  var url = data.url;
+  var urlType = data.urlType;
+  var setting = data.setting;
+  var locale = setting.locale;
+  var content = data.content;
+  var pageLoad = data.pageLoad;
+
+  var wolContents = data.wolContents;
+
+  var pidFunc = function(e) {
+    // pid 強調イベント(言語間の位置同期)
+    if (!e.target.id) return;
+    wolContents.forEach(function(scope) {
+      Array.prototype.forEach.call(scope.element.querySelectorAll('.hl'), function(hlElement) {
+        hlElement.classList.remove('hl');
+      });
+    });
+
+    var clickTarget = null;
+    var targetElements = [];
+    wolContents.forEach(function(scope) {
+      var content = scope.data.setting.linkTarget == 'splitter' ? scope.contentArea : scope.element;
+      var target = content.querySelector('#' + e.target.id);
+      target.classList.add('hl');
+      if (target != e.target) {
+        targetElements.push({content: content, target: target});
+      } else {
+        clickTarget = {content: content, target: target};
+      }
+    });
+
+    var topHeight = clickTarget.target.offsetTop - clickTarget.content.scrollTop;
+    targetElements.forEach(function(obj) {
+      // obj.target.scrollIntoView(true);
+      var lang_topHeight = obj.target.offsetTop - obj.content.scrollTop;
+      obj.content.scrollTop = obj.content.scrollTop - topHeight + lang_topHeight;
+    });
+  }
+
+  var selectPid = function(contentElement) {
+    Array.prototype.forEach.call(contentElement.querySelectorAll('[data-pid]'), function(pidElement) {
+      pidElement.addEventListener('click', pidFunc);
+    });
+    return contentElement;
+  };
+  var contentScope = tmplScope;
+  var controller = tmpl.brsb.ContentController({
+    contentScope: contentScope
+  });
+  ##
+  <div class="brsb-WolContent brsb-WolContent-##=locale##" style="##=setting.linkTarget == 'splitter' ? 'overflow: hidden;' : ''##">
+    ##%controller##
+    ##
+    if (setting.linkTarget == 'splitter') {
+      var contentArea = tmplScope.contentArea = BridgeUi.HtmlObj.tag('div', {className: 'brsb-WolContent'});
+      //contentArea.appendChild(controller.element);
+      var subContentArea = tmplScope.subContentArea = BridgeUi.HtmlObj.tag('div', {className: 'brsb-WolContent'});
+    ##
+      ##%tmpl.brui.SplitterLayout({
+        items: [{content: contentArea, span: 3}, {content: subContentArea, span: 1}],
+        direction: data.direction || setting.subContentSite || 'vertical'})##
+    ##} else {##
+    <div data-bridge-scope-key="##:'contentArea'##"></div>
+    ##}##
+  </div>
+  ###
+  if (url && locale) {
+    var lib = wol.userEditon[locale].libs[0];
+
+    var load_url = null;
+//console.log('url:', url);
+    var splitUrl = url.split('/');
+    if (urlType == 'reflash') { // || locale == wol.searchLocale) {
+      load_url = url;
+
+    } else if (splitUrl[2] == 'b') {
+
+      // /ko/wol/sybv/r8/lp-ko/nwt/KO/2014/r7/lp-j/r8/lp-ko/43/21/{no}
+      splitUrl[1] = locale + '/wol';
+      splitUrl[2] = 'sybv';
+      splitUrl.splice(8, 0, lib.researchConfigurationID);
+      splitUrl.splice(9, 0, lib.symbol);
+      splitUrl.splice(10, 0, splitUrl[3]);
+      splitUrl.splice(11, 0, splitUrl[4]);
+      splitUrl[13] = splitUrl[13].split('#')[0] + '/' + 1;
+      load_url = splitUrl.join('/');
+    } else if (splitUrl[2] == 'd') {
+      load_url = ('/' + locale + url).replace(/\/lp-\w*\//, '/' + lib.symbol + '/')
+             .replace(/\/r\d*\//, '/' + lib.researchConfigurationID + '/')
+             //.replace(/^\/wol\//, '/' + locale + '/wol/')
+             .replace(/^\/[\w-]*\//, '/' + locale + '/');
+    } else if (splitUrl[2] == 'dx') {
+      splitUrl[3] = lib.researchConfigurationID;
+      splitUrl[4] = lib.symbol;
+      load_url = splitUrl.join('/');
+
+    } else if (splitUrl[6] && !splitUrl[6].startsWith('1001061')) {
+
+      load_url = url.replace(/\/lp-\w*\//, '/' + lib.symbol + '/')
+                   .replace(/\/r\d*\//, '/' + lib.researchConfigurationID + '/')
+                   //.replace(/^\/wol\//, '/' + locale + '/wol/')
+                   .replace(/^\/[\w-]*\//, '/' + locale + '/');
+    } else if (splitUrl[3] == 'd') {
+      // /ko/wol/sydp/r8/lp-ko/r7/lp-j/r8/lp-ko/1001061100/{no}
+      splitUrl[3] = 'sydp';
+      splitUrl.splice(6, 0, lib.researchConfigurationID);
+      splitUrl.splice(7, 0, lib.symbol);
+      splitUrl.splice(8, 0, splitUrl[4]);
+      splitUrl.splice(9, 0, splitUrl[5]);
+      splitUrl.push(1);
+      //splitUrl[splitUrl.length - 1] = splitUrl[splitUrl.length - 1].split('#')[0] / '1';
+      load_url = splitUrl.join('/');
+
+    } else if (splitUrl[3] == 'dx') {
+      splitUrl[4] = lib.researchConfigurationID;
+      splitUrl[5] = lib.symbol;
+      load_url = splitUrl.join('/');
+    }
+
+    if (setting.ruby) {
+      load_url = load_url.replace(lib.symbol, `${lib.symbol}-rb`);
+    }
+
+    // var playerwrapper = null;
+    var wolContent = null;
+    var loadUrlData = function(page_url) {
+
+console.log('page: ', locale, page_url);
+
+      wolFunc.getPageElement(wolUrl._base + page_url, function(data) {
+        if (tmplScope.contentArea.firstElementChild) tmplScope.contentArea.removeChild(tmplScope.contentArea.firstElementChild);
+
+
+        // playerwrapper = data.getElementById('playerwrapper');
+        wolContent = data.getElementById('content');
+        if (wolContent) {
+          tmpl.brsb.Learner({url: page_url, locale: locale, pageElement: data, contentArea: wolContent, pidFunc: pidFunc});
+          var article = wolContent.querySelector('#article');
+          if (article) article.style.fontSize = (setting.fontSize || 100) + '%';
+
+          Array.prototype.forEach.call(wolContent.querySelectorAll('.brui-Window'), function(element) {
+            element.style.fontSize = (setting.fontSize || 100) + '%';
+          });
+        }
+
+        var linkList = data.querySelectorAll('link[rel="stylesheet"]');
+        var refreshMeta = data.querySelectorAll('meta[http-equiv="refresh"]');
+        var object = data.querySelector('object');
+        wolFunc.loadCss(linkList);
+/*
+        if (playerwrapper) {
+          tmplScope.contentArea.appendChild(playerwrapper);
+          //pubMediaServer
+        }
+*/
+        if (wolContent) {
+          controller.urlLink.reflash({label: load_url, link: wolUrl._base + load_url, target: '_blank'});
+
+          var syncMessage = wolContent.querySelector('.documentSynchronizeInformation');
+          if (syncMessage) syncMessage.remove();
+
+          wolContent = selectPid(wolFunc.linkReplace(wolContent, function(e, href) {
+            if (href.indexOf('dsub') > -1) {
+              loadUrlData(href);
+              return;
+            }
+            loadForSub(href);
+          }, 'clearHref'));
+
+          tmplScope.contentArea.appendChild(wolContent);
+          wolContent.querySelector('#article').style.backgroundColor = setting.backgroundColor;
+        } else if (refreshMeta && refreshMeta.length > 0) {
+
+//console.log('refreshMeta', locale, refreshMeta);
+          var refreshUrl = refreshMeta[0].content.match(/url=(.*)?/)[1];
+          if (refreshUrl) {
+            loadUrlData(refreshUrl);
+          }
+        } else if (object) {
+          controller.urlLink.reflash({label: load_url, link: wolUrl._base + load_url, target: '_blank'});
+          tmplScope.contentArea.appendChild(object);
+          object.style.display = 'none';
+          var dataUrl = object.data.replace(location.protocol + '//' + location.host, wolUrl._base);
+          wolFunc.getPageElement(dataUrl, function(element) {
+            if (object.parentElement) {
+              object.parentElement.replaceChild(element, object);
+              tmplScope.contentArea.firstElementChild.style.backgroundColor = setting.backgroundColor;
+            }
+          });
+        } else {
+//console.log('no content', wolUrl._base + page_url);
+        }
+
+        //var jsList = data.querySelectorAll('script[src]');
+        //wolFunc.loadJs(jsList);
+      });
+    }
+
+    var subContentHistory = [];
+    subContentHistory.index = -1;
+    subContentHistory.prev = function(subContentScope) {
+      if (this.index == 0) return;
+      this.index--;
+      loadForSub(this[this.index]);
+    }
+    subContentHistory.next = function(subContentScope) {
+      if (this.index == this.length) return;
+      this.index++;
+      loadForSub(this[this.index]);
+    }
+    subContentHistory.newPush = function(history) {
+      this.length = this.index + 1;
+      this.push(history);
+      this.index = this.length - 1;
+    }
+
+    var loadForSub = function(href) {
+      var subContentArea = tmplScope.subContentArea;
+      wolFunc.getJsonData(wolUrl._base + href, function(jsonData) {
+        //var refreshMeta = data.querySelectorAll('meta[http-equiv="refresh"]');
+        var item = jsonData.items ? jsonData.items[0] : jsonData;
+
+        var dumyElement = document.createElement('template');
+        dumyElement.innerHTML = item.content;
+
+        var subContent = wolFunc.linkReplace(dumyElement.content, function(e, href) {
+          //pageLoad(href);      // /wol/dsub/r8/lp-ko/1102009142
+          loadForSub('/' + locale + href);
+        }, 'clearHref');
+        //}, 'locale', locale);
+
+        var subContetntData = {
+          //class: '',
+          //contentClass: '',
+          contentStyle: 'font-size: ' + (setting.fontSize || 100) + '%',
+          title: item.caption || (item.title + ' ' + item.location),
+          href: href,
+          history : subContentHistory,
+          content: [
+            subContent
+          ]
+        }
+
+        var contentUrl = item.url || href;
+        var contetntMoveLink = tmpl.ms.Link({
+          //typeClass: 'hero', icon: 'link',
+          //style: 'position: absolute; right: 0; bottom: 0;',
+          label: contentUrl,
+          link: '#' + contentUrl,
+          //event: function() {
+            //pageLoad(item.url);
+          //}
+        });
+
+        if (setting.linkTarget == 'splitter') {
+          /*
+          while(subContentArea.firstElementChild) {
+            subContentArea.removeChild(subContentArea.firstElementChild);
+          }
+
+          if (subContentHistory[subContentHistory.index] != href) subContentHistory.newPush(href);
+          var subContent = tmpl.brsb.SubContent(subContetntData, subContentArea);
+          var parent = subContentArea.querySelector('.brsb-SubContent-Content');
+          parent.insertBefore(contetntMoveLink.element, parent.firstElementChild);
+          */
+
+          var subContent = tmpl.brsb.SubContent(subContetntData).element;
+          //subContentArea.appendChild(subContent);
+          if (subContentArea.firstChild) {
+            subContentArea.insertBefore(subContent, subContentArea.firstChild)
+          } else {
+            subContentArea.appendChild(subContent);
+          }
+          var parent = subContentArea.querySelector('.brsb-SubContent-Content');
+          parent.insertBefore(contetntMoveLink.element, parent.firstElementChild);
+
+        } else {
+          var window = tmpl.brsb.IconWindow(subContetntData);
+          contentScope.element.appendChild(window.element);
+          var parent = window.element.querySelector('.brui-Window-Content');
+          parent.insertBefore(contetntMoveLink.element, parent.firstElementChild);
+        }
+
+      });
+    }
+
+    loadUrlData(load_url);
+  }
+  ##
+</template>
+
+  <template id="brsb-ContentController">
+  <style id="style-brsb-ContentController">
+    .brsb-ContentController {
+      width: 100%;
+      position: sticky;
+      z-index: 3;
+    }
+    .brsb-ContentController .brsb-ContentController-Title p {
+      margin: 0px;
+    }
+  </style>
+  ##
+  var contentScope = data.contentScope;
+  var idx = contentScope.data.idx;
+  var setting = contentScope.data.setting;
+  var locale = setting.locale;
+
+  var urlLink = tmplScope.urlLink = tmpl.ms.Link();
+
+  var syncToggle = tmpl.ms.Toggle({
+    offLabel: 'Sync_Off', onLabel: 'Sync_On', id: 'sync' + idx, description: 'Editon Sync',
+    checked: setting.isSync,
+    inputEvent: function(e, edata, tmplElem) {
+      setting.isSync = tmplElem.input.checked;
+      wolFunc.saveUserSettings();
+      thisScope.reflash();
+    }
+  });
+
+  var linkTargetToggle = tmpl.ms.Toggle({
+    offLabel: 'Window', onLabel: 'Splitter', id: 'linkTarget' + idx, description: 'Link Open Method',
+    checked: setting.linkTarget == 'splitter',
+    inputEvent: function(e, edata, tmplElem) {
+      setting.linkTarget = tmplElem.input.checked ? 'splitter' : 'window';
+      wolFunc.saveUserSettings();
+      contentScope.reflash();
+    }
+  });
+
+  var subContentSiteToggle = tmpl.ms.Toggle({
+    offLabel: 'Vertical', onLabel: 'Horizontal', id: 'subContentSite' + idx, description: 'Splitter Direction',
+    checked: setting.subContentSite == 'horizontal',
+    inputEvent: function(e, edata, tmplElem) {
+      setting.subContentSite = tmplElem.input.checked ? 'horizontal' : 'vertical';
+      wolFunc.saveUserSettings();
+      contentScope.reflash();
+    }
+  });
+
+  var selectLocale = tmpl.brsb.SelectLocale({locale: locale, selectEvent: function(e, item) {
+    setting.locale = item.locale;
+    wolFunc.resetEdition();
+    contentScope.reflash();
+  }});
+
+  var fontResizer = tmpl.brui.RangeButton({
+    //style: 'float:right;',
+    subfix: '%',
+    min: 10, max: 200, step: 10, value: setting.fontSize || 100,
+    changeEvent: function(e, value) {
+      var wolContent = contentScope.element;
+      if (wolContent) {
+        var article = wolContent.querySelector('#article')
+        if (article) article.style.fontSize = value + '%';
+
+        var subContent = wolContent.querySelector('.brsb-SubContent-Content')
+        if (subContent) subContent.style.fontSize = value + '%';
+
+        Array.prototype.forEach.call(wolContent.parentElement.querySelectorAll('.brui-Window-Content'), function(element) {
+          element.style.fontSize = (setting.fontSize || 100) + '%';
+        });
+      }
+
+      setting.fontSize = value;
+      wolFunc.saveUserSettings();
+    }
+  });
+
+  var colorSelector = tmpl.brsb.ColorSelector({value: setting.backgroundColor, event: function(e, edata, tmplElem) {
+    setting.backgroundColor = this.value;
+    wolFunc.resetEdition();
+    // contentScope.element = contentScope.element.reflash({backgroundColor: setting.backgroundColor});
+    contentScope.reflash();
+  }});
+
+  var rubyToggle = tmpl.ms.Toggle({
+    offLabel: 'ruby_off', onLabel: 'ruby_on', id: 'ruby' + idx, description: 'Ruby',
+    checked: setting.ruby,
+    inputEvent: function(e, edata, tmplElem) {
+      setting.ruby = tmplElem.input.checked;
+      wolFunc.saveUserSettings();
+      contentScope.reflash();
+    }
+  });
+
+  var thisScope = tmplScope;
+  ##
+  <div class="brsb-ContentController ##=data.class##" style="##=data.style##">
+    <div class="brsb-ContentController-Body " style="display: none;">
+      <div class="ms-Grid">
+        <div class="ms-Grid-row">
+            <div class="ms-Grid-col ms-u-sm12 ms-u-md12 ms-u-lg12">##%selectLocale##</div>
+        </div>
+        <div class="ms-Grid-row">
+            <div class="ms-Grid-col ms-u-sm12 ms-u-md12 ms-u-lg4">##%syncToggle##</div>
+            <div class="ms-Grid-col ms-u-sm12 ms-u-md6 ms-u-lg4">##%linkTargetToggle##</div>
+            <div class="ms-Grid-col ms-u-sm12 ms-u-md6 ms-u-lg4">##%subContentSiteToggle##</div>
+        </div>
+        <div class="ms-Grid-row">
+            <div class="ms-Grid-col ms-u-sm12 ms-u-md6 ms-u-lg4"><label class="ms-Label">Font Size</label>##%fontResizer##</div>
+            <div class="ms-Grid-col ms-u-sm12 ms-u-md6 ms-u-lg4"><label class="ms-Label">Background Color</label>##%colorSelector##</div>
+            <div class="ms-Grid-col ms-u-sm12 ms-u-md6 ms-u-lg4">##%rubyToggle##</div>
+        </div>
+      </div>
+    </div>
+    <div class="brsb-ContentController-Title" style="background-color: ##=setting.isSync ? '#DEECF9' : '#fed9cc'##">
+      ##%tmpl.ms.Icon({icon: 'chevronDown', style: 'position: absolute; right: 10px;', event: function(e, edata, tmplElem, iconScope) {
+        var body = thisScope.element.firstElementChild;
+        var isNone = body.style.display == 'none';
+        iconScope.reflash({icon: isNone ? 'chevronUp' : 'chevronDown'});
+        //body.classList.toggle('ms-u-slideUpOut20');
+        body.style.display = isNone ? 'block' : 'none';
+      }})##
+      <p class="ms-font-s">::##=locale##:: ##=setting.isSync ? 'Sync' : ''## ##%urlLink##</p>
+    </div>
+  </div>
+</template>
+
+  <template id="brsb-SubContent">
+  ##
+  var history = data.history;
+  var subContentScope = tmplScope;
+
+  var touchStartX;
+  var touchStartY;
+  var touchMoveX;
+  var touchMoveY;
+  // http://www.hp-stylelink.com/news/2014/06/20140617.php
+  var swipeEvent = {
+    touchstart: function(event) {
+      event.preventDefault();
+      // 座標の取得
+      touchStartX = event.touches[0].pageX;
+      touchStartY = event.touches[0].pageY;
+    },
+    touchmove: function(event) {
+      event.preventDefault();
+      // 座標の取得
+      touchMoveX = event.changedTouches[0].pageX;
+      touchMoveY = event.changedTouches[0].pageY;
+    },
+    touchend: function(event) {
+      // 移動量の判定
+      if (touchStartX > touchMoveX) {
+          if (touchStartX > (touchMoveX + 50)) {
+            //右から左に指が移動した場合
+            history.next(subContentScope);
+          }
+      } else if (touchStartX < touchMoveX) {
+          if ((touchStartX + 50) < touchMoveX) {
+            //左から右に指が移動した場合
+            history.prev(subContentScope);
+          }
+      }
+    }
+  }
+  ##
+  <div class="brsb-SubContent ##=data.class##" style="##=data.style##">
+    <div class="brsb-SubContent-Title">
+      ##/*
+      %tmpl.ms.Button({typeClass: 'command', style:'float: left;',  icon: history.index > 0 ? 'arrowLeft' : '', event: function(e, edata, tmplElem) {
+        history.prev(subContentScope);
+      }})
+      */##
+      ##=data.title##
+      ##/*
+      %tmpl.ms.Button({typeClass: 'command', style:'float: right;', icon: history.length != (history.index + 1) ? 'arrowRight' : '', event: function(e, edata, tmplElem) {
+        history.next(subContentScope);
+      }})
+      */##
+      ##%tmpl.ms.Button({typeClass: 'command', style:'float: right;', icon: 'x', event: function(e, edata, tmplElem) {
+        tmplScope.remove();
+      }})##
+    </div>
+    <div class="brsb-SubContent-Content ##=data.contentClass##" style="##=data.contentStyle##" data-bridge-event1="#:swipeEvent#">##%data.content##</div>
+  </div>
+</template>
+
+  <template id="brsb-IconWindow">
+  <div class="brui-Window-Wrapper" style="z-index: ##=BridgeUi.WindowFunc.maxZindex() + 1##;" data-bridge-event="##:{load: function(e, edata, tmplElem){
+    tmplScope.toIcon = function() {
+      minimizar.toIcon.call(minimizar.element);
+    }
+  }}##">
+    ##
+    data.event = function(e, edata, tmplElem){
+      tmplScope.element.style.zIndex = BridgeUi.WindowFunc.maxZindex() + 1;
+    }
+    ##
+    ##%tmpl.brui.Window(data)##
+  </div>
+</template>
+
+
+  <template id="brsb-SelectLocale">
+  ##
+  var locale = data.locale;
+  var wol_editions = wol.wol_editions || [];
+  var targetLocales = wol.selectAbleLocale;
+  var selectEvent = data.selectEvent;
+  var removeEvent = data.removeEvent;
+  var icon = data.icon;
+  var selectAbleLocale = wol_editions.filter(function(obj) {
+    return obj.ietfLocales.some((locale) => targetLocales.includes(locale));
+  });
+  ##
+  ##%tmpl.ms.Dropdown({
+    style: data.style,
+    items: selectAbleLocale,
+    valueKey: 'locale',
+    labelFunc: function(item) {
+      return item.locale + ' \:\: ' + item.vernacularName;
+    },
+    itemSelectEvent: selectEvent,
+    iconEvent: removeEvent,
+    icon: icon,
+    value: locale
+  })##
+</template>
+
+
+  <template id="brsb-ColorSelector">
+  ##
+  var value = data.value || '#FFFFFF';
+  var colorListName = data.colorListName;
+  var event = data.event;
+  ##
+  <div>
+    <input type="color" list="##=colorListName##" value="##=value##" data-bridge-event="##:{change: event}##">
+  </div>
+</template>
+
+</body>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja" dir="ltr">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="theme-color" content="#ff7700" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width initial-scale=1.0 maximum-scale=1.0 user-scalable=yes" />
+
+  <link rel="icon" sizes="192x192" href="favicon_bridge.png" />
+  <link rel="shortcut icon" href="/favicon_bridge.ico" type="image/vnd.microsoft.icon" />
+  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="favicon_bridge.png" />
+
+  <script src="repo/webcomponentsjs/0.7.22/webcomponents-lite.js"></script>
+  <script type="text/javascript">
+    var bridge = {
+      tmplTool: {
+        debugError: true,
+        //throwError: false
+      }
+    };
+  </script>
+
+  <script src="lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+  <script src="lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+  <script src="lib/bridge/polyfill/MDN.polyfill.Element.js"></script>
+
+  <script src="lib/bridge/js/bridge.template.js"></script>
+  <script src="lib/bridge/js/connector/bridge.connector.js"></script>
+  <script type="text/javascript">
+    window.addEventListener('WebComponentsReady', function (e) {
+      // imports are loaded and elements have been registered
+      console.log('Components are ready');
+    });
+    var run = function () {
+      bridge.idName = '_id';
+      Login.loginChecker(function (session) {
+        tmpl.builder.Base({}, document.body);
+      });
+    }
+  </script>
+  <link rel="import" href="template/builder.components.html" onload="run();">
+
+  <style>
+    html,
+    body {
+      height: 100%;
+      margin: 0px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+      /*background: #f0f0f0 !important;*/
+      background: rgba(240, 240, 240, 1) !important;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #888888 !important;
+    }
+
+    .editor {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
+    }
+
+    #login {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin: auto;
+      width: 300px;
+      height: 300px;
+    }
+  </style>
+
+  <script type="text/javascript">
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "lib/bridge/js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+        });
+      }
+      document.head.appendChild(script);
+    }
+
+  </script>
+
+</head>
+
+<body>
+</body>
+
+</html>

@@ -1,0 +1,252 @@
+<body>
+
+<template id="satrtr-SettingPanel">
+  <style id="style-satrtr-SettingPanel">
+    .satrtr-SettingPanel {
+      position: relative;
+      height: 100%;
+    }
+    .satrtr-SettingPanel h5 {
+      margin: 4px 0 16px;
+    }
+    .satrtr-SettingPanel .contorlArea {
+      position: absolute;
+      top: 2px;
+      bottom: 0;
+      left: 0;
+      width: 50px;
+      background-color: #747474;
+      box-shadow: inset 0px 0px 3px rgba(0,0,0,0.7);
+    }
+    .satrtr-SettingPanel .contentArea {
+      position: absolute;
+      top: 2px;
+      bottom: 0;
+      left: 50px;
+      right: 0;
+      background-color: #909090;
+      overflow-y: auto;
+    }
+    .satrtr-SettingPanel .mdl-button--fab {
+      border-radius: 5px;
+      margin: 3px 0px 0px 0px;;
+      font-size: 12px;
+      line-height: 0px;
+      /*background: rgba(158,158,158,.5);*/
+      color: #d0d0d0;
+      background: 0;
+      height: 50px;
+      min-width: 50px;
+      width: 50px;
+      box-shadow: initial;
+    }
+    .satrtr-SettingPanel .mdl-button--fab .mdl-button__ripple-container {
+      border-radius: 5%;
+    }
+    .satrtr-SettingPanel .mdl-button--fab .material-icons {
+      position: relative;
+      left: 12px;
+    }
+  </style>
+  ##
+  var updateContentArea = function(target) {
+    clearElement(contentArea);
+    contentArea.appendChild(target.element ? target.element : target);
+  }
+  
+  var screen = tmpl.satrtr.SettingPanelScreen({});
+  var screenButton = tmpl.mdl.Button({icon: 'phonelink_setup', label: 'Screen', options: ['fab'], event: function() {
+    updateContentArea(screen);
+  }});
+  
+  var map = tmpl.satrtr.SettingPanelMap({});
+  var mapButton = tmpl.mdl.Button({icon: 'map', label: 'Map', options: ['fab'], event: function() {
+    updateContentArea(map);
+  }});
+  
+  var debug = tmpl.satrtr.SettingPanelDebug({});
+  var debugButton = tmpl.mdl.Button({icon: 'error_outline', label: 'Debug', options: ['fab'], event: function() {
+    updateContentArea(debug);
+  }});
+  
+  /*
+  var labs = tmpl.satrtr.SettingPanelLabs({});
+  var labsButton = tmpl.mdl.Button({icon: 'accessible_forward', label: 'Labs', options: ['fab'], event: function() {
+    updateContentArea(labs);
+  }});
+  */
+  ##
+  <div class="satrtr-SettingPanel">
+    <div class="contorlArea">##%[screenButton, debugButton]##</div>
+    <div class="contentArea" data-bridge-var="##:contentArea##"></div>
+  </div>
+  ###
+  updateContentArea(screen);
+  ##
+</template>
+
+
+<template id="satrtr-SettingPanel-Screen">
+  <style id="style-satrtr-SettingPanel-Screen">
+    .satrtr-SettingPanel-Screen {
+      padding: 10px;
+    }
+    .satrtr-SettingPanel-Screen .viewportSlider {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .satrtr-SettingPanel-Screen .viewportSlider label:first-child {
+      position: absolute;
+      left: 2px;
+      top: 0px;
+    }
+    .satrtr-SettingPanel-Screen .viewportSlider label:last-child {
+      position: absolute;
+      right: 2px;
+      top: -2px;
+    }
+    .satrtr-SettingPanel-Screen .viewportPreset button {
+      background-color: #3f51b552;
+    }
+  </style>
+  ##
+  var min = data.min || 0.5;
+  var max = data.max || 1;
+  var step = data.step || 0.01;
+  var presetRange = data.presetRange || 5;
+  
+  var viewport = trtrUserSetting.screen.viewport || data.viewport;
+  var setScale = function(value) {
+    var viewportElement = document.querySelector('meta[name="viewport"]');
+    viewportElement.content = 'width=device-width, initial-scale=' + value + ', minimum-scale=' + value + ', maximum-scale=' + value + ', user-scalable=no';
+    trtrUserSetting.screen.viewport = value;
+    saveUserSetting();
+    viewportValue.innerText = 'Viewprot: ' + value;
+  }
+  var slider = tmpl.mdl.Slider({min: min, max: max, value: viewport, step: step, event: {input: function(e) {
+    var value = e.target.value;
+    setScale(value);
+  }}});
+  
+  var diff = (max - min) / presetRange;
+  ##
+  <div class="satrtr-SettingPanel-Screen">
+    <h5 class="viewportValue" data-bridge-var="##:viewportValue##">Viewprot: ##=viewport##</h5>
+    <div class="viewportSlider">
+      <label>##=min##</label>
+      ##%slider##
+      <label>##=max##</label>
+    </div>
+    
+    <div class="viewportPreset">
+      ##Array.from(Array(presetRange + 1).keys()).forEach(function(m) {
+        var viewport = (diff * m + min).toFixed(1);
+      ##
+        ##%tmpl.mdl.Button({label: viewport, options: ['raised'], event: function() {
+          slider.value(viewport);
+          setScale(viewport);
+        }})##
+      ##});##
+    </div>
+    <hr>
+  </div>
+  ###
+  setScale(viewport);
+  ##
+</template>
+
+
+
+
+
+<template id="satrtr-SettingPanel-Map">
+  <style id="style-satrtr-SettingPanel-Map">
+    .satrtr-SettingPanel-Map {
+      padding: 10px;
+    }
+    .satrtr-SettingPanel-Map li {
+      list-style: none;
+    }
+    .satrtr-SettingPanel-Map .mdl-switch {
+      width: auto;
+      float: right;
+    }
+  </style>
+  ##
+  var mainMapSwitch = tmpl.mdl.Switch({checked: true, event: function() {
+    alert('準備中');
+  }});
+  ##
+  <div class="satrtr-SettingPanel-Map">
+    <h5>Main Map</h5>
+    <ul>
+      <li><label>マップ表示 ##%mainMapSwitch##</label></li>
+    </ul>
+  </div>
+</template>
+
+
+<template id="satrtr-SettingPanel-Debug">
+  <style id="style-satrtr-SettingPanel-Debug">
+    .satrtr-SettingPanel-Debug {
+      padding: 10px;
+    }
+    .satrtr-SettingPanel-Debug li {
+      list-style: none;
+    }
+    .satrtr-SettingPanel-Debug .mdl-switch {
+      width: auto;
+      float: right;
+    }
+  </style>
+  ##
+  var debugSwitch = tmpl.mdl.Switch({checked: window.debug, event: function(e) {
+    window.debug = debugSwitch.checked();
+  }});
+  ##
+  <div class="satrtr-SettingPanel-Debug">
+    <h5>Debug Mode</h5>
+    <div>
+      <label>DEBUG: ##%debugSwitch##</label>
+    </div>
+  </div>
+</template>
+
+<!--
+<template id="satrtr-SettingPanel-Labs">
+  <style id="style-satrtr-SettingPanel-Labs">
+    .satrtr-SettingPanel-Labs {
+      padding: 10px;
+    }
+    .satrtr-SettingPanel-Labs li {
+      list-style: none;
+    }
+    .satrtr-SettingPanel-Labs .mdl-switch {
+      width: auto;
+      float: right;
+    }
+  </style>
+  ##
+  var layoutModeSwitch = tmpl.mdl.Switch({checked: trtrUserSetting.layout.layoutMode == 'Splitter', event: function(e) {
+    trtrUserSetting.layout.layoutMode = layoutModeSwitch.checked() ? 'Splitter' : 'Basic';
+    saveUserSetting();
+    location.reload();
+  }});
+  var splitterDirectionSwitch = tmpl.mdl.Switch({checked: trtrUserSetting.layout.splitterDirection == 'vertical', event: function(e) {
+    trtrUserSetting.layout.splitterDirection = splitterDirectionSwitch.checked() ? 'vertical' : 'horizontal';
+    saveUserSetting();
+    location.reload();
+  }});
+  ##
+  <div class="satrtr-SettingPanel-Labs">
+    <h5>Labs Mode</h5>
+    <div>
+      <label>Splitter Layout: ##%layoutModeSwitch##</label>
+    </div>
+    <div>
+      <label>Splitter Layout Direction: ##%splitterDirectionSwitch##</label>
+    </div>
+  </div>
+</template>
+-->
+</body>

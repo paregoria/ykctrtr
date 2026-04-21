@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>
+
+  </title>
+
+<body>
+  <div>head1</div>
+  <template id="tm-test">
+    ##
+    console.log(111111111);
+    ##
+  </template>
+
+
+  <br />
+
+
+  <script src="lib/jquery/jquery.min.js"></script>
+  <!--<script type="text/javascript" src="lib/bridge/js/bridge.template.js"></script>
+    <link rel="import" href="/lib/bridge/template/bootstrap3/bridge.bootstrap3.components.html">-->
+  <script type="text/javascript">
+    //var html = bridge.tmplTool.addTmpls(document.body, false);
+    console.log(22222222223333333);
+
+    function looseJsonParse(obj) {
+      return Function('"use strict";return (' + obj + ')')();
+    }
+    console.log(looseJsonParse(
+      "console.log(2222222222222)"
+    ))
+
+    //document.body.appendChild(tmpl.tm.test({ label: 'ABC' }).element);
+  </script>
+</body>
+
+</html>

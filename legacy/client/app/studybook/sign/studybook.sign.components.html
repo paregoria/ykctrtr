@@ -1,0 +1,1707 @@
+<body>
+
+<template id="brsb-SignBase">
+  <style id="style-brsb-SignBase">
+    .brsb-SignBase {
+      height: 100%;
+    }
+  </style>
+  ##
+
+  // Check for the various File API support.
+  if (window.File && window.FileReader && window.FileList && window.Blob) {
+    // Great success! All the File APIs are supported.
+  } else {
+    alert('The File APIs are not fully supported in this browser.');
+  }
+
+  let video = document.createElement("video");
+  video.load();
+  // video.style.width = '100%';
+  // video.style.height = 'calc(100% - 20px)';
+  video.style = 'width: 100%; height: calc(100%);';
+
+  // video.controls = '';
+  video.setAttribute("controls","");
+  // video.preload = 'none'
+  // arr[0]*3600+arr[1]*60+(+arr[2]);
+  let secondsToTime = (seconds) => {
+    return new Date(seconds * 1000).toISOString().substr(11, 8);
+  }
+
+  let mainDoc = null;
+  let pid = null;
+  video.addEventListener('timeupdate', (event) => {
+// console.log('video timeupdate');
+    let playtime = document.getElementById('playtime');
+    let currentTime = event.target.currentTime;
+    // console.log(currentTime);
+    let selectedMarker = markersSelector.selectCurrentMarker(currentTime);
+    if (selectedMarker) {
+      let elementArray = [];
+      selectedMarker.group.forEach(mepsParagraphId => {
+        let subtitle = mainDoc.getElementById('p' + mepsParagraphId);
+// console.log(subtitle)
+        if (subtitle) {
+          elementArray.push(subtitle.cloneNode(true));
+        }
+      });
+      pid = selectedMarker.mepsParagraphId;
+      subtitleArea.subtitle(elementArray);
+      video.pause();
+      setTimeout(()=> {
+        video.play();
+        if (env.mainAudioPlay) {
+          mainAudioPlayer.playButtonEvent(selectedMarker.group, false); // audion再生
+        }
+      }, env.stopChapterTime * 1000);
+    }
+    playtime.innerHTML = secondsToTime(currentTime) + ' / ' + secondsToTime(event.target.duration || null);
+  });
+
+  video.addEventListener('pause', (event) => {
+    mainAudioPlayer.audio.pause();
+  });
+
+  video.addEventListener('play', (event) => {
+    if (env.mainAudioPlay) {
+      mainAudioPlayer.audio.play();
+    }
+  });
+
+
+  const fps = 30
+
+  /*
+  document.addEventListener('mousedown', function(event) {
+    console.log(event);
+    event.stopPropagation();
+    event.preventDefault();
+  });
+  */
+
+  document.addEventListener('keydown', function(event) {
+console.log('keydown', event.keyCode, video.paused )
+    if (![39, 37].includes(event.keyCode)) return;
+    event.preventDefault();
+    if (event.keyCode == 39) {
+      video.play();
+    } else if (event.keyCode == 37) {
+      video.pause();
+      // video.currentTime -= 0.033;
+      video.currentTime -= 0.1;
+      console.log(video.currentTime)
+    }
+  });
+
+  document.addEventListener('keyup', function(event) {
+console.log('keyup', event.keyCode, video.paused)
+    if (![39, 37].includes(event.keyCode)) return;
+    event.preventDefault();
+    if (event.keyCode == 39) {
+      video.pause();
+     }
+  });
+
+
+  let markersSelector = tmpl.brsb.SignMarkers({});
+  let mainAudioPlayer = tmpl.brsb.SignAudio({});
+  let subtitleArea = tmpl.brsb.SignSubTitle({});
+  let videoController = tmpl.brsb.SignVideoController({video: video});
+  let videoInController = tmpl.brsb.SignVideoInController({video: video});
+
+  let changeTrack = (trackJson) => {
+    // env.track = track;
+    let labelButtonArea = document.getElementById('labelButtonArea');
+    while(labelButtonArea.firstElementChild) labelButtonArea.firstElementChild.remove();
+
+    let cacheKeyList =  getCachedKeyList().then(keyList => {
+//console.log(keyList);
+
+      trackJson.files.CSL.MP4.forEach(o => {
+        var link = document.createElement("a");
+        link.innerText = o.label;
+        link.classList.add('border-2', 'border-blue-400');
+
+        if (keyList.find(k => k.url == o.file.url)) {
+          link.classList.add('bg-blue-300')
+        };
+        link.onclick = (e) => {
+          getCachedData(o.file.url, (blob) => {
+            link.classList.add('bg-blue-300');
+            video.src = URL.createObjectURL(blob);
+            video.playbackRate = parseFloat(env.playbackRate);
+console.log(video.playbackRate);
+          });
+        }
+        labelButtonArea.appendChild(link);
+      });
+
+    });
+
+    let markers = trackJson.files[env.signLang.mepsSymbol].MP4.find(o => o.markers).markers;
+    markersSelector.reflash(Object.assign({video: video}, markers));
+  };
+
+  let modal = null;
+  let selectDoc = (doc, trackJson, mainAudioJson) => {
+    mainDoc = doc;
+    // mainDocAudioJson = mainAudioJson;
+    changeTrack(trackJson);
+    mainAudioPlayer.reflash({audioJson: mainAudioJson});
+    if (modal) {
+      modal.remove();
+    };
+    env.trackJson = trackJson;
+    env.mainAudioJson = mainAudioJson;
+  };
+  ##
+  <div class="brsb-SignBase">
+    <div style="height:30px;">
+      <button data-bridge-event="##:(e) => {
+        modal = tmpl.brsb.SignModal({});
+        let lvSelector = tmpl.brsb.SignLvSelector({container: modal.contentArea(), lvData: env.lvData, selectDoc: selectDoc});
+        document.body.appendChild(modal.element);
+
+      }##">SELECT ITEM</button>
+##/*
+      <label for="issue">select edition: </label>
+      <input type="month" id="issue" name="start" min="" value="##=env.issue##" data-bridge-event="##:{change: (e) => {
+        changeIssue(e.target.value.replace('-', ''));
+        env.issue = e.target.value;
+      }}##">
+      <select id="track" data-bridge-event="##:{change: (e) => {
+        changeTrack(e.target.value);
+      }}##"></select>
+*/##
+      <span id="labelTitle"></span>
+      <span id="labelButtonArea" class="px-4 space-x-4"></span>
+    </div>
+
+    ##%tmpl.brui.SplitterLayout({
+      style: 'height: calc(100% - 30px);',
+      items: [
+        {content:
+          tmpl.brui.SplitterLayout({
+            items: [{content: [videoInController, video], span: 3}, {content: markersSelector, span: 1}],
+             //direction: data.direction || 'vertical'
+          }), span: 2},
+        {content: [videoController, mainAudioPlayer, subtitleArea], span: 2}],
+      direction: 'vertical'
+    })##
+  </div>
+  ###
+  setTimeout(() => {
+    if (env.mainDoc) {
+      selectDoc(getDocElement(env.mainDoc), env.trackJson, env.mainAudioJson);
+    };
+  });
+  ##
+</template>
+
+<template id="brsb-SignVideoInController">
+  <style id="style-brsb-SignVideoInController">
+    .brsb-SignVideoInController {
+      position: absolute;
+      top: 0;
+      z-index: 10;
+    }
+  </style>
+  <div class="brsb-SignVideoInController">
+    ##
+    let video = data.video;
+    let ondown = false;
+    let intervalID = null;
+    ##
+    <button class="bg-transparent hover:bg-blue-500 text-blue-700 font-semibold hover:text-white py-2 px-4 border border-blue-500 hover:border-transparent rounded select-none" data-bridge-event="##:{
+    mousedown: (e) => {
+      video.pause();
+      intervalID = setInterval(() => {
+        video.currentTime -= 0.1;
+      }, 100);
+    }, mouseup: (e) => {
+      clearInterval(intervalID);
+    }, touchstart: (e) => {
+      video.pause();
+      intervalID = setInterval(() => {
+        video.currentTime -= 0.1;
+      }, 100);
+    }, touchend: (e) => {
+      clearInterval(intervalID);
+    }}##">
+      <<
+    </button>
+    <button class="bg-transparent hover:bg-blue-500 text-blue-700 font-semibold hover:text-white py-2 px-4 border border-blue-500 hover:border-transparent rounded select-none" data-bridge-event="##:{
+    mousedown: (e) => {
+      video.play();
+    }, mouseup: (e) => {
+      video.pause();
+    }, touchstart: (e) => {
+      video.play();
+    }, touchend: (e) => {
+      video.pause();
+    }}##">
+      >>
+    </button>
+  </div>
+</template>
+
+
+<template id="brsb-SignVideoController">
+  ##
+  let video = data.video;
+  ##
+  <div class="flex space-x-4">
+    <!--
+    <div class="flex-initial">
+      <input type="file" accept="video/*" data-bridge-event="##:{change: (e) => {
+console.log(e.target.files);
+        let filePath = URL.createObjectURL(e.target.files[0]);
+        video.src = filePath;
+      }}##"/>
+    </div>
+    -->
+
+    <div class="flex-initial">
+      <label>mirror:
+        <input type="checkbox" data-bridge-event="##:{change: (e) => {
+console.log(e.target.checked, video.classList);
+          if (e.target.checked) {
+            video.style.webkitTransform = 'scaleX(-1)';
+          } else {
+            video.style.webkitTransform = '';
+          }
+          env.mirror = e.target.checked;
+        }, load: (e) => {
+          e.checked = env.mirror;
+          if (env.mirror) {
+            video.style.webkitTransform = 'scaleX(-1)';
+          }
+        }}##">
+      </label>
+    </div>
+
+    <div class="flex-initial">
+      stopChapterTime:
+      <input type="range" value="##=env.stopChapterTime##" min="0" max="30" step="1" data-bridge-event="##:{input: (e) => {
+        document.getElementById('stopChapterTimeOutput').value=e.target.value;
+        video.stopChapterTimeOutput = e.target.value;
+        env.stopChapterTime = e.target.value;
+      }}##">
+      <output id="stopChapterTimeOutput">##=env.stopChapterTime##</output>
+    </div>
+
+    <!--
+    <div class="flex-initial">
+      defaultPlaybackRateOutput:
+      <input type="range" value="##=env.defaultPlaybackRate##" min="0.1" max="2" step="0.1" data-bridge-event="##:{input: (e) => {
+        document.getElementById('defaultPlaybackRateOutput').value=e.target.value;
+        video.defaultPlaybackRateOutput = e.target.value;
+        env.defaultPlaybackRate = e.target.value;
+      }}##">
+      <output id="defaultPlaybackRateOutput">##=env.defaultPlaybackRate##</output>
+    </div>
+    -->
+    <div class="flex-initial">
+      playbackRate:
+      <input type="range" value="##=env.playbackRate##" min="0.1" max="3" step="0.1" data-bridge-event="##:{input: (e) => {
+        document.getElementById('playbackRateOutput').value=e.target.value;
+        video.playbackRate = e.target.value;
+        env.playbackRate = e.target.value;
+      }}##">
+      <output id="playbackRateOutput">##=env.playbackRate##</output>
+    </div>
+    <div id="playtime" class="flex-initial float-right"></div>
+  </div>
+</template>
+
+
+
+https://wol.jw.org/wol/vidlink/r432/lp-csl?pub=w&issue=202109&track=05
+https://wol.jw.org/csl/wol/d/r432/lp-csl/2021565
+https://wol.jw.org/ko/wol/d/r8/lp-ko/2021565
+
+
+{
+"duration": "00:00:07.007",
+"startTime": "00:03:42.822",
+"label": "图1",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 83
+},
+
+<template id="brsb-SignMarkers">
+  <style id="style-brsb-SignMarkers">
+    .brsb-SignMarkers {
+      height: 100%;
+      overflow-y: auto;
+    }
+  </style>
+  ##
+  let video = data.video;
+  let markers = data.markers || [];
+  let compackMarkers = [];
+  let beforeSelectedMarker = null;
+  tmplScope.selectCurrentMarker = (currentTime) => {
+    // console.log(currentTime);
+    let selectedMarker = compackMarkers.find(marker => marker.startSec <= currentTime && marker.endSec > currentTime);
+
+    if (selectedMarker == beforeSelectedMarker) return;
+
+    let selectedTr = tmplScope.element.querySelector('#marker-' + selectedMarker.index);
+    tmplScope.element.querySelectorAll('tr').forEach(tr => tr.classList.remove('bg-blue-200'));
+    selectedTr.classList.add('bg-blue-200');
+    beforeSelectedMarker = selectedMarker;
+
+    let scrollDiv = tmplScope.element;
+    // scrollDiv.scrollTop = selectedTr.offsetTop - (72 * 2);
+    scrollDiv.scrollTo({
+      top: selectedTr.offsetTop - (72 * 2),
+      left: 0,
+      behavior: 'smooth'
+    });
+    return selectedMarker;
+  }
+  let timeToSeconds = (time) => {
+    const arr = time.split(":");
+    return arr[0]*3600+arr[1]*60+(+arr[2]);
+  }
+  let secondsToTime = (seconds) => {
+
+  }
+
+  let beforeMarker = {};
+  markers.forEach((marker, index) => {
+    marker.startSec = timeToSeconds(marker.startTime);
+    marker.endSec = timeToSeconds(marker.startTime) + timeToSeconds(marker.duration);
+    if (marker.label != beforeMarker.label) {
+      compackMarkers.push(marker);
+      beforeMarker = marker;
+      beforeMarker['group'] = [marker.mepsParagraphId];
+    } else {
+      beforeMarker['group'].push(marker.mepsParagraphId);
+    };
+  });
+  ##
+  <div class="brsb-SignMarkers flex flex-col">
+    <div class="-my-2">
+      <div class="py-2 align-middle inline-block min-w-full sm:px-1 lg:px-1">
+        <div class="shadow overflow-hidden border-b border-gray-200 sm:rounded-lg overflow-auto">
+          &lt;table class="min-w-full divide-y divide-gray-200"&gt;
+            &lt;thead class="bg-gray-50">
+              &lt;tr>
+                &lt;th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"&gt;
+                  id
+                </th>
+                &lt;th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"&gt;
+                  label
+                </th>
+                &lt;th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"&gt;
+                  time
+                </th>
+              </tr>
+            </thead>
+            &lt;tbody class="bg-white divide-y divide-gray-200"&gt;
+              ##compackMarkers.forEach((marker, index) => {
+                marker.index = index;
+              ##
+              &lt;tr id="marker-##=marker.index##" data-bridge-event="##:(e, edata, tmplElem) => {
+                video.currentTime = marker.startSec;
+                video.play();
+console.log(marker.startSec)
+                // let scrollDiv = tmplScope.element.parentElement;
+                // scrollDiv.scrollTop = e.currentTarget.offsetTop - (72 * 2);
+              }##"&gt;
+                &lt;td class="px-6 py-4 whitespace-nowrap"&gt;
+                  <div class="flex items-center">
+                    <div class="text-sm font-medium text-gray-900">
+                      ##=marker.mepsParagraphId##
+                    </div>
+                  </div>
+                </td>
+                &lt;td class="px-6 py-4 whitespace-nowrap"&gt;
+                  <div class="text-sm font-medium text-gray-900">
+                    ##=marker.label##
+                  </div>
+                </td>
+                &lt;td class="px-6 py-4 whitespace-nowrap"&gt;
+                  <div class="text-sm text-gray-500">##=marker.startTime##</div>
+                  <div class="text-sm text-gray-500">##=marker.duration##</div>
+                </td>
+              </tr>
+
+              ##});##
+
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="brsb-SignSubTitle">
+  ##
+  tmplScope.subtitle = (elementArray) => {
+    console.log('--', elementArray)
+    while(content.firstElementChild) content.firstElementChild.remove();
+    elementArray.forEach(element => {
+      element.innerHTML = element.innerHTML.replace(/([\.\!\?])/g, '$1<br/>')
+//console.log(element.innerHTML);
+      content.appendChild(element);
+    });
+  }
+  tmplScope.isEmpty = () => {
+    return content.innerHTML == ''
+  }
+  ##
+  <div class="brsb-SignSubTitle px-1 py-1 relative" style="height: calc(100% - 60px);">
+    <div class="absolute right-2 top-3">
+      <button class="bg-gray-300/50 hover:bg-gray-600/50 px-2 mx-1" data-bridge-event="##:(e, edata, tmplElem) => {
+        let lengList = tmpl.brsb.SignList({keys: ['languageTitle'], items: langArray, trEvent: (e, edata) => {
+          Object.assign(envObj, envDefault);
+          env.mainLang = edata;
+          location.reload();
+        }});
+        let modal = tmpl.brsb.SignModal({content: lengList});
+        document.body.appendChild(modal.element);
+      }##">LANG</button>
+      <button class="bg-gray-300/50 hover:bg-gray-600/50 px-2 mx-1" data-bridge-event="##:(e, edata, tmplElem) => {
+        if (env.subtitleFontSize + 1 < fontSizeArray.length) {
+          content.classList.remove(...fontSizeArray);
+          env.subtitleFontSize = env.subtitleFontSize + 1;
+          content.classList.add(fontSizeArray[env.subtitleFontSize]);
+        }
+      }##">+</button>
+      <button class="bg-gray-300/50 hover:bg-gray-600/50 px-3 mx-1" data-bridge-event="##:(e, edata, tmplElem) => {
+        if (env.subtitleFontSize > 0) {
+          content.classList.remove(...fontSizeArray);
+          env.subtitleFontSize = env.subtitleFontSize - 1;
+          content.classList.add(fontSizeArray[env.subtitleFontSize]);
+        }
+      }##">-</button>
+    </div>
+    <div class="border-4 border-dashed border-gray-200 rounded-lg h-full w-full p-4 overflow-auto leading-snug ##=fontSizeArray[env.subtitleFontSize]##"
+      data-bridge-var="##:content##"></div>
+  </div>
+
+</template>
+
+
+
+
+<template id="brsb-SignDropdowns">
+  <!-- This example requires Tailwind CSS v2.0+ -->
+  <div class="relative inline-block text-left">
+    <div>
+      <button type="button" class="inline-flex justify-center w-full rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-100 focus:ring-indigo-500" id="menu-button" aria-expanded="true" aria-haspopup="true">
+        Options
+        <!-- Heroicon name: solid/chevron-down -->
+        <svg class="-mr-1 ml-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+        </svg>
+      </button>
+    </div>
+
+    <!--
+      Dropdown menu, show/hide based on menu state.
+
+      Entering: "transition ease-out duration-100"
+        From: "transform opacity-0 scale-95"
+        To: "transform opacity-100 scale-100"
+      Leaving: "transition ease-in duration-75"
+        From: "transform opacity-100 scale-100"
+        To: "transform opacity-0 scale-95"
+    -->
+    <div class="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none" role="menu" aria-orientation="vertical" aria-labelledby="menu-button" tabindex="-1">
+      <div class="py-1" role="none">
+        <!-- Active: "bg-gray-100 text-gray-900", Not Active: "text-gray-700" -->
+        <a href="#" class="text-gray-700 block px-4 py-2 text-sm" role="menuitem" tabindex="-1" id="menu-item-0">Account settings</a>
+        <a href="#" class="text-gray-700 block px-4 py-2 text-sm" role="menuitem" tabindex="-1" id="menu-item-1">Support</a>
+        <a href="#" class="text-gray-700 block px-4 py-2 text-sm" role="menuitem" tabindex="-1" id="menu-item-2">License</a>
+        <form method="POST" action="#" role="none">
+          <button type="submit" class="text-gray-700 block w-full text-left px-4 py-2 text-sm" role="menuitem" tabindex="-1" id="menu-item-3">
+            Sign out
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="brsb-SignModal">
+  ##
+  tmplScope.contentArea = () => contentArea;
+  ##
+  <div class="brsb-SignModal fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+      <!--
+        Background overlay, show/hide based on modal state.
+
+        Entering: "ease-out duration-300"
+          From: "opacity-0"
+          To: "opacity-100"
+        Leaving: "ease-in duration-200"
+          From: "opacity-100"
+          To: "opacity-0"
+      -->
+      <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+
+      <!-- This element is to trick the browser into centering the modal contents. -->
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+      <!--
+        Modal panel, show/hide based on modal state.
+
+        Entering: "ease-out duration-300"
+          From: "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+          To: "opacity-100 translate-y-0 sm:scale-100"
+        Leaving: "ease-in duration-200"
+          From: "opacity-100 translate-y-0 sm:scale-100"
+          To: "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+      -->
+      <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+        <div class="bg-white px-4 pt-5 pb-4 sm:p-2 sm:pb-2">
+          <div class="">
+            ## // sm:flex sm:items-start
+            //<div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+            //  <!-- Heroicon name: outline/exclamation -->
+            //  <svg class="h-6 w-6 text-red-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            //      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            //    </svg>
+            //</div>
+            ##
+            <div class="mt-3 text-center sm:mt-0 sm:ml-0 sm:text-left">
+              <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                ##%data.title##
+              </h3>
+              <div class="mt-2">
+                <p class="text-sm text-gray-500" data-bridge-var="##:contentArea##">
+                  ##%data.content##
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-gray-50 px-3 py-2 sm:px-3 sm:flex sm:flex-row-reverse">
+          ##
+          //<button type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm">
+          //  Deactivate
+          //</button>
+          //<button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+          //  Cancel
+          //</button>
+          ##
+          ##if (data.button) {##
+            ##%data.button##
+          ##} else {##
+            <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+              data-bridge-event="##: (e) => {tmplScope.remove();}##">
+              Close
+            </button>
+          ##}##
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+
+<template id="brsb-SignLvSelector">
+  ##
+  let selectDoc = data.selectDoc;
+  let container = data.container;
+  let lvData = data.lvData || {itemID: ''};
+  env.lvData = lvData;
+  let itemID = lvData.itemID ? '/' + lvData.itemID : '';
+  const trEvent = (e, item, tmplElem) => {
+    if (item.type == 10) {
+      tmplScope.reflash({lvData: item});
+    } else {
+      let labelTitleDiv = document.getElementById('labelTitle');
+      labelTitleDiv.innerHTML = item.title;
+// console.log(item);
+      const documentIDNumber = item.did; // item.documentToken.documentIDNumber;
+      const publicationCollectionToken = item.documentToken.publicationCollectionToken;
+      let mainDocUrl = `https://wol.jw.org/${env.mainLang.locale}/wol/d/${publicationCollectionToken.researchConfigurationID}/${publicationCollectionToken.symbol}/${documentIDNumber}`;
+      httpGet(mainDocUrl, (result) => {
+//console.log('mainDoc: ', mainDocUrl, result)
+        env.mainDoc = result;
+        const mainDoc = getDocElement(result);
+        let signDocUrl = `https://wol.jw.org/${env.signLang.locale}/wol/d/${env.signLang.researchConfigurationID}/${env.signLang.symbol}/${documentIDNumber}`;
+        httpGet(signDocUrl, (result) => {
+          const signDoc = getDocElement(result);
+//console.log(signDoc)
+          const videoUrl = signDoc.querySelector('#videoUrl');
+//console.log(videoUrl.dataset.jsonSrc)
+          httpGet(`https://wol.jw.org${videoUrl.dataset.jsonSrc}`, (signMp4Json) => {
+            let mainDocAudioJsonUrl = `https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?langwritten=${env.mainLang.mepsSymbol}&txtCMSLang=${env.mainLang.mepsSymbol}&docid=${documentIDNumber}`;
+            httpGet(mainDocAudioJsonUrl, (mainDocAudioJson) => {
+              selectDoc(mainDoc, signMp4Json, mainDocAudioJson);
+            });
+          });
+        });
+      });
+    }
+  };
+
+  while(container.firstElementChild) container.firstElementChild.remove();
+
+  httpGet(`https://wol.jw.org/wol/lv/${env.mainLang.researchConfigurationID}/${env.mainLang.symbol}/0` + itemID, (result) => {
+//console.log(result);
+    if (result.itemID != -1) {
+      let backButton = tmpl.br.Tag(['button', {innerHTML: '⇦ PREV', onclick: (e) => {
+        tmplScope.reflash({lvData: {itemID: result.parentItemID == -1 ? '' : result.parentItemID}});
+      }}]);
+      container.appendChild(backButton.element);
+    }
+    let signList = tmpl.brsb.SignList({keys: ['itemID', 'title', 'type'], items: result.items, trEvent: trEvent});
+    container.appendChild(signList.element);
+  });
+  ##
+</template>
+
+<template id="brsb-SignAudio">
+  <style id="style-brsb-SignAudio">
+    .brsb-SignAudio {
+      height: 28px;
+    }
+    .brsb-SignAudio audio {
+      float: right;
+      width: calc(100% - 140px);
+      position: sticky;
+      z-index: 1;
+      top: 0px;
+      height: 30px;
+    }
+  </style>
+  ##
+  let audioJson = data.audioJson || {};
+
+	let audioTag = new Audio();
+	tmplScope.audio = audioTag;
+	let playData = [];
+	/*
+	{
+		doLoop: null,
+		startTime: null,
+		endTime: null,
+		duration: null,
+	};
+	*/
+	let endTime = null;
+	//let playPromise = null;
+	audioTag.controls = true;
+	audioTag.preload = 'none';
+	audioTag.addEventListener('play', (event) => {
+		console.log('play');
+	});
+	audioTag.addEventListener('pause', (event) => {
+		console.log('pause', playData.endTime);
+		//playData.endTime = null;
+	});
+	audioTag.addEventListener('timeupdate', (event) => {
+// console.log(audioTag.currentTime);
+		if (playData.length > 0 && audioTag.currentTime >= playData[0].endTime) {
+			if (playData[0].doLoop) {
+				audioTag.currentTime = playData[0].startTime;
+			} else {
+				playData.shift();
+				if (playData.length == 0) {
+				  audioTag.pause();
+				} else {
+          audioTag.currentTime = playData[0].startTime;
+console.log('play pid:', playData[0].pid);
+				}
+			}
+		}
+	});
+
+	let mp3Json = null;
+	if (audioJson.files && audioJson.files[env.mainLang.mepsSymbol]) {
+		mp3Json = audioJson.files[env.mainLang.mepsSymbol]['MP3'][0];
+		audioTag.src = mp3Json.file.url;
+	}
+
+	let timeStringToFloat = (time) => {
+	  let hoursMinutes = time.split(/[.:]/);
+	  let hours = parseInt(hoursMinutes[0], 10);
+	  let minutes = hoursMinutes[1] ? parseInt(hoursMinutes[1], 10) : 0;
+	  let second = parseInt(hoursMinutes[2], 10);
+	  let milliseconds = parseInt(hoursMinutes[3], 10) / 1000;
+	  return (hours * 60 * 60) + (minutes * 60) + second + milliseconds;
+	}
+
+  let beforePid = null;
+  tmplScope.playButtonEvent = (pidGroup, doLoop) => {
+
+console.log('playButtonEvent ');
+	  if (beforePid == pidGroup[0] || !mp3Json) return;
+	  beforePid = pidGroup[0];
+    playData.length = 0;
+    audioTag.pause();
+    pidGroup.forEach(pid => {
+console.log('audio pid: ', pid);
+		  let target = mp3Json.markers.markers.find(m => m.mepsParagraphId == pid);
+		  if (!target) return;
+		  let startTime = timeStringToFloat(target.startTime);
+		  let duration = timeStringToFloat(target.duration);
+		  playData.push({
+		    pid: pid,
+    		startTime: startTime,
+    		duration: duration,
+    		endTime: startTime + duration,
+    		doLoop: doLoop
+		  });
+    });
+		audioTag.currentTime = playData[0].startTime;
+    audioTag.play();
+console.log(pidGroup, playData);
+console.log('play pid:', playData[0].pid);
+	}
+
+  ##
+  <div class="brsb-SignAudio">
+    <div class="float-left">
+      <label>mainAudioPlay:
+        <input type="checkbox" data-bridge-event="##:{click: (e) => {
+          env.mainAudioPlay = e.target.checked;
+        }, load: (e) => {
+          e.checked = env.mainAudioPlay;
+        }}##">
+      </label>
+    </div>
+    ##%audioTag##
+  </div>
+</template>
+
+<template id="brsb-SignList">
+  ##
+  let keys = data.keys;
+  let items = data.items;
+  let trEvent = data.trEvent;
+  ##
+  <div class="brsb-SignList flex flex-col">
+    <div class="-my-2 overflow-x-auto">
+      <div class="py-2 align-middle inline-block min-w-full sm:px-1 lg:px-1">
+        <div class="shadow overflow-hidden border-b border-gray-200 sm:rounded-lg overflow-auto">
+          &lt;table class="min-w-full divide-y divide-gray-200"&gt;
+            &lt;thead class="bg-gray-50">
+              &lt;tr>
+              ##keys.forEach((key, index) => {##
+                &lt;th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"&gt;
+                  ##%key##
+                </th>
+              ##});##
+              </tr>
+            </thead>
+            &lt;tbody class="bg-white divide-y divide-gray-200"&gt;
+
+              ##items.forEach((item, index) => {##
+              &lt;tr class="cursor-pointer" data-bridge-event="##:trEvent::item##"&gt;
+                ##keys.forEach((key, index) => {##
+                  &lt;td class="px-6 py-4 whitespace-nowrap"&gt;
+                    <div class="flex items-center">
+                      <div class="text-sm font-medium text-gray-900">
+                        ##%item[key]##
+                      </div>
+                    </div>
+                  </td>
+                ##});##
+              ##});##
+
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</template>
+
+
+
+https://wol.jw.org/wol/tc/r8/lp-ko/2021603/3
+https://wol.jw.org/wol/d/r8/lp-ko/2021604
+
+
+https://wol.jw.org/wol/lv/r8/lp-ko/0
+https://wol.jw.org/wol/lv/r7/lp-j/0
+
+https://wol.jw.org/wol/lv/r8/lp-ko/0/20616?snip=yes
+https://wol.jw.org/wol/tc/r432/lp-csl/2021603/0
+https://wol.jw.org/csl/wol/tc/r432/lp-csl/2021603/0
+https://wol.jw.org/csl/wol/d/r432/lp-csl/2021600
+https://wol.jw.org/wol/d/r432/lp-csl/2021600
+
+https://wol.jw.org/wol/tc/r8/lp-ko/2021603/0
+videoUrl
+videoMarkers
+https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS?langwritten=KO&txtCMSLang=KO&docid=2021600\
+
+https://wol.jw.org/wol/vidlink/r432/lp-csl?pub=w&issue=202111
+https://wol.jw.org/csl/wol/pref/r432/lp-csl?newrsconf=r432&newlib=lp-csl&url=
+
+{
+"pubName": "《守望台》（研读版）",
+"parentPubName": "",
+"booknum": null,
+"pub": "w",
+"issue": "202109",
+"formattedDate": "2021年9月",
+"fileformat": [
+"MP4",
+"M4V"
+],
+"track": 5,
+"specialty": "",
+"pubImage": {
+"url": "https://download-a.akamaihd.net/files/media_periodical/ff/w_univ_202109.jpg",
+"modifiedDatetime": "2021-06-22T17:55:49+00:00",
+"checksum": "d902d9be65c90fbffe25d0197c06f648"
+},
+"languages": {
+"CSL": {
+"name": "中国手语",
+"direction": "ltr",
+"locale": "csl"
+}
+},
+"files": {
+"CSL": {
+"MP4": [
+{
+"title": "如果家人离开耶和华，该怎么办？",
+"file": {
+"url": "https://d34ji3l0qn3w2t.cloudfront.net/da390caa-98a3-45bd-8eab-ad32edbdce74/1/w_CSL_202109_05_r240P.mp4",
+"stream": "https://jw.org",
+"modifiedDatetime": "2021-09-21 04:19:56",
+"checksum": "569dbe3ada02c06c71c9f6d7c3479263"
+},
+"filesize": 20437894,
+"trackImage": {
+"url": "https://download-a.akamaihd.net/files/media_periodical/fc/w_univ_202109_05.jpg",
+"modifiedDatetime": "2021-06-22T17:55:44+00:00",
+"checksum": "25db5326c45efa93ace22dd212b62aa1"
+},
+"markers": null,
+"label": "240p",
+"track": 5,
+"hasTrack": true,
+"pub": "w",
+"docid": 0,
+"booknum": 0,
+"mimetype": "video/mp4",
+"edition": "",
+"editionDescr": "标准本",
+"format": "",
+"formatDescr": "标准本",
+"specialty": "",
+"specialtyDescr": "",
+"subtitled": false,
+"frameWidth": 416,
+"frameHeight": 234,
+"frameRate": 29.126,
+"duration": 1506.374,
+"bitRate": 105.99694821803881
+},
+{
+"title": "如果家人离开耶和华，该怎么办？",
+"file": {
+"url": "https://d34ji3l0qn3w2t.cloudfront.net/9eb96b9f-eb01-49f3-8959-f84974b685b4/1/w_CSL_202109_05_r360P.mp4",
+"stream": "https://jw.org",
+"modifiedDatetime": "2021-09-21 04:19:59",
+"checksum": "88e4641d39553bd38412cdefeb4df3e7"
+},
+"filesize": 33928136,
+"trackImage": {
+"url": "https://download-a.akamaihd.net/files/media_periodical/fc/w_univ_202109_05.jpg",
+"modifiedDatetime": "2021-06-22T17:55:44+00:00",
+"checksum": "25db5326c45efa93ace22dd212b62aa1"
+},
+"markers": null,
+"label": "360p",
+"track": 5,
+"hasTrack": true,
+"pub": "w",
+"docid": 0,
+"booknum": 0,
+"mimetype": "video/mp4",
+"edition": "",
+"editionDescr": "标准本",
+"format": "",
+"formatDescr": "标准本",
+"specialty": "",
+"specialtyDescr": "",
+"subtitled": false,
+"frameWidth": 640,
+"frameHeight": 360,
+"frameRate": 29.97,
+"duration": 1506.374,
+"bitRate": 175.96132334997816
+},
+{
+"title": "如果家人离开耶和华，该怎么办？",
+"file": {
+"url": "https://d34ji3l0qn3w2t.cloudfront.net/7032e9e2-2b81-4f33-821b-8ce6d3072a25/1/w_CSL_202109_05_r480P.mp4",
+"stream": "https://jw.org",
+"modifiedDatetime": "2021-09-21 04:20:01",
+"checksum": "e1b65fbf4cf8e2707d70199c4684520e"
+},
+"filesize": 65671302,
+"trackImage": {
+"url": "https://download-a.akamaihd.net/files/media_periodical/fc/w_univ_202109_05.jpg",
+"modifiedDatetime": "2021-06-22T17:55:44+00:00",
+"checksum": "25db5326c45efa93ace22dd212b62aa1"
+},
+"markers": null,
+"label": "480p",
+"track": 5,
+"hasTrack": true,
+"pub": "w",
+"docid": 0,
+"booknum": 0,
+"mimetype": "video/mp4",
+"edition": "",
+"editionDescr": "标准本",
+"format": "",
+"formatDescr": "标准本",
+"specialty": "",
+"specialtyDescr": "",
+"subtitled": false,
+"frameWidth": 960,
+"frameHeight": 540,
+"frameRate": 29.97,
+"duration": 1506.374,
+"bitRate": 340.5907476330579
+},
+{
+"title": "如果家人离开耶和华，该怎么办？",
+"file": {
+"url": "https://d34ji3l0qn3w2t.cloudfront.net/71349949-da98-474d-b2ad-b872a48105bb/1/w_CSL_202109_05_r720P.mp4",
+"stream": "https://jw.org",
+"modifiedDatetime": "2021-09-21 04:20:05",
+"checksum": "a9ceccab91c462b7e19dfd670a230655"
+},
+"filesize": 120392687,
+"trackImage": {
+"url": "https://download-a.akamaihd.net/files/media_periodical/fc/w_univ_202109_05.jpg",
+"modifiedDatetime": "2021-06-22T17:55:44+00:00",
+"checksum": "25db5326c45efa93ace22dd212b62aa1"
+},
+"markers": {
+"mepsLanguageSpoken": "CSL",
+"mepsLanguageWritten": "CSL",
+"documentId": 2021565,
+"type": "publication",
+"markers": [
+{
+"duration": "00:00:06.006",
+"startTime": "00:00:00.000",
+"label": "主题页",
+"endTransitionDuration": "00:00:01.835",
+"mepsParagraphId": 1
+},
+{
+"duration": "00:00:06.006",
+"startTime": "00:00:00.000",
+"label": "主题页",
+"endTransitionDuration": "00:00:01.835",
+"mepsParagraphId": 4
+},
+{
+"duration": "00:00:40.540",
+"startTime": "00:00:06.006",
+"label": "主题",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 2
+},
+{
+"duration": "00:00:40.540",
+"startTime": "00:00:06.006",
+"label": "主题",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 5
+},
+{
+"duration": "00:00:40.540",
+"startTime": "00:00:06.006",
+"label": "主题",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 35
+},
+{
+"duration": "00:00:11.678",
+"startTime": "00:00:46.546",
+"label": "诗78:40",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 3
+},
+{
+"duration": "00:00:35.902",
+"startTime": "00:00:58.224",
+"label": "1段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 6
+},
+{
+"duration": "00:00:35.902",
+"startTime": "00:00:58.224",
+"label": "1段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 36
+},
+{
+"duration": "00:00:07.240",
+"startTime": "00:01:34.127",
+"label": "1段问",
+"endTransitionDuration": "00:00:01.368",
+"mepsParagraphId": 38
+},
+{
+"duration": "00:01:32.158",
+"startTime": "00:01:41.367",
+"label": "2段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 7
+},
+{
+"duration": "00:00:19.052",
+"startTime": "00:03:13.526",
+"label": "3段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 8
+},
+{
+"duration": "00:00:10.243",
+"startTime": "00:03:32.579",
+"label": "2-3段问",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 39
+},
+{
+"duration": "00:00:07.007",
+"startTime": "00:03:42.822",
+"label": "图1",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 83
+},
+{
+"duration": "00:00:07.007",
+"startTime": "00:03:42.822",
+"label": "图1",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 79
+},
+{
+"duration": "00:00:07.007",
+"startTime": "00:03:42.822",
+"label": "图1",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 78
+},
+{
+"duration": "00:00:04.738",
+"startTime": "00:03:49.829",
+"label": "小标题1",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 9
+},
+{
+"duration": "00:00:39.105",
+"startTime": "00:03:54.567",
+"label": "4段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 10
+},
+{
+"duration": "00:00:06.806",
+"startTime": "00:04:33.673",
+"label": "4段问",
+"endTransitionDuration": "00:00:01.468",
+"mepsParagraphId": 40
+},
+{
+"duration": "00:00:49.549",
+"startTime": "00:04:40.480",
+"label": "5段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 11
+},
+{
+"duration": "00:00:07.040",
+"startTime": "00:05:30.029",
+"label": "5段问",
+"endTransitionDuration": "00:00:01.401",
+"mepsParagraphId": 41
+},
+{
+"duration": "00:00:44.177",
+"startTime": "00:05:37.070",
+"label": "6段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 12
+},
+{
+"duration": "00:00:07.907",
+"startTime": "00:06:21.247",
+"label": "6段问",
+"endTransitionDuration": "00:00:01.368",
+"mepsParagraphId": 42
+},
+{
+"duration": "00:00:49.616",
+"startTime": "00:06:29.155",
+"label": "7段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 13
+},
+{
+"duration": "00:00:10.577",
+"startTime": "00:07:18.771",
+"label": "7段问",
+"endTransitionDuration": "00:00:01.301",
+"mepsParagraphId": 43
+},
+{
+"duration": "00:00:26.793",
+"startTime": "00:07:29.348",
+"label": "8段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 14
+},
+{
+"duration": "00:00:09.743",
+"startTime": "00:07:56.142",
+"label": "8段问",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 44
+},
+{
+"duration": "00:01:16.543",
+"startTime": "00:08:05.885",
+"label": "附栏1",
+"endTransitionDuration": "00:00:01.034",
+"mepsParagraphId": 57
+},
+{
+"duration": "00:01:16.543",
+"startTime": "00:08:05.885",
+"label": "附栏1",
+"endTransitionDuration": "00:00:01.034",
+"mepsParagraphId": 61
+},
+{
+"duration": "00:01:16.543",
+"startTime": "00:08:05.885",
+"label": "附栏1",
+"endTransitionDuration": "00:00:01.034",
+"mepsParagraphId": 58
+},
+{
+"duration": "00:01:16.543",
+"startTime": "00:08:05.885",
+"label": "附栏1",
+"endTransitionDuration": "00:00:01.034",
+"mepsParagraphId": 59
+},
+{
+"duration": "00:01:16.543",
+"startTime": "00:08:05.885",
+"label": "附栏1",
+"endTransitionDuration": "00:00:01.034",
+"mepsParagraphId": 60
+},
+{
+"duration": "00:01:16.543",
+"startTime": "00:08:05.885",
+"label": "附栏1",
+"endTransitionDuration": "00:00:01.034",
+"mepsParagraphId": 56
+},
+{
+"duration": "00:00:07.007",
+"startTime": "00:09:22.428",
+"label": "图2",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 80
+},
+{
+"duration": "00:00:05.338",
+"startTime": "00:09:29.435",
+"label": "小标题2",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 15
+},
+{
+"duration": "00:00:52.185",
+"startTime": "00:09:34.774",
+"label": "9段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 16
+},
+{
+"duration": "00:00:08.108",
+"startTime": "00:10:26.959",
+"label": "9段问",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 45
+},
+{
+"duration": "00:00:19.452",
+"startTime": "00:10:35.067",
+"label": "附栏2",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 70
+},
+{
+"duration": "00:00:19.452",
+"startTime": "00:10:35.067",
+"label": "附栏2",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 63
+},
+{
+"duration": "00:00:19.452",
+"startTime": "00:10:35.067",
+"label": "附栏2",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 64
+},
+{
+"duration": "00:00:19.452",
+"startTime": "00:10:35.067",
+"label": "附栏2",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 65
+},
+{
+"duration": "00:00:19.452",
+"startTime": "00:10:35.067",
+"label": "附栏2",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 66
+},
+{
+"duration": "00:00:19.452",
+"startTime": "00:10:35.067",
+"label": "附栏2",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 67
+},
+{
+"duration": "00:00:19.452",
+"startTime": "00:10:35.067",
+"label": "附栏2",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 68
+},
+{
+"duration": "00:00:19.452",
+"startTime": "00:10:35.067",
+"label": "附栏2",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 69
+},
+{
+"duration": "00:00:19.452",
+"startTime": "00:10:35.067",
+"label": "附栏2",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 62
+},
+{
+"duration": "00:00:17.083",
+"startTime": "00:10:54.520",
+"label": "10段a",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 17
+},
+{
+"duration": "00:00:13.880",
+"startTime": "00:11:11.604",
+"label": "诗32:6",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 17
+},
+{
+"duration": "00:00:15.148",
+"startTime": "00:11:25.484",
+"label": "诗32:7",
+"endTransitionDuration": "00:00:00.934",
+"mepsParagraphId": 17
+},
+{
+"duration": "00:00:14.414",
+"startTime": "00:11:40.633",
+"label": "诗32:8",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 17
+},
+{
+"duration": "00:00:28.328",
+"startTime": "00:11:55.047",
+"label": "10段b",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 17
+},
+{
+"duration": "00:00:07.841",
+"startTime": "00:12:23.375",
+"label": "10段问",
+"endTransitionDuration": "00:00:01.301",
+"mepsParagraphId": 46
+},
+{
+"duration": "00:01:11.938",
+"startTime": "00:12:31.217",
+"label": "11段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 18
+},
+{
+"duration": "00:00:11.611",
+"startTime": "00:13:43.155",
+"label": "11段问",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 47
+},
+{
+"duration": "00:01:04.364",
+"startTime": "00:13:54.767",
+"label": "附栏3",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 77
+},
+{
+"duration": "00:01:04.364",
+"startTime": "00:13:54.767",
+"label": "附栏3",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 76
+},
+{
+"duration": "00:01:04.364",
+"startTime": "00:13:54.767",
+"label": "附栏3",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 74
+},
+{
+"duration": "00:01:04.364",
+"startTime": "00:13:54.767",
+"label": "附栏3",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 71
+},
+{
+"duration": "00:01:04.364",
+"startTime": "00:13:54.767",
+"label": "附栏3",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 75
+},
+{
+"duration": "00:01:04.364",
+"startTime": "00:13:54.767",
+"label": "附栏3",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 72
+},
+{
+"duration": "00:01:04.364",
+"startTime": "00:13:54.767",
+"label": "附栏3",
+"endTransitionDuration": "00:00:03.169",
+"mepsParagraphId": 73
+},
+{
+"duration": "00:00:57.991",
+"startTime": "00:14:59.131",
+"label": "12段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 19
+},
+{
+"duration": "00:00:06.106",
+"startTime": "00:15:57.122",
+"label": "12段问",
+"endTransitionDuration": "00:00:01.201",
+"mepsParagraphId": 48
+},
+{
+"duration": "00:00:37.370",
+"startTime": "00:16:03.228",
+"label": "13段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 20
+},
+{
+"duration": "00:00:05.138",
+"startTime": "00:16:40.599",
+"label": "13段问",
+"endTransitionDuration": "00:00:01.134",
+"mepsParagraphId": 49
+},
+{
+"duration": "00:00:54.721",
+"startTime": "00:16:45.738",
+"label": "14段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 21
+},
+{
+"duration": "00:00:08.074",
+"startTime": "00:17:40.459",
+"label": "14段问",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 50
+},
+{
+"duration": "00:00:07.874",
+"startTime": "00:17:48.534",
+"label": "小标题3",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 22
+},
+{
+"duration": "00:00:55.922",
+"startTime": "00:17:56.408",
+"label": "15段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 23
+},
+{
+"duration": "00:00:08.908",
+"startTime": "00:18:52.331",
+"label": "15段问",
+"endTransitionDuration": "00:00:01.167",
+"mepsParagraphId": 51
+},
+{
+"duration": "00:01:13.473",
+"startTime": "00:19:01.240",
+"label": "16段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 24
+},
+{
+"duration": "00:00:09.342",
+"startTime": "00:20:14.713",
+"label": "16段问",
+"endTransitionDuration": "00:00:01.167",
+"mepsParagraphId": 52
+},
+{
+"duration": "00:00:55.989",
+"startTime": "00:20:24.056",
+"label": "17段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 25
+},
+{
+"duration": "00:00:05.205",
+"startTime": "00:21:20.045",
+"label": "17段问",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 53
+},
+{
+"duration": "00:00:19.853",
+"startTime": "00:21:25.250",
+"label": "图3说明",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 84
+},
+{
+"duration": "00:00:19.853",
+"startTime": "00:21:25.250",
+"label": "图3说明",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 81
+},
+{
+"duration": "00:00:07.007",
+"startTime": "00:21:45.103",
+"label": "图3",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 80
+},
+{
+"duration": "00:00:07.907",
+"startTime": "00:21:52.110",
+"label": "小标题4",
+"endTransitionDuration": "00:00:01.000",
+"mepsParagraphId": 26
+},
+{
+"duration": "00:01:22.382",
+"startTime": "00:22:00.018",
+"label": "18段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 27
+},
+{
+"duration": "00:00:06.573",
+"startTime": "00:23:22.401",
+"label": "18段问",
+"endTransitionDuration": "00:00:01.167",
+"mepsParagraphId": 54
+},
+{
+"duration": "00:01:00.360",
+"startTime": "00:23:28.974",
+"label": "19段",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 28
+},
+{
+"duration": "00:00:07.540",
+"startTime": "00:24:29.334",
+"label": "19段问",
+"endTransitionDuration": "00:00:03.003",
+"mepsParagraphId": 55
+},
+{
+"duration": "00:00:03.003",
+"startTime": "00:24:36.875",
+"label": "复习",
+"endTransitionDuration": "00:00:01.334",
+"mepsParagraphId": 29
+},
+{
+"duration": "00:00:09.075",
+"startTime": "00:24:39.878",
+"label": "复习1",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 30
+},
+{
+"duration": "00:00:05.338",
+"startTime": "00:24:48.954",
+"label": "复习2",
+"endTransitionDuration": "00:00:00.000",
+"mepsParagraphId": 31
+},
+{
+"duration": "00:00:12.112",
+"startTime": "00:24:54.292",
+"label": "复习3",
+"endTransitionDuration": "00:00:06.940",
+"mepsParagraphId": 33
+},
+{
+"duration": "00:00:12.112",
+"startTime": "00:24:54.292",
+"label": "复习3",
+"endTransitionDuration": "00:00:06.940",
+"mepsParagraphId": 32
+}
+],
+"hash": "12345678901234567890123456789012",
+"introduction": {
+"duration": "00:00:00.000",
+"startTime": "00:00:00.000"
+}
+},
+"label": "720p",
+"track": 5,
+"hasTrack": true,
+"pub": "w",
+"docid": 0,
+"booknum": 0,
+"mimetype": "video/mp4",
+"edition": "",
+"editionDescr": "标准本",
+"format": "",
+"formatDescr": "标准本",
+"specialty": "",
+"specialtyDescr": "",
+"subtitled": false,
+"frameWidth": 1280,
+"frameHeight": 720,
+"frameRate": 29.97,
+"duration": 1506.374,
+"bitRate": 624.3919950739325
+}
+]
+}
+}
+}
+
+
+/*
+  let changeIssue = (issue) => {
+    //         https://wol.jw.org/wol/vidlink/r391/lp-ksl?pub=w&issue=202109&track=05
+    let url = `https://wol.jw.org/wol/vidlink/r432/lp-csl?pub=w&issue=${issue}`
+    httpGet(url, (result) => {
+      console.log(result.files.CSL.MP4[1].file.url);
+      env.issueData = result;
+
+      let trackElement = document.getElementById("track");
+      while(trackElement.firstElementChild) trackElement.firstElementChild.remove();
+
+      let trackLable = {};
+      result.files.CSL.MP4.filter(o => {
+        let label = trackLable[o.track];
+        if (!label) {
+          trackLable[o.track] = [o.label];
+          return true;
+        }
+        label.push(o.label);
+      }).forEach((track) => {
+        var option = document.createElement("option");
+        option.text = track.title;
+        option.value = track.track;
+        option.selected = track.track == env.track;
+        trackElement.appendChild(option);
+      });
+      changeTrack(env.track);
+    });
+  }
+
+  let changeTrack = (track) => {
+//console.log(url);
+    env.track = track;
+    let labelButtonArea = document.getElementById('labelButtonArea');
+    while(labelButtonArea.firstElementChild) labelButtonArea.firstElementChild.remove();
+
+    // video.src = result.files.CSL.MP4[1].file.url + '?t=' + new Date().getMilliseconds();
+    console.log(env.issueData.files.CSL.MP4.filter(o => o.track == track));
+
+
+    let cacheKeyList =  getCachedKeyList().then(keyList => {
+//console.log(keyList);
+
+      env.issueData.files.CSL.MP4.filter(o => o.track == track).forEach(o => {
+        var link = document.createElement("a");
+        link.innerText = o.label;
+        link.classList.add('border-2', 'border-blue-400');
+        //link.href = o.file.url;
+        if (keyList.find(k => k.url == o.file.url)) {
+          link.classList.add('bg-blue-300')
+        };
+        link.onclick = (e) => {
+          getCachedData(o.file.url, (blob) => {
+            link.classList.add('bg-blue-300');
+            video.src = URL.createObjectURL(blob);
+          });
+        }
+        labelButtonArea.appendChild(link);
+      });
+
+    });
+
+
+    let markers = env.issueData.files.CSL.MP4.find(o => o.track == track && o.markers).markers;
+// console.log(markers);
+    let wol_url = 'https://wol.jw.org/ko/wol/d/r8/lp-ko/2021565';
+    getPageElement(wol_url, (result) => {
+      console.log(result);
+      page = result;
+    });
+    markersSelector.reflash(Object.assign({video: video}, markers));
+  }
+
+  changeIssue(env.issue.replace('-', ''));
+*/

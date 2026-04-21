@@ -1,0 +1,142 @@
+<script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+
+<body>
+  <template id="LoginFunction" data-bridge-load-script="true">
+    ##
+    (function() {
+    var idName = bridge.idName || '_id';
+    var commonConn = new bridge.Connector({});
+
+    window.Login = {};
+    Login.loginChecker = function(success, fail) {
+    fail = fail || function() {
+    var messageAreaReset = function(msg) {
+    loginScope.messageArea.innerHTML = msg;
+    }
+    var loginScope = tmpl.brlo.Login({mode: 'login', hasSignup: !!bridge.hasSignup, doLogin: function() {
+    var form = bridge.form.editor(loginElement, {
+    login_id: {label: 'ID', rule : {isNullAble : false}},
+    password: {label: 'パスワード', rule : {isNullAble : false}}
+    });
+
+    if (form.validate()) commonConn.reqExecMethod('reqExecLogin', 'login', form.values).request(function(data) {
+    if (data['reqExecLogin'] && data['reqExecLogin'][idName]) {
+    loginChecker(function(session) {
+    loginElement.remove();
+    if (success) success(session);
+    }, function() {
+
+    });
+    } else {
+    messageAreaReset(JSON.stringify(data.error));
+    }
+    });
+    }}, document.body);
+    var loginElement = loginScope.element;
+    };
+
+    var loginChecker = function(success, fail) {
+    commonConn.reqExecMethod('loginChecker', 'loginChecker').request(function(result) {
+    var session = result.loginChecker;
+    if (session && session[idName]) {
+    localStorage.setItem('loginChecker', JSON.stringify(session));
+    if (success) success(session);
+    } else {
+    if (fail) fail(session);
+    }
+    });
+    };
+
+    loginChecker(success, fail);
+    }
+
+    Login.logout = function(callback) {
+    var callback = callback || function() {
+    location.reload();
+    }
+    commonConn.reqExecMethod('reqExecLogout', 'logout').request(function(result) {
+    if (callback) callback(result);
+    });
+    }
+
+    }).call(this);
+    ##
+  </template>
+
+  <template id="brlo-Login">
+    <div id="login">
+      <div data-bridge-scope-key="##:'messageArea'##"></div>
+      ##
+      var br = bridge;
+      var hasSignup = data.hasSignup || false;
+      var doLogin = data.doLogin;
+      var loginModel = {
+      signup: {click: function(e, eData) {
+      tmplScope.data.mode = 'signup';
+      tmplScope.element.render(tmplScope.data);
+      }},
+      signupCancel: {click: function(e, data) {
+      tmplScope.data.mode = 'login';
+      tmplScope.element.render(tmplScope.data);
+      }},
+      }
+
+      var TextField = tmpl.bs.Field;
+      var TextFieldList = tmpl.bs.FieldList;
+      var Button = tmpl.bs.Button;
+      ##
+
+      ##if (data.kakaoLogin) {##
+      <a id="kakao-login-btn"></a>
+      ##} else if(data.mode == 'signup') {##
+      <div class="form-signin">
+        <h3>ユーザー登録</h3>
+        ##%TextFieldList({items: [
+        {label: 'ID', type: 'text', name:'login_id', typeClass: 'placeholder'},
+        {label: 'パスワード', type: 'password', name:'password', typeClass: 'placeholder'},
+        {label: 'パスワード確認', type: 'password', name:'password2', typeClass: 'placeholder'},
+        {label: 'お名前', type: 'text', name:'name', typeClass: 'placeholder'},
+        {label: 'E-mail', type: 'email', name:'email', typeClass: 'placeholder'}
+        ]})##
+        <br />
+        ##%Button({label: '登録', buttonType: 'primary', event: data.signupInsert})##
+        ##%Button({label: 'キャンセル', buttonType: '', event: loginModel.signupCancel})##
+      </div>
+      ##} else if(data.mode == 'login') {##
+      <div class="well form-signin panel-body">
+        <h3>ログイン</h3>
+        ##%TextFieldList({items: [
+        {label: 'ID', type: 'text', name:'login_id', typeClass: 'placeholder', event: {keyup: function(e, edata) {
+        if (e.keyCode == 13) doLogin();
+        }}},
+        {label: 'パスワード', type: 'password', name:'password', typeClass: 'placeholder', event: {keyup: function(e, edata)
+        {
+        if (e.keyCode == 13) doLogin();
+        }}}
+        ]})##
+        <br />
+        ##%Button({label: 'ログイン', buttonType: 'primary', event: data.doLogin})##
+        ##if (hasSignup) {##
+        ##%Button({label: '新規登録', buttonType: '', event: loginModel.signup})##
+        ##}##
+      </div>
+      ##}##
+    </div>
+  </template>
+</body>
+
+
+<script>
+  var isEdge = function () {
+    var myNav = navigator.userAgent.toLowerCase();
+    return (myNav.indexOf('edge') != -1) ? true : false;
+  }
+
+  if (bridge.tmplTool) {
+    var HTMLImports = HTMLImports;
+    bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+        : (document._currentScript || document.currentScript).ownerDocument.body);
+    console.log('login.components.html');
+  }
+</script>

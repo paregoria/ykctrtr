@@ -1,0 +1,637 @@
+<body>
+
+<template id="brfs-MongoSearch">
+  <style id="style-brfs-MongoSearch">
+    .brfs-MongoSearch {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
+    }
+    .brui-Window-Content > .brfs-MongoSearch {
+      padding: 0px;
+    }
+    .brfs-MongoSearch .brfs-MongoSearch-header {
+      border-bottom: 1px solid #c8ccd0;
+      position: absolute;
+      width: calc(100% - 0px);
+      top: 0;
+      left: 0;
+      right: 0;
+      /*background-color: #c8ccd0;*/
+      z-index: 1;
+    }
+    .brfs-MongoSearch .brfs-MongoSearch-content {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 0;
+    }
+    .brfs-MongoSearch .brfs-MongoSearch-footer {
+      border: 1px solid #c8ccd0;
+      position: absolute;
+      width: calc(100% - 2px);
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: #c8ccd0;
+      z-index: 2;
+    }
+    .brfs-MongoSearch .brui-Splitter-item {
+      margin: 0px;
+    }
+    .brfs-MongoSearch .ms-NavBar, .brfs-MongoSearch .ms-NavBar-item {
+      height: 32px;
+      line-height: 32px;
+    }
+    .brfs-MongoSearch .ms-Dropdown {
+      min-width: 100px;
+      margin-bottom: 0px;
+    }
+    .brfs-MongoSearch .ms-ListItem {
+      padding: 9px 8px 3px 8px;
+      cursor: pointer;
+    }
+    .brfs-MongoSearch .ms-ListItem.is-unread {
+      padding-left: 10px;
+    }
+    .brfs-MongoSearch .ms-ListItem-primaryText, .mstr-FilenoStatus .ms-ListItem-secondaryText {
+      padding-right: 0px;
+    }
+    .brfs-MongoSearch .ms-TextField.ms-TextField--multiline .ms-TextField-field {
+      min-height: 100px;
+    }
+    
+    .brfs-CollectionViewer .ms-Pivot.ms-Pivot--tabs .ms-Pivot-link {
+      height: 32px;
+      line-height: 32px;
+    }
+    .brfs-MongoSearch .overflow-scroll, .brfs-DocumentEditor .overflow-scroll {
+      white-space: nowrap;
+      overflow: auto;
+    }
+    .brfs-MongoSearch table.overflow-scroll {
+      display: block !important;
+    }
+  </style>
+  ##
+  var conn = new bridge.Connector({connectId: Date.now()});
+  
+  var listDb = function(db, callback) {
+    db.admin().listDatabases(function(err, dbs) {
+      if (dbs && dbs.databases) {
+        callback(dbs.databases);
+      } else {
+        callback([{name: db.databaseName}]);
+      }
+    });
+  }
+  
+  conn.reqExecMethod('dbConnect', 'mongodbConnect', {database: 'ykcform'})
+      .reqExecMethod('listDb', 'mongodbCommand', {command: listDb.toString()}).request(function(result) {
+//console.log(result);
+        var items = [];
+        ((result.listDb || {}) || []).forEach(function(db) {
+            items.push({label: db.name});
+        });
+        dbSelectDropDown.reflash({items: items});
+      });
+  //});
+  
+  var dbSelectDropDown = tmpl.ms.Dropdown({items: [], itemSelectEvent: function(e, edata, tmplElem) {
+    var listCollection = function(db, callback) {
+      db.listCollections().toArray(function(err, items) {
+        callback(items);
+      });
+    }
+
+    conn.reqExecMethod('dbConnect', 'mongodbConnect', {database: edata.label})
+        .reqExecMethod('listCollection', 'mongodbCommand', {command: listCollection.toString()}).request(function(result) {
+      var items = [];
+      (result.listCollection || []).forEach(function(collection) {
+        items.push({primaryText: collection.name});
+      });
+      collectionList.reflash({items: items});
+      horizontalArea.reflash({items: [
+        {content: [
+          tmpl.brui.Div({class: 'brfs-MongoSearch-header', content: []}),
+          tmpl.brui.Div({class: 'brfs-MongoSearch-content overflow-scroll', content: [collectionList]}),
+        ], span: 1},
+        {content: collectionViewer, span: 4}
+      ]});
+      contentAreaWarpper.reflash({content: horizontalArea});
+    });
+    
+  }});
+  var collectionList = tmpl.ms.List({
+    itemProp: {
+      unread: false,
+      event: function(e, edata, tmplElem) {
+        var beforeSelected = collectionList.element.querySelector('.is-unread');
+        if (beforeSelected) beforeSelected.classList.remove('is-unread');
+        tmplElem.classList.add('is-unread');
+        collectionViewer.reflash({collectionName: edata.primaryText});
+      }
+    }
+  });
+  
+  var aceDiv = tmpl.brui.Div({style: 'height: 100%;'});
+  var jsonview = null;
+  var createAce = function(ele) {
+    if (!jsonview) {
+      jsonview = ace.edit(ele, 1);
+      jsonview.getSession().setMode("ace/mode/json");
+      jsonview.setReadOnly(true);
+    }
+    jsonview.resize();
+    tmplScope.resize = function() {
+      jsonview.resize();
+    };
+    return jsonview;
+  }
+
+  var dbNavBar = tmpl.ms.NavBar({class: 'brfs-MongoSearch-header',
+    fixedComponet: dbSelectDropDown,
+    items: [
+      {label: 'Server Info', event: function() {
+        var serverInfo = function(db, callback) {
+          db.admin().serverInfo(function(err, info) {
+            callback(info);
+          });
+        }
+        conn.reqExecMethod('serverInfo', 'mongodbCommand', {command: serverInfo.toString()}).request(function(result) {
+          if (result.error) {alert(result.error); return;}
+          contentAreaWarpper.reflash({content: aceDiv});
+          createAce(aceDiv.element).setValue(JSON.stringify(result.serverInfo, null, 2), 1);
+        });
+        
+      }},
+      {label: 'Server Status', event: function() {
+        var serverStatus = function(db, callback) {
+          db.admin().serverStatus(function(err, info) {
+            callback(info);
+          });
+        }
+        conn.reqExecMethod('serverStatus', 'mongodbCommand', {command: serverStatus.toString()}).request(function(result) {
+          if (result.error) {alert(result.error); return;}
+          contentAreaWarpper.reflash({content: aceDiv});
+          createAce(aceDiv.element).setValue(JSON.stringify(result.serverStatus, null, 2), 1);
+        });
+        
+      }},
+      {label: 'Run Query', event: function() {
+        contentAreaWarpper.reflash({content: verticalArea});
+        resultAreaWarpper.reflash({content: resultTable});
+        verticalArea.reflash({items: [
+          {content: commandAreaWarpper, span: 1},
+          {content: resultAreaWarpper, span: 1}
+        ]});
+      }}
+    ]
+  });
+
+  var collectionViewer = tmpl.brfs.CollectionViewer({});
+  
+  var commandInput = tmpl.ms.TextField({typeClass: 'multiline', type: 'textarea', rows: 5});
+  var commandButton = tmpl.ms.Button({label: 'RUN', event: function(e, edata, tmplElem) {
+    var value = commandInput.input.value;
+    if (!value) return; 
+    var func = 'function(db, callback) {' + value + '}';
+    conn.reqExecMethod('returnData', 'mongodbCommand', {command: func}).request(function(result) {
+      if (result.error) {alert(result.error); return;}
+      resultTable.reflash({items: result.returnData});
+    });
+  }});
+  var csvDownLoadButton = tmpl.brfs.CsvDownLoadButton({
+    label: 'CSV',
+    //typeClass: 'primary',
+    fileName: function() {
+      return new Date().getTime() + '.csv';
+    },
+    content: function(callback) {
+      callback(resultTable.data ? JSON.stringify(bridge.util.json.flatJson(resultTable.data.items)) : '');
+    }
+  });
+  var commandAreaWarpper = tmpl.brui.Div({class: 'brfs-MongoSearch-content overflow-scroll', style: 'padding: 5px;', content: [commandInput, commandButton, csvDownLoadButton]});
+  var resultAreaWarpper = tmpl.brui.Div({class: 'brfs-MongoSearch-content overflow-scroll', content: 'test'})
+  
+  var resultTable = tmpl.brfs.SearchWordTable();
+  
+  var horizontalArea = tmpl.brui.SplitterLayout();
+  var verticalArea = tmpl.brui.SplitterLayout({style:'', direction: 'vertical'});
+  
+  var contentAreaWarpper = tmpl.brui.Div({class: 'brfs-MongoSearch-content overflow-scroll', style: 'padding-top: 34px;', content: 'test'})
+  ##
+  <div class="brfs-MongoSearch">
+    <div class="brfs-MongoSearch-header">
+      ##%dbNavBar##
+    </div>
+    ##%contentAreaWarpper##
+  </div>
+</template>
+
+
+<template id="brfs-SearchWordTable">
+  <style id="style-brfs-SearchWordTable">
+    .brfs-SearchWordTable {
+      position: absolute;
+      top: 205px;
+      bottom: 42px;
+      left: 0;
+      right: 0;
+    }
+    .brfs-SearchWordTable table{
+      height: 100%;
+    }
+  </style>
+  ##
+  var items = data.items;
+  var flatItems = bridge.util.json.flatJson(items);
+  var rowSelectEvent = data.rowSelectEvent;
+  var table = null;
+  ##
+  <div class="brfs-SearchWordTable overflow-scroll">
+    ##%table = tmpl.ms.Table({class: 'overflow-scroll', items: flatItems, rowSelectEvent: rowSelectEvent, orgItem: items})##
+  </div>
+  ###
+  tmplScope.collectedMetaData = table.collectedMetaData;
+  ##
+</template>
+
+<template id="brfs-DocumentEditor">
+  <style id="style-brfs-DocumentEditor">
+    .brfs-DocumentEditor,
+    .brfs-DocumentEditor .ace_editor{
+      height: 100%;
+    }
+    .brfs-DocumentEditor .main {
+      height: calc(100% - 42px);
+    }
+    .brfs-DocumentEditor .footer {
+      background-color: lightgray;
+      height: 42px;
+      width: 100%;
+    }
+    .brfs-DocumentEditor .footer button {
+      margin: 5px;
+      float: right;
+    }
+  </style>
+  ##
+  var collectionName = data.collectionName;
+  var json = data.json;
+  var afterDelete = data.afterDelete;
+  var afterUpdate = data.afterUpdate;
+  var tableDefaultItem = [{key: null, before: null, after: null}];
+  var diff = {};
+  var diffTable = null;
+  
+  var aceArea = document.createElement('div');
+  aceArea.innerHTML = JSON.stringify(json, null, '\t');
+  //var diffArea = document.createElement('div');
+  //diffArea.classList.add('overflow-scroll');
+  var diffTable = tmpl.ms.Table({items: tableDefaultItem});
+  //diffArea.appendChild(diffTable.element);
+  
+  var editor = null;
+  tmplScope.resize = function() {
+    editor.resize();
+  }
+  ##
+  <div class="brfs-DocumentEditor">
+    <div class="main">
+    ##%tmpl.brui.SplitterLayout({
+      direction: 'vertical',
+      items:[
+        aceArea,
+        tmpl.brui.Div({style: 'height: 100%', class: 'overflow-scroll', content: diffTable})
+      ],
+      dragCallback: function() {
+        tmplScope.resize();
+      }
+    })##
+    </div>
+    <div class="footer">
+      ##if (json._id) {##
+        ##%tmpl.ms.Button({label: 'DELETE', style: 'float: left;', typeClass: '', event: function(e, edata, tmplElem) {
+          var conn = new bridge.Connector({dataName : collectionName});
+          if (!confirm('Confirm Delete?')) {
+            return;
+          }
+          conn.reqDelete('freeSearchDelete', json._id)
+              .request(function(result) {
+                if (afterDelete) afterDelete(json, result.freeSearchDelete);
+              });
+        }})##
+        ##%tmpl.ms.Button({label: 'UPDATE', typeClass: 'primary', event: function(e, edata, tmplElem) {
+          var conn = new bridge.Connector({dataName : collectionName});
+          if (!confirm('Confirm Update?')) {
+            return;
+          }
+          conn.reqUpdate('freeSearchUpdate', json._id, diff.after)
+              .request(function(result) {
+                diffTable.render({items: [result.freeSearchUpdate]});
+                Object.keys(diff.after).forEach(function(key) {
+                  json[key] = diff.after[key];
+                });
+                if (afterUpdate) afterUpdate(json, result.freeSearchUpdate);
+              });
+        }})##
+      ##} else {##
+        ##%tmpl.ms.Button({label: 'INSERT', typeClass: 'primary', event: function(e, edata, tmplElem) {
+          if (!diff.after) return;
+          var conn = new bridge.Connector({dataName : collectionName});
+          if (!confirm('Confirm Insert?')) {
+            return;
+          }
+          conn.reqInsert('freeSearchInsert', diff.after)
+              .request(function(result) {
+                diffTable.render({items: [result.freeSearchInsert]});
+                Object.keys(diff.after).forEach(function(key) {
+                  json[key] = diff.after[key];
+                });
+                if (afterUpdate) afterUpdate(json, result.freeSearchInsert);
+              });
+        }})##
+      ##}##
+    </div>
+  </div>
+  ###
+  setTimeout(function() {
+    editor = ace.edit(aceArea);
+    editor.setTheme("ace/theme/monokai");
+    editor.getSession().setMode("ace/mode/json");
+    editor.on("change", function(e) {
+      var editerValue = null;
+      try {
+        editerValue = new Function('return (' + editor.getValue() + ')')();
+      } catch(e) {
+        diffTable.render({items: [{error: e}]});
+        return;
+      }
+  
+      diff = bridge.form.diffObject(json, editerValue);
+      var diffList = new Array();
+      diff.keys.forEach(function(key) {
+        diffList.push({key: key, before: diff.before[key], after: diff.after[key]});
+      });
+      diffTable = diffTable.render({items: diffList.length == 0 ? tableDefaultItem : bridge.util.json.flatJson(diffList)});
+      //editor.resize();
+    });
+
+    editor.resize();
+  }, 10);
+  ##
+</template>
+
+<template id="brfs-CollectionViewer">
+  <style id="style-brfs-CollectionViewer">
+    .brfs-SearchWordTable-Footer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 5px;
+      /*background-color: lightgray;*/
+    }
+    
+    .brfs-SearchWordTable-Footer .ms-Pivot.ms-Pivot--tabs {
+      height: 32px;
+    }
+    .brfs-SearchWordTable-Footer .ms-Dropdown-items {
+      bottom: 32px;
+    }
+    .brfs-SearchWordTable-Footer .ms-Dropdown-title {
+      border: 1px solid #c8c8c8;
+      margin-left: 2px;
+    }
+    .brfs-CollectionViewer .ms-ChoiceFieldGroup {
+      width: 5000px;
+    }
+    .brfs-CollectionViewer .ms-ChoiceFieldGroup .ms-ChoiceField {
+      float: left;
+      margin-left: 7px;
+      padding-right: 7px;
+    }
+    .brfs-CollectionViewer .choiceArea {
+      height: 80px;
+    }
+  </style>
+  ##
+  var collectionName = data.collectionName;
+
+  var pageSize = data.pageSize || 10;
+  var pageNum = data.pageNum || 1;
+  
+  var conn = new bridge.Connector({dataName: collectionName});
+  var collectionNavBar = tmpl.ms.NavBar({class: 'brfs-MongoSearch-header', items: [
+    {label: 'Collection Info', event: function() {
+
+    }}
+  ]});
+
+  var resultTable = tmpl.brfs.SearchWordTable({rowSelectEvent: function(e, edata, tmplElem) {
+    var documentEditor = null;
+    var brwin = tmpl.brui.Window({
+      windowResize: {dragCallback: function(e, edata, tmplElem) {
+        documentEditor.resize();
+      }},
+      windowMin: {clickCallback: function(e, edata, tmplElem) {
+        documentEditor.resize();
+      }},
+      windowMax: {clickCallback: function(e, edata, tmplElem) {
+        documentEditor.resize();
+      }},
+      content: documentEditor = tmpl.brfs.DocumentEditor({
+                collectionName: collectionName,
+                json: edata.data.orgItem[edata.index],
+                afterDelete: function(beforeJson, result) {
+                  search(searchCond);
+                  brwin.remove();
+                },
+                afterUpdate: function(beforeJson, result) {
+                  search(searchCond);
+                }
+      }),
+      style: 'min-width: 400px; min-height: 400px'
+    });
+    document.body.appendChild(brwin.element);
+  }});
+  
+  var searchCond = {};
+  var paginationData = {
+    style: 'float: right;',
+    typeClass: 'tabs',
+    totalCount: 0,
+    pageNum: pageNum,
+    pageSize: pageSize,
+    pageLength: 7,
+    fixedBgColor: '#DEECF9',
+    clickCallback: function(e, pivotData, selected) {
+      pageNum = selected.label;
+      search(searchCond);
+    },
+    pageSizeChangeEvent: function(e, data) {
+      pageNum = 1;
+      pageSize = e.target.value;
+      search(searchCond);
+      pagination.reflash({pageNum: 1, pageSize: pageSize});
+    }
+  }
+  var pagination = bridge.tmpl('msbr-Pagination')(paginationData);
+  var collectedMetaData = [];
+  var search = function(newSearchCond) {
+    searchCond = newSearchCond;
+    searchCondLabel.reflash({label: JSON.stringify(searchCond)});
+    conn
+      .reqCount('count', searchCond[0] || searchCond)
+      .reqList('reqList', searchCond, {skip: (pageSize * ( pageNum - 1 )), limit: pageSize})
+      .request(function(result) {
+        if (result.error) {alert(result.error); return;}
+        resultTable.reflash({items: result.reqList});
+        pagination.reflash({pageNum: pageNum, totalCount: result.count});
+        
+        if (JSON.stringify(collectedMetaData) != JSON.stringify(resultTable.collectedMetaData)) {
+          collectedMetaData = resultTable.collectedMetaData;
+          var items = [];
+          collectedMetaData.forEach(function(item) {
+            items.push({label: item.label, value: item.name});
+          });
+          searchFieldChoice.reflash({items: items});
+        }
+    });
+  }
+  var genSearchWordText = function() {
+    var fields = searchFieldChoice.values();
+    var word = searchWord.input.value;
+    if (word && fields.length > 0) {
+      var $regex = {"$regex": word};
+      var searchCond = [];
+      fields.forEach(function(field) {
+        var q = {};
+        q[field] = $regex;
+        searchCond.push(q);
+        //searchCond.push({[field]: $regex});
+      });
+      tmplScope.searchCond.value = JSON.stringify({"$or": searchCond});
+    } else {
+      tmplScope.searchCond.value = "";
+    }
+  }
+  var searchFieldChoice = tmpl.ms.ChoiceFieldGroup({type: 'checkbox', choiceEvent: function() {
+    genSearchWordText();
+  }});
+  var searchWord = null;
+  var searchCondLabel = tmpl.ms.Label({label: JSON.stringify(searchCond), style: 'float: left;'});
+  if (collectionName) search({});
+  ##
+  <div class="brfs-CollectionViewer">
+    ##if(collectionName) {##
+    <div class="searchArea">
+      ##%searchWord = tmpl.ms.TextField({typeClass: 'underlined', label: 'search word:', event: {change: function() {
+        genSearchWordText();
+      }}})##
+      <div class="choiceArea overflow-scroll">
+        ##%searchFieldChoice##
+      </div>
+      <textarea rows="4" style="clear: both; float: left; width: calc(100% - 100px);" data-bridge-scope-key="##:'searchCond'##"></textarea>
+      ##%tmpl.ms.Button({label:'SEARCH', style: 'float: right; height: 58px; border: 1px solid #ddd;', event: function() {
+        var searchCond = tmplScope.searchCond.value.trim();
+        search(Function('return ' + (searchCond || '{}'))());
+      }})##
+      ##%tmpl.ms.Label({label: 'SEARCH CONDITION: ', style: 'clear: both; float: left;'})##
+      ##%searchCondLabel##
+    </div>
+    <div class="resultArea">
+      ##%resultTable##
+      <div class="brfs-SearchWordTable-Footer">
+        ##%tmpl.ms.Button({label: 'NEW DATA', typeClass: 'primary', event: function() {
+          var documentEditor = null;
+          var brwin = tmpl.brui.Window({
+            windowResize: {dragCallback: function(e, edata, tmplElem) {
+              documentEditor.resize();
+            }},
+            windowMin: {clickCallback: function(e, edata, tmplElem) {
+              documentEditor.resize();
+            }},
+            windowMax: {clickCallback: function(e, edata, tmplElem) {
+              documentEditor.resize();
+            }},
+            content: documentEditor = tmpl.brfs.DocumentEditor({
+              collectionName: collectionName,
+              json: {},
+              afterUpdate: function(beforeJson, result) {
+                search(searchCond);
+              }
+            }),
+            style: 'min-width: 400px; min-height: 400px'
+          });
+          document.body.appendChild(brwin.element);
+        }})##
+        
+        ##%tmpl.brfs.CsvDownLoadButton({
+          label: 'CSV',
+          //typeClass: 'primary',
+          fileName: function() {
+            return new Date().getTime() + '.csv';
+          },
+          content: function(callback) {
+            callback(resultTable.data ? JSON.stringify(bridge.util.json.flatJson(resultTable.data.items)) : '');
+          }
+        })##
+        ##%pagination##
+      </div>
+    </div>
+    ##}##
+  </div>
+</template>
+
+<template id="brfs-CsvDownLoadButton">
+  ##
+  data.event = function(e, edata) {
+    var download = function(content) {
+      if (!content) {
+        alert('データがありません。');
+        return;
+      }
+
+      var csvText = JSON2CSV(content, true, true, escape('\r\n'));
+    
+      var link = document.createElement('a');
+      link.download = (data.fileName instanceof Function ? data.fileName(data) : data.fileName).replace('.json', '.csv');
+      link.href = 'data:text/csv;charset=UTF-16LE,' + '\uFEFF' + csvText;
+      link.click();
+    }
+
+    if (data.content instanceof Function) {
+      data.content(download, data);
+    } else {
+      download(data.content);
+    }
+  }
+  ##
+  ##%bridge.tmpl('ms-Button')(data)##
+</template>
+
+</body>
+
+<script>
+var isEdge = function() {
+  var myNav = navigator.userAgent.toLowerCase();
+  return (myNav.indexOf('edge') != -1) ? true : false;
+}
+
+if (bridge.tmplTool) {
+  var HTMLImports = HTMLImports;
+  bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+                  : (document._currentScript || document.currentScript).ownerDocument.body);
+  console.log('freeSearch.components.html');
+
+  //document.body.appendChild(tmpl.brsb.Base({}));
+}
+
+</script>

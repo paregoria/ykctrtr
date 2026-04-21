@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="initial-scale=1.0, user-scalable=no">
+  <script src="repo/webcomponentsjs/0.7.12/webcomponents.js"></script>
+  <link rel="import" href="template/webrtc.components.html">
+</head>
+<body>
+  <script type="text/javascript" src="js/builder/bridgebuilder.js"></script>
+  <script type="text/javascript">
+    var bridgeBuilderConfig = {
+      builderName: 'bb',
+      repository: {
+          'default': 'direct',
+          server: {
+              main: {url: '//157.7.133.77:3000/find'},
+              direct: {url: 'js/builder/repository.json', method: 'GET'},
+          },
+          resourceSpecControlType: ['indexedDB', 'webStroage', 'nostore'],
+          resourceControlType: ['indexedDB', 'webStroage', 'nostore']
+      },
+      preLoadLib: null,
+    }
+    bridgeBuilder();
+    if (window.location.port) {
+        bb.liveReload.start();
+    }
+  </script>
+</body>
+</html>

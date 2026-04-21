@@ -1,0 +1,488 @@
+/* devicePixelRatio=1（iPhone3～3GS、低解像度Android端末）とdevicePixelRatio未対応ブラウザ */
+
+@import url("//fonts.googleapis.com/earlyaccess/notosansjapanese.css");
+@import url("//cdn.rawgit.com/theeluwin/NotoSansKR-Hestia/master/stylesheets/NotoSansKR-Hestia.css");
+
+.sampleClass {
+    width: 100px;
+    height: 100px;
+    background: url(image@1x.png);
+    /* 等倍サイズの画像 */
+}
+/* devicePixelRatio=1.5 （Android端末に多い）*/
+
+@media only screen and (-webkit-min-device-pixel-ratio: 1.5),
+only screen and (min-device-pixel-ratio: 1.5) {
+    .sampleClass {
+        background: url(image@1.5x.png);
+        /* 1.5倍サイズの画像 */
+        
+        -webkit-background-size: 100px 100px;
+        /* WebKit */
+        
+        background-size: 100px 100px;
+        /* WebKit以外 */
+    }
+}
+/* devicePixelRatio=2 （iPhone4～4S、高解像度Android端末）*/
+
+@media only screen and (-webkit-min-device-pixel-ratio: 2),
+only screen and (min-device-pixel-ratio: 2) {
+    .sampleClass {
+        background: url(image@2x.png);
+        /* 2倍サイズの画像 */
+        
+        -webkit-background-size: 100px 100px;
+        /* WebKit */
+        
+        background-size: 100px 100px;
+        /* WebKit以外 */
+    }
+}
+/* devicePixelRatio=3 （iPhone4～4S、高解像度Android端末）*/
+
+@media only screen and (-webkit-min-device-pixel-ratio: 3),
+only screen and (min-device-pixel-ratio: 3) {
+    .sampleClass {
+        background: url(image@3x.png);
+        /* 3倍サイズの画像 */
+        
+        -webkit-background-size: 100px 100px;
+        /* WebKit */
+        
+        background-size: 100px 100px;
+        /* WebKit以外 */
+    }
+}
+
+html,
+body {
+    height: 100%;
+    width: 100%;
+}
+
+html,
+body,
+.map-canvas {
+    margin: 0px;
+    padding: 0px;
+}
+
+.noto100{font-weight:100;}
+.noto200{font-weight:200;}
+.noto300{font-weight:300;}
+.noto400{font-weight:400;}
+.noto500{font-weight:500;}
+.noto600{font-weight:500;}
+.noto600{font-weight:600;}
+.noto700{font-weight:700;}
+.noto800{font-weight:800;}
+.noto900{font-weight:900;}
+
+.fileList {
+    font-family: 'Noto Sans Japanese','Noto Sans Korean';
+    padding: 0px;
+    z-index: 100;
+    position: relative;
+    background-color: white;
+}
+.fileList .serial{font-weight:400;font-size:12pt;vertical-align: middle;text-align: center;}
+.fileList .desc{font-weight:400;font-size:7pt;text-align:left;vertical-align: bottom; padding-left:3px; white-space:inherit; text-overflow:ellipsis;max-width:540px;}
+.fileList .uid{font-weight:400;font-size:10pt;vertical-align: bottom;text-align: center;}
+.fileList .address2{font-weight:400;font-size:9pt; padding-left:1em; padding-top:0px; vertical-align:top;}
+.fileList .tel{font-weight:400; font-size:9pt; font-style:italic; padding-right:0.5em;}
+.fileList .header{font-weight:500; font-size:11pt;}
+.fileList .address{font-weight:700; font-size:10pt; padding-bottom:0px; padding-left:3px; white-space:nowrap; text-overflow:ellipsis; max-width:430px;}
+.fileList .footer{font-weight:700; font-size:12pt;}
+.fileList .name{font-weight:900; font-size:10pt; white-space:nowrap; text-overflow: ellipsis; max-width:320px;}
+
+.map-canvas {
+    /*height: 780px;
+    width: 1123px;*/
+    z-index: 1;
+}
+
+#street-view {
+    position: absolute;
+    top: 50px;
+    left: 50px;
+    background-color: red;
+    height: 320px;
+    width: 480px;
+    display: none;
+    z-index: 100;
+}
+
+#controlbar {
+    width: 100%;
+    margin-top: 0px;
+    z-index: 3;
+    color: Black;
+    background-color: White;
+    overflow: hidden;
+}
+
+.status,
+.controls {
+    font-size: medium;
+    overflow: hidden;
+}
+
+.controls {
+    font-family: sans-serif;
+}
+
+.status,
+.zoomcontrol {
+    margin-top: 0px;
+    font-family: monospace;
+    color: Black;
+    background-color: WhiteSmoke;
+}
+
+.status {
+    width: 100%;
+    margin-top: 0px;
+    z-index: 3;
+}
+
+.zoomcontrol,
+.link {
+    text-align: center;
+    font-size: medium;
+    padding: 8px 10px;
+}
+
+.link {
+    background-color: LightCyan;
+    white-space: nowrap;
+}
+
+.file {
+    position: absolute;
+    right: 10px;
+    bottom: 20px;
+    /*width: 280px;*/
+    /*margin-top: 16px;*/
+    border: 1px solid transparent;
+    border-radius: 2px 0 0 2px;
+    box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    outline: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    z-index: 2;
+}
+
+.label {
+    background-color: White;
+    padding: 6px 11px;
+    font-family: sans-serif;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+    text-overflow: ellipsis;
+}
+
+.infowin {
+    white-space: nowrap;
+    word-wrap: break-word;
+    overflow: hidden;
+    font-family: sans-serif;
+    font-weight: normal;
+    font-size: medium;
+}
+
+.infowin div {
+    overflow: hidden;
+}
+
+.infotext {
+    overflow: auto;
+    max-width: 100%;
+}
+
+.fileno {
+    padding: 2px 3px;
+    background-color: DimGray;
+    color: White;
+}
+
+.id {
+    font-size: smaller;
+    color: Maroon;
+    font-weight: bold;
+    text-align: right;
+}
+
+.name {
+    font-size: larger;
+    font-weight: bold;
+    width: 32%;
+}
+
+.noname {
+    font-size: medium;
+    font-weight: bold;
+    color: Silver;
+}
+
+.addr2 {
+    font-size: smaller;
+}
+
+.tel {
+    color: Green;
+    font-style: oblique;
+    width: 20%;
+}
+
+.notice {
+    background-color: Maroon;
+    color: White;
+    font-weight: bold;
+    text-align: right;
+}
+
+.desc {
+    font-size: smaller;
+    text-align: right;
+    word-wrap: break-word;
+    /*overflow:hidden;*/
+    /*overflow:visible;*/
+    white-space: normal;
+    /*white-space:nowrap;*/
+}
+
+.latLng,
+.lnk {
+    font-size: x-small;
+    text-align: right;
+}
+
+a:link,
+a:visited,
+a:hover,
+a:active {
+    text-decoration: none;
+    color: Navy;
+    font-weight: bold;
+}
+
+.shareto {
+    font-size: smaller;
+    text-align: right;
+}
+
+.status,
+.controls {
+    font-size: 12px;
+}
+
+.controls {
+    font-family: sans-serif;
+}
+
+.status,
+.zoomcontrol {
+    font-family: monospace;
+    color: Black;
+    background-color: WhiteSmoke;
+}
+
+.zoomcontrol,
+.link {
+    text-align: center;
+}
+
+.link {
+    background-color: LightCyan;
+    white-space: nowrap;
+}
+
+#filenoSelect {
+    padding-bottom: 100px;
+}
+.filenoSelectArea {
+    margin-top: 40px;
+}
+#control-area .filenoSelectArea .content {
+    border-top: 1px solid #777;
+    display: inline-block;
+    width: 100%;
+}
+#control-area .filenoSelectArea label {
+    font-size: small;
+    float: left;
+    width: 220px;
+    margin: 1px;
+}
+#control-area .filenoSelectArea .title {
+    clear: left;
+    font-weight: bold;
+    color: #fff;
+    background-color: #777;
+    width: 224px;
+}
+#control-area .filenoSelectArea .subtitle {
+    clear: left;
+    font-weight: bold;
+    font-size: small;
+    color: #cc2d2d;
+    width: 220px;
+    padding-top: 8px;
+}
+
+.fileList table {
+    /*border: 1px solid #999;*/
+    border-spacing: 0;
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.fileList table tbody tr:nth-child(14n+8),
+.fileList table tbody tr:nth-child(14n+9),
+.fileList table tbody tr:nth-child(14n+10),
+.fileList table tbody tr:nth-child(14n+11),
+.fileList table tbody tr:nth-child(14n+12),
+.fileList table tbody tr:nth-child(14n+13),
+.fileList table tbody tr:nth-child(14n+14) {
+    background-color:#F2F2F2;
+}
+
+.fileList td,
+.fileList th {
+    padding: 0px;
+    height: 17px;
+    /*border: 1px solid #ddd;*/
+    overflow:hidden;
+}
+
+#print_area {
+    width: 1123px;
+    clear: both;
+}
+
+/* table width */
+.fileList table th {
+    text-align: left;
+}
+.fileList table th.filelist_index {
+    width: 3%;
+}
+.fileList table th.filelist_address {
+    width: 26%;
+}
+.fileList table th.filelist_name {
+    width: 11%;
+}
+.fileList table th.filelist_tel {
+    width: 8%;
+    text-align: right;
+}
+.fileList table th.filelist_lastvisit {
+    min-width: 8%;
+    text-align: right;
+}
+
+.fileList table th.input_date {
+    width: 6.5%;
+}
+.fileList table th.input_marker {
+    width: 3%;
+}
+
+.fileList tfoottr,
+.fileList thead tr,
+.fileList table tbody td.input_marker {
+    border-bottom: 1px solid #999;
+}
+.fileList table thead th.double_left,
+.fileList table tbody td.double_left,
+.fileList table tbody td.input_date_upper.double_left,
+.fileList table tbody td.input_date_under.double_left {
+    border-left: 3px double #999;
+}
+.fileList table tbody td.input_date_upper {
+    vertical-align: top;
+    border: 1px solid #999;
+    border-bottom-style: dotted;
+    border-bottom-width: 1px;
+    border-bottom-color: #999;
+}
+.fileList table tbody td.input_date_upper_clear {
+    border: 1px solid #999;
+    border-top-width: 1px;
+    border-top-color: transparent;
+}
+.fileList table tbody td.input_date_under {
+    border: 1px solid #999;
+    border-top-style: dotted;
+    border-top-width: 1px;
+    border-top-color: #999;
+}
+.fileList table .bottom_line {
+    border-bottom-style: solid;
+    border-bottom-width: 1px;
+    border-bottom-color: #999;
+}
+.fileList table .rigth_line {
+    border-right-style: solid;
+    border-right-width: 1px;
+    border-right-color: #999;
+}
+.fileList table .left_line {
+    border-left-style: solid;
+    border-left-width: 1px;
+    border-left-color: #999;
+}
+
+.fileList table .text_center {
+    text-align: center;
+}
+.fileList table .text_right {
+    text-align: right;
+}
+
+.fileList table tbody .small_font7 {
+    color: #666;
+    font-size: 7px;
+}
+
+.fileList table tbody .small_font10 {
+    font-size: 10px;
+}
+
+.fileList table tbody .small_font12 {
+    font-size: 12px;
+}
+
+.white-space-nowrap {
+    white-space: nowrap;
+}
+
+label .right {
+    float: right;
+    padding-right: 4px;
+    padding-top: 2px;
+}
+
+.bottom_line.text_right {
+    padding-right: 2px;
+}
+
+.lastAgesex {
+    display: inline-block;
+    /*height: 15px;*/
+    border-right: 1px solid #999;
+    padding: 0px 2px;
+}
+
+
+.fileList tr.thin td {
+    height: 15px;
+}
+
+/*chrome bug fix*/
+table thead.header {
+    display: table-row-group;
+}

@@ -1,0 +1,303 @@
+{
+    "repository": {
+        "updated": "2016-01-08T09:51:00+09:00"
+    },
+    "buildbuilder.comp.console": {
+        "resourceName": "buildbuilder.comp.console",
+        "currentVersion": "0.1",
+        "versionList": {
+            "0.1": [
+                {
+                    "version": "0.1",
+                    "date": "",
+                    "type": "html",
+                    "url": "http://157.7.133.77:3000/repo/bridgebuilder/component/buildbuilder.comp.console.html",
+                    "cache": false,
+                    "dependencies": [
+                        {
+                            "resourceName": "bridge.Office-UI-Fabric"
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "bridge.data.indexedDB": {
+        "resourceName": "bridge.data.indexedDB",
+        "currentVersion": "0.1",
+        "versionList": {
+            "0.1": [
+                {
+                    "version": "0.1",
+                    "date": "",
+                    "type": "js",
+                    "url": "http://157.7.133.77:3000/lib/bridge/data/bridge.data.indexedDB.js",
+                    "cache": false
+                }
+            ]
+        }
+    },
+    "bridge.data.webStroage": {
+        "resourceName": "bridge.data.webStroage",
+        "currentVersion": "0.1",
+        "versionList": {
+            "0.1": [
+                {
+                    "version": "0.1",
+                    "date": "",
+                    "type": "js",
+                    "url": "http://157.7.133.77:3000/lib/bridge/data/bridge.data.webStroage.js",
+                    "cache": false
+                }
+            ]
+        }
+    },
+    "bridge.util.object": {
+        "resourceName": "bridge.util",
+        "currentVersion": "0.1",
+        "versionList": {
+            "0.1": [
+                {
+                    "version": "0.1",
+                    "date": "",
+                    "type": "js",
+                    "url": "http://157.7.133.77:3000/lib/bridge/util/bridge.util.js",
+                    "cache": false
+                }
+            ]
+        }
+    },
+    "bridge.template": {
+        "resourceName": "bridge.template",
+        "currentVersion": "0.2",
+        "versionList": {
+            "0.2": [
+                {
+                    "version": "0.2",
+                    "date": "",
+                    "type": "js",
+                    "url": "http://157.7.133.77:3000/lib/bridge/bridge.template.0.2.js",
+                    "cache": false
+                }
+            ],
+            "0.1": [
+                {
+                    "version": "0.1",
+                    "date": "",
+                    "type": "js",
+                    "url": "http://157.7.133.77:3000/lib/bridge/bridge.template.0.1.js",
+                    "cache": false
+                }
+            ]
+        }
+    },
+    "bridge.connector": {
+        "resourceName": "bridge.connector",
+        "currentVersion": "0.1",
+        "versionList": {
+            "0.1": [
+                {
+                    "version": "0.1",
+                    "date": "",
+                    "type": "js",
+                    "url": "http://157.7.133.77:3000/lib/bridge/bridge.connector.js",
+                    "cache": false
+                }
+            ]
+        }
+    },
+    "bridge.form": {
+        "resourceName": "bridge.form",
+        "currentVersion": "0.1",
+        "versionList": {
+            "0.1": [
+                {
+                    "version": "0.1",
+                    "date": "",
+                    "type": "js",
+                    "url": "http://157.7.133.77:3000/lib/bridge/form/bridge.form.editor.js",
+                    "cache": false
+                }
+            ]
+        }
+    },
+    "bridge.Office-UI-Fabric": {
+        "resourceName": "bridge.Office-UI-Fabric",
+        "currentVersion": "0.1",
+        "versionList": {
+            "0.1": [
+                {
+                    "version": "0.1",
+                    "date": "",
+                    "type": "bridge.tmpls",
+                    "url": "http://157.7.133.77:3000/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.components.html",
+                    "cache": false,
+                    "dependencies": [
+                        {
+                            "resourceName": "Office-UI-Fabric"
+                        },
+                        {
+                            "resourceName": "bridge.template"
+                        }
+                    ]
+                },
+                {
+                    "version": "0.1",
+                    "date": "",
+                    "type": "bridge.tmpls",
+                    "url": "http://157.7.133.77:3000/lib/bridge/template/Office-UI-Fabric/bridge.Fabric.custom.components.html",
+                    "cache": false,
+                    "dependencies": [
+                        {
+                            "resourceName": "Office-UI-Fabric"
+                        },
+                        {
+                            "resourceName": "bridge.template"
+                        },
+                        {
+                            "resourceName": "bridge.form"
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "jquery": {
+        "resourceName": "jquery",
+        "currentVersion": "2.1.4-min",
+        "versionList": {
+            "2.1.4-min": [
+                {
+                    "version": "2.1.4-min",
+                    "date": "",
+                    "type": "js",
+                    "url": "//code.jquery.com/jquery-2.1.4.min.js",
+                    "cache": true
+                }
+            ]
+        }
+    },
+    "jquery-ui": {
+        "resourceName": "jquery-ui",
+        "currentVersion": "1.11.4-min",
+        "versionList": {
+            "1.11.4-min": [
+                {
+                    "version": "1.11.4-min",
+                    "date": "",
+                    "type": "js",
+                    "url": "//code.jquery.com/ui/1.11.4/jquery-ui.min.js",
+                    "cache": true
+                }
+            ]
+        }
+    },
+    "bootstrap3": {
+        "resourceName": "bootstrap3",
+        "currentVersion": "3.3.6-min",
+        "versionList": {
+            "3.3.6": [
+                {
+                    "version": "3.3.6-min",
+                    "date": "",
+                    "type": "js",
+                    "url": "https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/js/bootstrap.min.js",
+                    "cache": true
+                },
+                {
+                    "version": "3.3.6-min",
+                    "date": "",
+                    "type": "js",
+                    "url": "https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/css/bootstrap.min.css",
+                    "cache": true
+                }
+            ]
+        }
+    },
+    "bootstrap3-theme": {
+        "resourceName": "bootstrap3-theme",
+        "currentVersion": "3.3.6-min",
+        "versionList": {
+            "3.3.6": [
+                {
+                    "version": "3.3.6-min",
+                    "date": "",
+                    "type": "css",
+                    "url": "https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/css/bootstrap-theme.min.css",
+                    "cache": true,
+                    "option": false
+                }
+            ]
+        }
+    },
+    "underscorejs": {
+        "resourceName": "underscorejs",
+        "currentVersion": "1.8.3-min",
+        "versionList": {
+            "1.8.3-min": [
+                {
+                    "version": "1.8.3-min",
+                    "date": "",
+                    "type": "js",
+                    "url": "//underscorejs.org/underscore-min.js",
+                    "cache": true,
+                    "option": false
+                }
+            ]
+        }
+    },
+    "Office-UI-Fabric": {
+        "resourceName": "Office-UI-Fabric",
+        "currentVersion": "1.2.1",
+        "versionList": {
+            "1.2.1-min": [
+                {
+                    "version": "1.2.1-min",
+                    "date": "",
+                    "type": "css",
+                    "url": "http://appsforoffice.microsoft.com/fabric/1.2.1/fabric.min.css",
+                    "cache": true
+                },
+                {
+                    "version": "1.2.1-min",
+                    "date": "",
+                    "type": "css",
+                    "url": "http://appsforoffice.microsoft.com/fabric/1.2.1/fabric.components.min.css",
+                    "cache": true
+                }
+            ],
+            "1.2.1": [
+                {
+                    "version": "1.2.1",
+                    "date": "",
+                    "type": "css",
+                    "url": "http://appsforoffice.microsoft.com/fabric/1.2.1/fabric.css",
+                    "cache": true
+                },
+                {
+                    "version": "1.2.1",
+                    "date": "",
+                    "type": "css",
+                    "url": "http://appsforoffice.microsoft.com/fabric/1.2.1/fabric.components.css",
+                    "cache": true
+                }
+            ],
+            "1.0-min": [
+                {
+                    "version": "1.0-min",
+                    "date": "",
+                    "type": "css",
+                    "url": "http://appsforoffice.microsoft.com/fabric/1.0/fabric.min.css",
+                    "cache": true
+                },
+                {
+                    "version": "1.0-min",
+                    "date": "",
+                    "type": "css",
+                    "url": "http://appsforoffice.microsoft.com/fabric/1.0/fabric.components.min.css",
+                    "cache": true
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,49 @@
+<div>
+    
+    ##%bridge.tmpl('ms-Button')({label: 'asb'})##
+    
+    <div data-tmpl-id="bb-Ele">
+        ##
+        var Button = bridge.tmpl('ms-Button');
+        var i = 1;
+
+        data.elements.forEach(function(element){##
+            ##%Button({label: i++, event: {click: function(e, data) {
+                element.style.border = '1px solid #000000';
+                console.log(element);
+            }}})##
+        ##});##
+    </div>
+    ##
+    var tmplArray = new Array();
+    
+//console.log(tmplMap.get('bb-Ele')s);
+    bridge.tmplCache.forEach(function(tmpl, key) {
+        tmplArray.push({
+            primaryText: key,
+            secondaryText: '',
+            //tertiaryText: tmpl.elements,
+            tertiaryContext: bridge.tmpl('bb-Ele')({elements: tmpl.elements}),
+            template: tmpl,
+            actions: [
+                {icon: 'textBox', event: {click: function(e, data) {
+                    (tmplScope.content || tmplScope).innerHTML = tmpl.source;
+                }}},
+                {icon: 'embed', event: {click: function(e, data) {
+                    (tmplScope.content || tmplScope).innerHTML = tmpl.template;
+                }}}
+            ]
+        });
+    });
+    ##
+
+    <div class="ms-Grid">
+        <div class="ms-Grid-row">
+            <div class="ms-Grid-col ms-u-sm6 ms-u-md4 ms-u-lg5">
+                ##%bridge.tmpl('ms-List')({items: tmplArray})##
+            </div>
+            <div class="ms-Grid-col ms-u-sm6 ms-u-md8 ms-u-lg7 ms-borderColor-themeDark" data-event="##:{var: 'content'}##">Second</div>
+         </div>
+    </div>
+
+</div>

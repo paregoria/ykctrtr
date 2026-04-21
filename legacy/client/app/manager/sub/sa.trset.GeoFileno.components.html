@@ -1,0 +1,587 @@
+<body>
+
+  <template id="trset-GeoFilenoEditor">
+  <style id="style-trset-GeoFilenoEditor">
+    .trset-GeoFilenoEditor .mdl-TextField.fileno {
+      float: left;
+      width: calc(50% - 52px);
+    }
+    .trset-GeoFilenoEditor .fileTablesDiv {
+      height: calc(50% - 36px);
+      overflow-y: auto;
+      background-color: #eee;
+    }
+    .trset-GeoFilenoEditor .search-input {
+      width: 90%;
+    }
+    .trset-GeoFilenoEditor-update-confirm-dialog .mdl-dialog__content {
+      overflow: auto;
+    }
+
+    .trset-GeoFilenoEditor .satrtr-Bottom-Control .markerLabelSubControl {
+      top: -226px;
+    }
+
+    .trset-GeoFilenoEditor .satrtr-Bottom-Control .markerCustomSubControl {
+    }
+    .trset-GeoFilenoEditor .satrtr-Bottom-Control .markerFill1ColorSubControl {
+      width: 160px;
+    }
+    .trset-GeoFilenoEditor .satrtr-Bottom-Control .markerFill2ColorSubControl {
+      width: 160px;
+    }
+    .trset-GeoFilenoEditor .satrtr-Bottom-Control .markerLabelColorSubControl {
+      width: 160px;
+    }
+    .trset-GeoFilenoEditor .satrtr-Bottom-Control .markerScaledSizeSubControl {
+    }
+    .trset-GeoFilenoEditor .mdl-list {
+      overflow: auto;
+      height: 50%;
+      margin: 0;
+    }
+    .trset-GeoFilenoEditor .mdl-list .mdl-list__item {
+      padding: 4px;
+    }
+    .trset-GeoFilenoEditor .mdl-list .mdl-chip {
+      height: 24px;
+      line-height: 24px;
+    }
+    .trset-GeoFilenoEditor .mdl-list .mdl-chip .mdl-chip__contact {
+      height: 24px;
+      width: 24px;
+      line-height: 24px;
+      color: gray;
+    }
+    .trset-GeoFilenoEditor .mdl-list .mdl-chip.mdl-chip--deletable {
+      padding-right: 0px;
+    }
+    .trset-GeoFilenoEditor .mdl-list .mdl-chip .material-icons {
+      font-size: 20px;
+      padding: 2px;
+    }
+    .trset-GeoFilenoEditor .mdl-list .mdl-chip.mdl-chip--selected .material-icons {
+      color: red;
+    }
+    .trset-GeoFilenoEditor .mdl-list__item.mdl-list__item--three-line,
+    .trset-GeoFilenoEditor .mdl-list__item-primary-content,
+    .trset-GeoFilenoEditor .mdl-list__item-text-body{
+      height: fit-content;
+    }
+
+    .trset-GeoFilenoEditor .overlay-label {
+      line-height: 11px;
+      background-color: #7676766b;
+      border: 1px solid #808080bd;
+      padding: 2px;
+      color: #2d2d2d;
+    }
+  </style>
+  ##
+  var headerReflash = data.headerReflash;
+  headerReflash('ファイル番号整理');
+  var fileStatusConn = new bridge.Connector({dataName : 'trtr_fileno_status'});
+  var metaData = [
+    {name: "uid", label: 'UID'},
+    {name: "fileno", label: 'fileno'},
+    // {name: "serial", label: 'serial'},
+    {name: "afterFileno", label: 'after fileno'},
+  ];
+
+  var tables = {};
+  var changedDatas = {};
+  var resultDatas = null;
+
+
+  var markerLabelData = [
+    {label: 'A', key: 'afterFileno', tip: '変更後ファイル番号', selected: false},
+    {label: 'F', key: 'fileno', tip: 'ファイル番号', selected: false},
+    {label: 'S', key: 'serial', tip: '連番', selected: false},
+    {label: 'U', key: 'uid', tip: 'UID', selected: false},
+    {label: 'C', key: 'category', tip: '訪問先分類', selected: false},
+    {label: 'L', key: 'lang', tip: '言語', selected: false},
+    {label: 'S', key: 'status_visit', tip: '訪問区分', selected: false},
+  ];
+
+  //var selectColorItems = null;
+  var selectColorItems = [
+    {key: 'selectLangColor', label: 'L', tip: '言語'},
+    {key: 'selectCategoryColor', label: 'C', tip: '訪問先分類'},
+    {key: 'selectStatusColor', label: 'S', tip: '訪問区分'},
+    {key: 'selectFilenoColor', label: 'F', tip: 'ファイル番号'},
+    {key: 'selectAfterFilenoColor', label: 'A', tip: '変更後のファイル番号'}
+  ];
+
+  var reflashMap = function(mapScope, resultData) {
+    var markerDatas = [];
+    var zIndex = 0;
+    (mapScope.data.items || markerDatas).length = 0;
+    Object.keys(resultData).forEach(function(fileno) {
+      resultData[fileno].forEach(function(item) {
+        //var markerColor = selectFilenoColor(item.afterFileno || item.fileno, 0.8);
+
+        let markerSetting = managerUserSetting.marker;
+        let icon = selectTrtrIcon(item);
+        let labelText = markerSetting.labelText.map(key => item[key]).join('-');
+        let markerLabel = selectMarkerLabel(labelText, window[markerSetting.labelColor](item, 1));
+        markerLabel.draggable = true;
+        markerLabel.icon = icon;
+        markerLabel.position = new google.maps.LatLng(item.lat, item.lng);
+        markerLabel.title = '[' + item.fileno + '-' + item.serial + ']' + toAddressCompact(item) + ' | ' + item.name;
+        markerLabel.zIndex = zIndex++;
+
+        var marker = null;
+        item.click = function() {
+          if (!marker && this.item.obj) marker = this;
+          var element = fileTablesDiv.querySelector('tr[data-_id="' + item._id + '"]');
+          if (item.pointed) {
+            marker.setAnimation(null);
+            if (element) {
+              delete marker.item.obj.pointed;
+              element.classList.remove('pointed');
+              //element.parentElement.parentElement.parentElement.scrollTop = element.offsetTop;
+            }
+          } else {
+            if (marker) marker.setAnimation(google.maps.Animation.BOUNCE);
+            if (element) {
+              item.pointed = true;
+              element.classList.add('pointed');
+              element.parentElement.parentElement.parentElement.scrollTop = element.offsetTop;
+            }
+          }
+        }
+
+        var markerData = {
+          obj: item,
+          lat: item.lat,
+          lng: item.lng,
+          uid: item.uid,
+          _id: item._id,
+          objetClass: MarkerWithLabel,
+          option: markerLabel,
+          event: {
+            click: item.click
+          }
+        };
+        markerDatas.push(markerData);
+      });
+    });
+    mapScope.reflash({items: markerDatas});
+
+    mapScope.map.controls[google.maps.ControlPosition.LEFT_BOTTOM].push(
+      tmpl.satrtr.BottomControl({markerSetting: managerUserSetting.marker, map: mapScope.map, saveSetting: saveSettingSetting, markerLabelData: markerLabelData, selectColorItems: selectColorItems, getData: () => {
+        return afterMap.markerArray.map(o => ({data: o.item.obj, marker: o}));
+      }}).element
+    );
+  };
+
+  var dataSearch = function() {
+    var idsChecker = [];
+    trtrConn = conn.trtr.reset().reqList('result', {
+      lng_lat: {
+        "$geoWithin": {
+          $geometry: {
+            "type": "MultiPolygon",
+            "coordinates": coordinates
+          }
+        }
+    }});
+
+    trtrConn.request(function(result) {
+      resultDatas = result;
+
+
+      reflashMap(afterMap, resultDatas);
+/*
+      fileStatusConn.reqList('filenoList', [{fileno: {$in: filenoArray}}, {statusList: { $slice: -1 }}], {sort : {fileno: 1}}).request(function(statusResult) {
+        Object.keys(result).forEach(function(fileno) {
+          var item = statusResult.filenoList.find(o => o.fileno == fileno) || {};
+          var lastStatus = item.statusList && item.statusList.length > 0 ? item.statusList[item.statusList.length - 1] : {};
+
+          var markerColor = selectFilenoColor(fileno);
+          var table = tmpl.trset.GeoFilenoEditorTable({
+            lastStatus: lastStatus,
+            fileno: fileno, markerColor: markerColor, item: item, items: result[fileno], metaData: metaData,
+            //event: tableDragEvent,
+            //rowSelectEvent: targetDragEvent,
+            //moveAllEvent: moveAllEvent,
+            //moveSelectedEvent: moveSelectedEvent,
+            //dropCallback: dropCallback,
+            dataSearch: dataSearch
+          });
+          fileTablesDiv.appendChild(table.element);
+
+        });
+      });
+*/
+    });
+  };
+
+  var afterMap = tmpl.google.mapmarkerview({});
+  var fileTablesDiv = tmpl.brui.Div({class: 'fileTablesDiv'}).element;
+
+
+  var searchButton = tmpl.mdl.Button({label: '検索', options: ['raised'], event: function() {
+    changedDatas = {};
+    dataSearch();
+  }});
+
+  var submitButton = tmpl.mdl.Button({label: '変更を反映', options: ['raised'], style: 'float: left; margin-right: 30px', event: function() {
+    var items = [];
+    Object.keys(changedDatas).forEach(function(key) {
+      items.push(changedDatas[key]);
+    });
+
+    var dialog = tmpl.mdl.Dialog({
+      class: 'trset-GeoFilenoEditor-update-confirm-dialog app-dialog',
+      content: tmpl.mdl.Table({
+        thead: metaData,
+        rowItemKeys: metaData.map(o => o.name),
+        items: items
+      }),
+      actions: {
+        agree: {label: '更新', event: function() {
+          if (confirm('更新しますか？')) {
+            var trtrConn = conn.trtr.reset();
+            items.forEach(function(item) {
+              trtrConn.reqUpdate(item._id, item._id, {fileno: item.afterFileno});
+            });
+            trtrConn.request(function(result) {
+              if (result.error) {
+                alert(result.erro);
+              }
+              dataSearch();
+              dialog.remove();
+              changedDatas = {};
+              alert('更新しました。');
+            });
+          }
+        }}
+      }
+    });
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+
+  let drawOption1 = {
+    fillColor: '#9d9d9d',
+    fillOpacity: 0.2,
+    strokeColor: '#9d9d9d',
+    strokeOpacity: 0.8,
+    strokeWeight: 1,
+    zIndex: 1,
+  }
+
+
+  let mapOverlay = {};
+  let applyOverlayJGD2000 = (fileno, labelText, geometry) => {
+    let lng_lat = geometry.coordinates[0][0];
+    let overlay = new google.maps.Polygon(Object.assign({
+      map: afterMap.map,
+    }, drawOption1, {
+      paths: lng_lat.map(o => ({lng: o[0], lat: o[1]})),
+      fillColor: window[trtrUserSetting.marker.labelColor]({fileno: fileno}, 1)
+    }));
+    let position = overlay.getPath().getAt(0);
+    let label = new MarkerWithLabel({
+      align: 'left',
+      labelClass: 'overlay-label',
+      labelContent: labelText,
+      //labelInBackground: true,
+      //labelStyle: 'background-color: ' + item.backgroundColor,
+      map: afterMap.map,
+      zIndex: 1,
+      position: position,
+      icon: 'http://maps.gstatic.com/mapfiles/transparent.png'
+    });
+    overlay.label = label;
+    overlay.bindTo('map', label);
+    if (!mapOverlay[fileno]) mapOverlay[fileno] = [];
+    mapOverlay[fileno].push(overlay);
+  }
+
+
+  let load = () => {
+    conn.JGD2000.reset().reqList('gst', {$or: [
+      {"properties.GST_NAME": "川崎市"},
+      //{"properties.GST_NAME": "横浜市"}
+    ]}).request(result => {
+
+      let itemMap = {};
+      result.gst.forEach(o => {
+        let p = o.properties;
+        let key = p.GST_NAME + p.CSS_NAME;
+        let target = itemMap[key];
+
+        if (!target) {
+          target = itemMap[key] = {title: key, body: [], chipArray: []};
+          let allCheckFlag = false;
+          let selectAllChip = tmpl.mdl.Chip({label: '全体選択', event: (e) => {
+
+            allCheckFlag = !allCheckFlag;
+            target.chipArray.forEach(chip => chip.select(allCheckFlag));
+          }})
+          target.body.push(selectAllChip);
+        }
+        let chip = tmpl.mdl.Chip({label: p.MOJI, selected: false, options: ['deletable'], action: {icon: 'check_circle'}, class: 'moji', event: (e, edata) => {
+          if (edata.options.includes('selected')) {
+            if (mapOverlay['0']) mapOverlay['0'].forEach(o => o.setMap(null));
+            chip.reflash({options: ['deletable']});
+          } else {
+            applyOverlayJGD2000('0', p.MOJI, o.geometry);
+            chip.reflash({options: ['deletable', 'selected']});
+          }
+        }});
+        chip.select = (isSelected) => {
+          let select = chip.select;
+          if (isSelected && !chip.data.options.includes('selected')) {
+            applyOverlayJGD2000('0', p.MOJI, o.geometry);
+            chip.reflash({options: ['deletable', 'selected']});
+          } else if(!isSelected && chip.data.options.includes('selected')) {
+            if (mapOverlay['0']) mapOverlay['0'].forEach(o => o.setMap(null));
+            chip.reflash({options: ['deletable']});
+          }
+          chip.select = select;
+        };
+        target.chipArray.push(chip);
+        target.body.push(chip);
+      });
+
+      gstList.reflash({items: Object.values(itemMap)});
+    });
+  };
+
+  let gstList = tmpl.mdl.List({
+    // class: 'demo-list-two',
+    // iconStyle: 'avatar',
+    lineCount: 3,
+    items: []
+  });
+
+  var buttonArea = tmpl.br.Div({content: [submitButton, searchButton]});
+  var layout = tmpl.brui.SplitterLayout({
+    items: [afterMap,  [gstList, buttonArea, fileTablesDiv]],
+    class: 'trset-GeoFilenoEditor',
+    span: 2});
+
+  load();
+  ##
+  ##%layout##
+</template>
+
+
+<template id="trset-GeoFilenoEditorTable">
+  <style id="style-trset-GeoFilenoEditorTable">
+  </style>
+  ##
+
+  ##
+  <div class="trset-GeoFilenoEditorTable" data-bridge-event="##:data.event##">
+
+  </div>
+</template>
+
+
+  <template id="trset-GeoFilenoEditorTable">
+  <style id="style-trset-GeoFilenoEditorTable">
+    .trset-GeoFilenoEditorTable {
+      width: 220px;
+      float: left;
+      margin-right: 4px;
+      margin-bottom: 4px;
+      border: 1px solid #c8ccd0;
+      background-color: #ffffff;
+    }
+    .trset-GeoFilenoEditorTable .headerDiv {
+      border-bottom: 1px solid #c8ccd0;
+    }
+    /*
+    .trset-GeoFilenoEditorTable .headerDiv .mdl-Label {
+      display: initial;
+    }
+    .trset-GeoFilenoEditorTable .headerDiv {
+      float: right;
+    }
+    */
+    .trset-GeoFilenoEditorTable .headerDiv .mdl-button {
+      height: 20px;
+      line-height: 20px;
+      padding: 0px;
+      width: calc(100% - 100px);
+    }
+    .trset-GeoFilenoEditorTable .headerDiv .fileno-change {
+      width: calc(100% - 28px);
+    }
+    .trset-GeoFilenoEditorTable .headerDiv .status-label {
+      width: calc(100% - 28px);
+      float: left;
+      text-align: center;
+    }
+    .trset-GeoFilenoEditorTable .headerDiv .mdl-button.remove-select {
+      width: 20px;
+      min-width: 20px;
+      height: 20px;
+      line-height: 20px;
+    }
+    .trset-GeoFilenoEditorTable .headerDiv .mdl-button.move-selected,
+    .trset-GeoFilenoEditorTable .headerDiv .mdl-button.move-all {
+      width: calc(50% - 12px);
+    }
+    .trset-GeoFilenoEditorTable .tableDiv {
+      overflow-y: auto;
+      height: 180px;
+    }
+    /*
+    .trset-GeoFilenoEditorTable.over {
+      border: 1px dashed #b4009e;
+    }
+    */
+    .trset-GeoFilenoEditorTable table {
+      width: 100%;
+    }
+    .trset-GeoFilenoEditorTable table tr.pointed {
+      background-color: #F7BE81;
+    }
+    .trset-GeoFilenoEditorTable table tr.checked {
+      background-color: #b3d6f2;
+    }
+    .trset-GeoFilenoEditorTable table tr {
+      height: 36px;
+    }
+    .trset-GeoFilenoEditorTable table th,
+    .trset-GeoFilenoEditorTable table td {
+      padding: 4px 8px;
+      height: 36px;
+    }
+    .trset-GeoFilenoEditorTable table tbody td {
+      cursor: move;
+    }
+    .trset-GeoFilenoEditorTable table th {
+      height: 42px;
+    }
+    .trset-GeoFilenoEditorTable span {
+      padding: 0px 4px;
+    }
+    .trset-GeoFilenoEditorTable .color-label {
+      width: 20px;
+      height: 63px;
+      float: left;
+    }
+  </style>
+  ##
+  var fileno = data.fileno;
+  var lastStatus = data.lastStatus;
+  var colorCode = trtrModel.fileno_status_color_code;
+  var table = tmpl.mdl.Table({fileno: data.fileno, items: data.items, thead: data.metaData, rowItemKeys: data.metaData.map((o) => o.name), rowSelectEvent: data.rowSelectEvent});
+  table.divScope = tmplScope;
+  var moveAllButton = tmpl.mdl.Button({label: '全体移動', class: 'move-all', prop: {draggable: true}, fileno: fileno, event: data.moveAllEvent});
+  moveAllButton.divScope = tmplScope;
+  var moveSelectedButton = tmpl.mdl.Button({label: '選択移動', class: 'move-selected', prop: {draggable: true}, fileno: fileno, event: data.moveSelectedEvent});
+  moveSelectedButton.divScope = tmplScope;
+
+  tmplScope.getTable = function() {
+    return table;
+  }
+  var trs = table.element.querySelectorAll('tbody tr');
+  for (var i=0, length = trs.length; i < length; i++) {
+    trs[i].draggable = true;
+  }
+
+  var filenoChangeButton = tmpl.mdl.Button({label: fileno + ' ' + data.item.filenoLabel + '(' + data.items.length + ')', class: 'fileno-change', event: () => {
+    var dialogContent = tmpl.trset.GeoFilenoEditorDialogContent({fileno: fileno, filenoStatusData: data.item, callback: function(result) {
+      conn.trtr.reset().reqUpdateOperator('update', {fileno: fileno}, {$set: {fileno: result.fileno}}).request(updateResult => {
+        data.items.forEach(obj => obj.fileno = result.fileno);
+        tmplScope.reflash({fileno: result.fileno, item: Object.assign(data.item, result)});
+        dialog.remove();
+      });
+    }});
+    var dialog = tmpl.mdl.Dialog({
+      class: 'app-dialog',
+      content: dialogContent,
+      close: function() {
+        dialog.remove();
+      },
+      actions: {
+        items: [{
+          label: '登録', class: 'left', options: ['raised', 'colored'],
+          event: () => {
+            dialogContent.submit();
+          }
+        }]
+      }
+    });
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  ##
+  <div class="trset-GeoFilenoEditorTable" data-bridge-event="##:data.event##">
+    <div class="headerDiv">
+      <div style="background-color: ##=data.markerColor##;" class="color-label">##%tmpl.mdl.Button({icon: 'pin_drop', class: 'remove-select', options: ['icon'], event: (e)=>{
+        data.items.forEach(item => {
+          if (item.pointed) {
+            item.click();
+          }
+        });
+      }})##</div>
+      <span style="width: 100%; display: block;">##%fileno == 'uid_list' ? fileno : filenoChangeButton##</span>
+      <span style="color: ##=colorCode[lastStatus.status]##;" class="status-label">##=lastStatus.status##</span>
+      ##%moveAllButton##
+      ##%moveSelectedButton##
+    </div>
+    <div class="tableDiv">
+    ##%table##
+    </div>
+  </div>
+</template>
+
+  <template id="trset-GeoFilenoEditor-DialogContent">
+  <style id="style-trset-Trtr-GeoFilenoEditor-DialogContent">
+  </style>
+  ##
+  var fileno = data.fileno;
+  var pageSize = data.pageSize || 10;
+  var callback = data.callback;
+  var filenoStatusData = data.filenoStatusData;
+  var structures = trtrModel.trtr_fileno_status_structures;
+  var structures_list = trtrModel.trtr_fileno_status_list_structures;
+
+  var filenoStatus = [];
+  ['fileno', 'filenoLabel', 'filenoIcon'].forEach(function(key) {
+    var stru = structures[key];
+    var inputType = bridge.tmpl(stru.inputType);
+    if (inputType) filenoStatus.push(inputType({structure: stru, value: filenoStatusData[key]}));
+  });
+
+  var filenoInput = filenoStatus[0].element.querySelector('input');
+  if (!filenoInput.value) {
+    filenoInput.value = fileno;
+  }
+
+  var filenoStatusDiv = tmpl.br.Div({content: filenoStatus});
+  tmplScope.submit = () => {
+    var formObj = bridge.form.editor(filenoStatusDiv.element, structures);
+    conn.trtrFilenoStatus.reset().reqList('isExist', {fileno: formObj.values.fileno, _id: {$ne: filenoStatusData._id}}).request(result1 => {
+      if (result1.isExist.length > 0) {
+        alert(formObj.values.fileno + ' はすでに存在している fileno です。');
+        return;
+      }
+      if (formObj.validate()) {
+        if (filenoStatusData._id) {
+          conn.trtrFilenoStatus.reset().reqUpdate('update', filenoStatusData._id, formObj.values).request(function(result2) {
+            if (callback) callback(result2.update);
+          });
+        } else {
+          conn.trtrFilenoStatus.reset().reqSave('save', Object.assign({statusList: []}, formObj.values)).request(function(result2) {
+            if (callback) callback(result2.save);
+          });
+        }
+      }
+    });
+  }
+  ##
+  <div class="trset-Trtr-FilenoStatusPanel-DialogContent">
+    ##%filenoStatusDiv##
+  </div>
+</template>
+
+</body>

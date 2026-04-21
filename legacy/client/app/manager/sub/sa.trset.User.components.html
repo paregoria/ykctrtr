@@ -1,0 +1,389 @@
+<body>
+
+<template id="trset-User">
+  <style id="style-trset-User">
+    .trset-User {
+    }
+  </style>
+  ##
+
+  ##
+  <div class="trset-User">
+
+  </div>
+</template>
+
+<template id="trset-User">
+  <style id="style-trset-User">
+    .trset-User {
+    }
+  </style>
+  ##
+  var headerReflash = data.headerReflash;
+  headerReflash('ユーザー管理');
+  var userTable = tmpl.trset.UserListTable({});
+  userTable.reflashData();
+  ##
+  <div class="trset-User">
+  ##%userTable##
+  </div>
+</template>
+
+<template id="trset-User-ListTable">
+  <style id="style-trset-User-ListTable">
+    .trset-User-ListTable {
+      overflow: auto;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 0;
+    }
+    .trset-User-ListTable button {
+      padding: 0px 4px;
+      margin-left: 4px;
+    }
+    .trset-User-ListTable button.delete {
+      background-color: #00bcd4;
+    }
+    .trset-User-ListTable button.delete.true {
+       background-color: #ff4081
+    }
+    .trset-User-ListTable table th {
+      position: sticky;
+      top: -1px;
+      background-color: #dddddd;
+      text-align: center;
+      z-index: 100;
+      box-shadow: 0 2px 1px 0px rgba(0,0,0,.14),
+                  0 3px 1px 0px rgba(0,0,0,.2),
+                  0 1px 1px 0px rgba(0,0,0,.12);
+    }
+    .trset-User-ListTable table tr th:first-child,
+    .trset-User-ListTable table tr td:first-child {
+      position: sticky;
+      left: -1px;
+      background-color: #dddddd;
+      z-index: 100;
+    }
+    .trset-User-ListTable table tr th:nth-child(2),
+    .trset-User-ListTable table tr td:nth-child(2) {
+      position: sticky;
+      left: 66px;
+      background-color: #eeeeee;
+      z-index: 100;
+    }
+    .trset-User-ListTable table tr th:nth-child(2),
+    .trset-User-ListTable table tr th:first-child {
+      z-index: 101;
+    }
+    .trset-User-ListTable .change-all-button {
+      position: fixed;
+      bottom: 20px;
+      right: 50%;
+      z-index: 102;
+      visibility: hidden;
+    }
+    .auth-change-dialog button.active {
+      background-color: #ff4081;
+      color: white;
+    }
+  </style>
+  ##
+  var editCallback = data.editCallback;
+  var tableData = data.tableData;
+
+  var controlModel = {
+    _edit: {
+      label: '操作',
+      name: '_edit',
+      control: (userData) => {
+        if (auth('trtr_visit', userData._update)) {
+          var editButton = tmpl.mdl.Button({label: '修正', class: 'edit', options: ['raised', 'colored'], event: () => {
+            editCallback(userData);
+          }});
+          var deleteFlagButton = tmpl.mdl.Button({label: userData.delete_flag ? '使用不可' : '使用可能', class: 'delete ' + userData.delete_flag, options: ['raised', 'colored'], event: () => {
+            if (!confirm(userData.name + ' を使用' + (userData.delete_flag ? '可能' : '不可') + 'にしますか？')) {
+              return;
+            }
+            conn.loginUser.reset().reqUpdate('delete', userData._id, {delete_flag: !userData.delete_flag}).request((result) => {
+              tmplScope.reflashData();
+            });
+          }});
+
+          var passwordChangeButton = tmpl.mdl.Button({label: 'パスワード変更', class: 'password', options: ['raised', 'colored'], event: () => {
+            let passwordInput = tmpl.mdl.TextField({label: '新しいパスワード', type:'password', options: ['floating-label']});
+            let dialog = tmpl.mdl.Dialog({
+              title: userData.name + ' パスワード変更',
+              class: 'app-dialog password-change-dialog',
+              content: passwordInput,
+              actions: {
+                items: [{
+                  label: '更新', class: 'left', options: ['raised', 'colored'],
+                  event: () => {
+                    if (!passwordInput.value()) {
+                      return;
+                    }
+                    if (!confirm(userData.name + ' のパスワードを変更します。よろしいでしょうか？')) {
+                      return;
+                    }
+                    conn.loginUser
+                      .reset()
+                      .reqExecMethod('reqExecUpdatePassword', 'updatePassword', {_id: userData._id, password: passwordInput.value()})
+                      .request(function(result) {
+                        if (result.error) {
+                          alert(result.error);
+                        } else {
+                          alert(userData.name + 'のパスワードを更新しました。');
+                          dialog.remove();
+                        }
+                    });
+                  }
+                }]
+              },
+              close: function() {
+                dialog.remove();
+              }
+            });
+            document.body.appendChild(dialog.element);
+            dialog.showModal();
+/*
+            conn.loginUser.reset().reqUpdate('delete', userData._id, {delete_flag: !userData.delete_flag}).request((result) => {
+              tmplScope.reflashData();
+            });
+*/
+          }});
+          return [deleteFlagButton, passwordChangeButton];
+        }
+        return null;
+      }
+    }
+  };
+
+  var keys = data.keys || ["name", "_edit", "login_id", "_id", "password", "email", "comment"]; //, "last_update_date", "last_update_name"];
+  var meta = trtrModel.login_user_structures;
+  var structures = [];
+  keys.forEach((key) => {
+    structures.push(meta[key] ? meta[key] : controlModel[key]);
+  });
+
+  var dataMap = (dataList) => {
+    let returnValue = dataList.map((userData) => {
+      var viewData = {};
+      userData['trtr_id'] = userData._id;
+      viewData._id = userData._id;
+
+      structures.forEach((structure) => {
+        if (structure.control) {
+          viewData[structure.name] = structure.control(userData);
+        } else if (structure.printType) {
+          var printValue = custom_func[structure.printType](objTools.value(userData, structure.name), structure[structure.printType], userData) || '';
+          viewData[structure.name] = printValue;
+        } else {
+          var printValue = objTools.value(userData, structure.name) || '';
+          if (Array.isArray(printValue)) {
+            viewData[structure.name] = printValue.join(', ');
+          } else {
+            viewData[structure.name] = printValue;
+          }
+        }
+      });
+      return viewData;
+    });
+    return returnValue;
+  }
+
+  let listCollectionFunc = (db, callback) => {
+    db.listCollections().toArray(function(err, items) {
+      callback(items);
+    });
+  };
+
+  let authUpdater = (dialog, targetScope, updateData, updateValue, callback) => {
+    if (updateValue == 'close') {
+      dialog.remove();
+      return;
+    }
+
+    let updateTarget = updateData.keys.reduce((result, current, index) => {
+      [].concat(updateData.type).forEach(o => {
+        result[current + '.' + o] = updateValue;
+      });
+      return result;
+    }, {});
+    conn.loginUser.reqUpdateOperator('auth', {_id: {$in: updateData._ids}}, {$set: updateTarget}).request(result => {
+      callback();
+      dialog.remove();
+    });
+  };
+
+  let authChange = () => {
+    return (e, edata, targetElem, targetScope) => {
+      let authUpdateButton = () => {
+        return ['close', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map(updateValue => tmpl.mdl.Button({
+            label: updateValue,
+            class: (edata.targetAuth[edata.type] == updateValue ? 'active' : ''),
+            event: (e) => {
+          authUpdater(dialog, targetScope, edata, updateValue, () => {
+            edata.targetAuth[edata.type] = updateValue;
+            targetScope.reflash({label: updateValue});
+          });
+        }}));
+      };
+
+      let dialog = tmpl.mdl.Dialog({
+        title: edata.type,
+        class: 'app-dialog auth-change-dialog',
+        content: authUpdateButton(),
+        actions: {
+          close: false
+        }
+      });
+      document.body.appendChild(dialog.element);
+      dialog.showModal();
+    }
+  };
+
+  let connector = new bridge.Connector({connectId: Date.now()});
+  let collectionKeys = null;
+  tmplScope.reflashData = () => {
+    connector.reqExecMethod('dbConnect', 'mongodbConnect', {database: 'ykcform'})
+        .reqExecMethod('listCollection', 'mongodbCommand', {command: listCollectionFunc.toString()})
+        .setDataName('login_user').reqList('users', {})
+        .request((result) => {
+      let listCollection = (result.listCollection || []).map(o => o.name);
+      delete listCollection.splice(listCollection.indexOf('system.indexes'), 1);
+      delete listCollection.splice(listCollection.indexOf('objectlabs-system.admin.collections'), 1);
+      let tableData = result.users;
+      if (!collectionKeys) {
+        structures = structures.concat(listCollection.map(key => ({
+          label: key,
+          name: '_auth.' + key,
+          control: userData => {
+            let _auth = userData._auth || {};
+            let targetAuth = _auth[key] || {};
+            let readButton = tmpl.mdl.Button({label: targetAuth._read || '-', targetAuth: targetAuth, type: '_read', _ids: [userData._id], keys: ['_auth.' + key], event: authChange()});
+            let writeButton = tmpl.mdl.Button({label: targetAuth._write || '-', targetAuth: targetAuth, type: '_write', _ids: [userData._id], keys: ['_auth.' + key], event: authChange()});
+            return [readButton, writeButton];
+          }
+        })));
+      }
+      collectionKeys = listCollection.map(key =>  '_auth.' + key);
+
+      table.reflash({
+        shadow: 2,
+        options: ['selectable'],
+        thead: structures.map(obj => {
+          return obj.label;
+        }),
+        rowItemKeys: keys.concat(collectionKeys),
+        tbody: tableData ? dataMap(tableData) : null,
+        checkboxEvent: () => {
+          setTimeout(() => {
+            changeAllButton.element.style.visibility = table.selectedItems().length > 0 ? 'visible' : 'hidden';
+          }, 100);
+        }
+      });
+
+    });
+  }
+
+  let changeAllButton = tmpl.mdl.Button({label: '一括更新', class: 'change-all-button', options: ['raised', 'colored'], event: () => {
+    let targetIds = table.selectedItems().map(o => o._id);
+    if (targetIds.length == 0) return;
+    let authUpdateButton = () => {
+      return ['close', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'].map(updateValue => tmpl.mdl.Button({
+          label: updateValue,
+          event: (e) => {
+        authUpdater(dialog, null, {
+          _ids: targetIds,
+          keys: collectionKeys,
+          type: ['_read', '_write']
+        }, updateValue, () => {
+          tmplScope.reflashData();
+        });
+      }}));
+    };
+
+    let dialog = tmpl.mdl.Dialog({
+      title: '_read, _write 一括更新',
+      class: 'app-dialog auth-change-dialog',
+      content: authUpdateButton(),
+      actions: {
+        close: false
+      }
+    });
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  let table = tmpl.mdl.Table();
+  ##
+  <div class="trset-User-ListTable">
+    ##%table##
+    ##%changeAllButton##
+  </div>
+</template>
+
+</body>
+
+{
+	"_id": "532960fea8900d0b00a70778",
+	"login_id": "choish",
+	"password": "d4af140edcfc15f7bbdf1829e2bf0d431b0f1badc319187b14d913041e6b8eef",
+	"name": "チェ ソンホ",
+	"email": "wadolsh@yahoo.co.jp",
+	"_auth": {
+		"login_user": {
+			"_write": "10",
+			"_read": "10"
+		},
+		"find_service": {
+			"_write": "10",
+			"_read": "10"
+		},
+		"find_service_plan": {
+			"_write": "10",
+			"_read": "10"
+		},
+		"jpon2012": {
+			"_write": "10",
+			"_read": "10"
+		},
+		"trtr": {
+			"_write": "10",
+			"_read": "10"
+		},
+		"trtr_visit": {
+			"_write": "10",
+			"_read": "10"
+		},
+		"trtr_request": {
+			"_write": "10",
+			"_read": "10"
+		},
+		"trtr_setting": {
+			"_write": "10",
+			"_read": "10"
+		},
+		"trtr_fileno_status": {
+			"_write": "10",
+			"_read": "10"
+		}
+	},
+	"comment": "",
+	"last_update_user": "532960fea8900d0b00a70778",
+	"last_update_date": "2015-04-09 16:50:21",
+	"_update": {
+		"last_update_name": "チェ ソンホ",
+		"last_update_user": "532960fea8900d0b00a70778",
+		"last_update_date": "2016-07-16 10:02:54"
+	}
+}
+
+_update:
+first_update_date: "2018-12-20 19:23:41"
+first_update_name: "sungjae"
+first_update_user: "554618c043d95911004e7e82"
+last_update_date: "2019-02-21 12:03:51"
+last_update_name: "市川寛和"
+last_update_user: "551952338641c41100aa177f"

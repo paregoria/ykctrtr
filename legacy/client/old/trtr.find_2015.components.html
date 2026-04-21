@@ -1,0 +1,467 @@
+<template id="mstr-Login">
+  <div id="login">
+    ##
+    var br = bridge;
+    var loginModel = {
+    	signup: {click: function(e, eData) {
+        tmplScope.data.mode = 'signup';
+        tmplScope.element.render(tmplScope.data);
+    	}},
+    	signupCancel: {click: function(e, data) {
+        tmplScope.data.mode = 'login';
+    	  tmplScope.element.render(tmplScope.data);
+    	}},
+    }
+
+    var TextField = bridge.tmpl('ms-TextField');
+    var TextFieldList = bridge.tmpl('ms-TextFieldList');
+    var Button = bridge.tmpl('ms-Button');
+    var Link = bridge.tmpl('ms-Link');
+    ##
+    <div class="well form-signin panel-body">
+      <h3>ログイン</h3>
+      ##%TextFieldList({items: [
+          {label: 'ID', type:'text', name:'login_id', typeClass: 'placeholder'},
+          {label: 'パスワード', type: 'password', name:'password', typeClass: 'placeholder'}
+      ]})##
+      <br/>
+      ##%Button({label: 'ログイン', typeClass: 'primary', event: data.doLogin})##
+    </div>
+  </div>
+</template>
+
+<template id="mstr-Base">
+
+    <div id="header">
+      ##%bridge.tmpl('ms-NavBar')({
+        fixedComponet: bridge.tmpl('brui-Viewport')({}),
+        items:[
+          {label: 'ログアウト', icon: 'sites', type: 'right', event: {click: function(e, data) {
+            commonConn.reqExecMethod('reqExecLogout', 'logout').request(function(data) {
+              localStorage.removeItem('loginChecker');
+              location.reload();
+            });
+          }}}
+        ]})##
+    </div>
+    <div id="main">
+      ##%bridge.tmpl('mstr-FindTable')({})##
+    </div>
+
+</template>
+    
+<template id="mstr-FindTable">
+  ##
+  var Button = bridge.tmpl('ms-Button');
+  var supplierChoice = bridge.tmpl('ms-ChoiceFieldGroup')({
+    id: 'supplier',
+    name: 'supplier',
+    type: 'radio',
+    label: '入力区分',
+    items: [
+      {label: '探し:戸別', value: '探し:戸別'},
+      {label: '電話帳2016', value: '電話帳2016'}
+    ]
+  });
+
+  var pageSize = data.pageSize || parseInt(localStorage.getItem('trtrTablePageSize')) || 10;
+  var pageNum = data.pageNum || parseInt(localStorage.getItem('trtrTablePageNum')) || 1;
+  
+  var searchParm = data.searchParm || {};
+
+  var resultList = null;
+
+  var dataTable = bridge.tmpl('ms-Table')({
+    class:'ms-u-fadeIn500',
+    //rowCheck: false,
+    //metaData: metaData,
+    items: resultList,
+    rowSelectEvent: function(e, edata, tmplElem) {
+      var target = edata.sel;
+      var callout = bridge.tmpl('ms-Dialog')({
+        title: target._id,
+        actions: [
+          Button({label: '削除', icon: 'trash', event: function(e, edata) {
+            if (!confirm('削除してもよろしいでしょか？')) {
+              return;
+            };
+            trtrFindDataConn.reset()
+                .reqDelete('reqDelete', target._id)
+                .request(function(result, textStatus, jqXHR) {
+              tmplScope.reflash({});
+            });
+          }})
+        ]
+      });
+      this.firstElementChild.appendChild(callout.element);
+    },
+  });
+  
+  var paginationData = {
+    class: '',
+    typeClass: 'tabs',
+    totalCount: 0,
+    pageNum: pageNum,
+    pageSize: pageSize,
+    pageLength: 7,
+    fixedBgColor: '#DEECF9',
+    clickCallback: function(e, pivotData, selected) {
+      pageNum = selected.label;
+      localStorage.setItem('trtrTablePageNum', pageNum);
+      reflashTable();
+    },
+    pageSizeChangeEvent: function(e, data) {
+      pageNum = 1;
+      pageSize = e.target.value;
+      localStorage.setItem('trtrTablePageSize', pageSize);
+      localStorage.setItem('trtrTablePageNum', pageNum);
+      reflashTable();
+    }
+  }
+  var pagination = bridge.tmpl('msbr-Pagination')(paginationData);
+  
+  var reflashTable = function() {
+    trtrFindDataConn.reset()
+        .reqCount('count', searchParm)
+        .reqList('reqList', searchParm, {skip: (pageSize * ( pageNum - 1 )), limit: pageSize})
+        .request(function(result, textStatus, jqXHR) {
+      if (result.error) {
+        alert(result.error);
+      }
+  
+      resultList = result.reqList;
+      dataTable.reflash({items: result.reqList});
+console.log({pageNum: pageNum, pageSize: pageSize, totalCount: result.count});
+      pagination.reflash({pageNum: pageNum, pageSize: pageSize, totalCount: result.count});
+    });
+  }
+  reflashTable();
+  ##
+<div class="ms-Grid">
+  
+  <div class="ms-Grid-row">
+    <div class="ms-Grid-col ms-u-sm12 ms-u-md10 ms-u-lg10">
+      ##%supplierChoice##
+    </div>
+    <div class="ms-Grid-col ms-u-sm12 ms-u-md2 ms-u-lg2">
+      ##%Button({label: 'NEW', typeClass: 'primary', event: function() {
+        var supplierValue = document.querySelector('input[name="supplier"]:checked');
+        if (!supplierValue) {
+          alert('入力区分を選択してください。');
+          return;
+        }
+        bridge.tmpl('mstr-AddNewDialog')({
+          inputCallback: function() {
+            tmplScope.element.reflash({});
+          }
+        }, document.getElementById('dialog_area'));
+      }})##
+    </div>
+  </div>
+  
+  <div class="ms-Grid-row overflow-scroll">
+    <div class="ms-Grid-col ms-u-sm12 ms-u-md12 ms-u-lg12">
+      ##%dataTable##
+    </div>
+  </div>
+  
+  <div class="ms-Grid-row">
+    <div class="ms-Grid-col ms-u-sm12 ms-u-md12 ms-u-lg12">
+      ##%pagination##
+    </div>
+  </div>
+  <div id="dialog_area"></div>
+</div>
+</template>
+
+<template id="mstr-AddNewDialog">
+  ##
+  var inputCallback = data.inputCallback;
+  
+  var Label = bridge.tmpl('ms-Label');
+  var Button = bridge.tmpl('ms-Button');
+  var Input = bridge.tmpl('ms-TextField');
+  var Table = bridge.tmpl('ms-Table');
+  
+  var spinner = bridge.tmpl('ms-Spinner')({label: 'Searching...'});
+  
+  var inputAddress = Input({label: '住所', id: "address"});
+  var inputName = Input({label: '名前', id: "name"});
+  var inputTel = Input({label: '電話番号', id: "tel"});
+  //var addressSelectTableDiv = document.createElement('div');
+  var addressSelectTable = Table({rowSelectEvent: function(e, edata) {
+    var selected = edata.sel;
+    addressLabel.reflash({label: selected.formatted_address});
+    inputDialog = inputDialog.reflash(screen3);
+    
+    addressParser(selected.value, formObj);
+    zipToAddress(formObj.get('zipcode').target.value, formObj);
+
+    var searchword = formObj.get('town').target.value;
+    spinner.element.style.display = 'block';
+    trtr_db.search(function(place) {
+      if (place.town.indexOf(searchword) > -1) {
+        //place.prefecture + 
+        place.searchLabel = '#' + place.uid + '# ' + place.cityward + place.town 
+            + [place.chome, place.banchi, place.gou].filter(Boolean).join('-') 
+            + ' ' + place.address2 + ' ' + place.name;        
+        return true;
+      }
+      return false;
+    }, function(items) {
+
+      spinner.element.style.display = 'none';
+      trtrSearchTable.reflash({items: items});
+    });
+
+    var latLng = mapScope.marker.getPosition();
+    formObj.get('lat').target.value = latLng.lat();
+    formObj.get('lng').target.value = latLng.lng();
+    
+    formObj.get('name').target.value = inputName.input.value;
+    formObj.get('tel').target.value = inputTel.input.value;
+    formObj.get('supplier').target.value = supplierValue;
+  }});
+  
+  var trtrSearchTable = Table({
+    metaData: [
+      {name: 'searchLabel', label: '住所'},
+      {name: 'name', label: '名前'},
+      {name: 'tel', label: '電話番号'},
+    ]
+  });
+  
+  var mapScope = bridge.tmpl('google-map-basic')({
+    height: '210px',
+    marker: {
+      draggable: true
+    }
+  });
+  var geocodingButton = bridge.tmpl('google-map-geocoding-button')({
+    map: mapScope.map,
+    marker: mapScope.marker,
+    address: function() {
+      return inputAddress.input.value;
+    },
+    /*
+    callback: function(latLang, marker) {
+        formObj.get('lat').target.value = latLang.lat();
+        formObj.get('lng').target.value = latLang.lng();
+    }
+    */
+  });
+
+  var reverseGeocodingButton = bridge.tmpl('google-map-reverse-geocoding-button')({
+    latLng: function(eData) {
+      return mapScope.marker.getPosition();
+    },
+    callback: function(result) {
+
+      var items = new Array();
+      result.forEach(function(obj) {
+        items.push({formatted_address: obj.formatted_address, value: obj});
+      });
+      addressSelectTable.reflash({
+        metaData: [{name: 'formatted_address', label: 'Address'}],
+        items: items
+      });
+    }
+  });
+  
+  var addressLabel = Label({});
+  var supplierValue = document.querySelector('input[name="supplier"]:checked').value;
+
+  var toHan = function (str) {
+    if (str.match(/[^0-9a-zA-Z]/)) {
+      str = str.replace(/[^０-９]/g, '').replace(/[０-９]/g, function(s) {
+        return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+      });
+      return str;
+    }
+    return str;
+  }
+
+  var trtr_fields = {
+      fileno: {label: '区域番号'},
+      supplier: {label: '情報元', type: 'search', options: supplier},
+      name: {label: '名前'},
+      tel: {label: '電話番号'},
+      zipcode: {label: '郵便番号', address_component_key: 'postal_code', event:{change: function(e, edata) {
+          var formObj = this.tmplScope.parentScope.data.formObj;
+          var zipcode = e.target.value || '';
+          zipToAddress(zipcode, formObj);
+      }}},
+      prefecture: {label: '都道府県', rule: {isNullAble : false}, address_component_key: 'administrative_area_level_1'},
+      cityward: {label: '市区名', rule: {isNullAble : false}, address_component_key: 'locality'},
+      town: {label: '町名', rule: {isNullAble : false}, address_component_key: 'sublocality_level_1'},
+      phonetic_town: {label: '町名フリガナ'},
+      chome: {label: '丁目'},
+      banchi: {label: '番地', address_component_key: 'sublocality'},
+      gou: {label: '号'},
+      address2: {label: '住所2', address_component_key: 'premise'},
+      lat: {label: '緯度', class: 'is-disabled'},
+      lng: {label: '経度', class: 'is-disabled'},
+      description: {label: '備考'},
+      renderMessage : function(strArray) {
+          this.target.insertAdjacentHTML('afterend', '<span>' + strArray.join('<br/>') + '</span>');
+          this.target.parentElement.classList.add('has-error');
+      },
+      clearError : function(strArray) {
+          var desc = this.target.parentElement.querySelector('span');
+          if (desc) desc.remove();
+          this.target.parentElement.classList.remove('has-error');
+      }
+  }
+
+  var fieldKeys = Array.prototype.filter.call(Object.keys(trtr_fields), function(key) {
+      return trtr_fields[key].address_component_key;
+  });
+  var addressParser = function(address, formObj) {
+      var locality = new Array();
+      var sublocality = new Array();
+      address.address_components.forEach(function(addr) {
+          if (addr.types.includes('locality')) {
+              if (addr.types.includes('ward')) {
+                  locality[1] = addr.long_name;
+              } else {
+                  locality[0] = addr.long_name;
+              }
+          } else if (addr.types.includes('sublocality_level_3') || addr.types.includes('sublocality_level_4') || addr.types.includes('sublocality_level_5')) {
+              sublocality.push(toHan(addr.long_name));
+          } else if (addr.types.includes('sublocality_level_2')) {
+            formObj.get('chome').target.value = toHan(addr.long_name);
+          }
+      });
+      fieldKeys.forEach(function(fieldKey) {
+          formObj.get(fieldKey).target.value = null;
+          address.address_components.forEach(function(addr) {
+              if (addr.types.includes(trtr_fields[fieldKey].address_component_key)) {
+                  formObj.get(fieldKey).target.value = addr.long_name;
+              }
+          });
+      });
+      formObj.get('cityward').target.value = locality.join('');
+      sublocality.reverse();
+      formObj.get('banchi').target.value = sublocality[0] || '';
+      formObj.get('gou').target.value = (sublocality[1] || '') + (sublocality[2] ? "-" + sublocality[2] : "");
+  }
+
+  var form = bridge.tmpl('msbr-Form')({
+    typeClass: 'underlined',
+    fieldData: trtr_fields,
+    formData: {}
+  });
+
+  var formObj = bridge.form.editor(form.element, trtr_fields);
+
+  var screen1 = {
+    //width: '500px',
+    content: [
+      inputAddress,
+      inputName,
+      inputTel
+    ],
+    okLabel: 'NEXT',
+    okEvent: function(e, edata, tmplElem) {
+      if (!inputAddress.input.value) {
+        alert('住所は必須です。');
+        return;
+      }
+      inputDialog = inputDialog.reflash(screen2);
+      geocodingButton.element.click();
+    }
+  }
+  
+  var screen2 = {
+    title: inputAddress.input.value,
+    actions: Button({label: 'PREV', event: function() {
+      inputDialog = inputDialog.reflash(screen1);
+    }}),
+    okEvent: null,
+    content: [
+      mapScope,
+      geocodingButton,
+      reverseGeocodingButton,
+      addressSelectTable
+    ]
+  }
+  
+  var screen3 = {
+    title: '同一���名（重複確認用）',
+    actions: Button({label: 'PREV', event: function() {
+      inputDialog = inputDialog.reflash(screen2);
+    }}),
+    content: [
+      addressLabel,
+      spinner,
+      trtrSearchTable
+    ],
+    okLabel: 'NEXT',
+    okEvent: function() {
+      inputDialog = inputDialog.reflash(screen4);
+    }
+  }
+  
+  var screen4 = {
+    actions: Button({label: 'PREV', event: function() {
+      inputDialog = inputDialog.reflash(screen3);
+    }}),
+    content: [
+      form
+    ],
+    okLabel: 'OK',
+    okEvent: function() {
+      formObj.flash();
+      var address = formObj.values;
+      trtrFindDataConn.reset()
+            .reqInsert('insert', address)
+            .request(function(result) {
+          if (result.error) {
+            alert(result.error);
+          }
+          inputDialog.remove();
+          inputCallback();
+      });
+    }
+  }
+
+  var inputDialog = bridge.tmpl('ms-Dialog')(screen1);
+  ##
+  <div id="addNewDialog">
+    <style>
+
+      #addNewDialog .ms-Table {
+        max-height: 200px;
+        overflow: scroll;
+        padding-right: 8px;
+        display: block;
+        white-space: nowrap;
+      }
+
+      #addNewDialog form {
+        height: 300px;
+        overflow-y: scroll;
+        margin-right: -8px;
+        padding-right: 8px;
+      }
+    </style>
+    ##%inputDialog##
+  </div>
+  
+</template>
+
+
+<script>
+var isEdge = function() {
+  var myNav = navigator.userAgent.toLowerCase();
+  return (myNav.indexOf('edge') != -1) ? true : false;
+}
+
+if (bridge.tmplTool) {
+  var HTMLImports = HTMLImports;
+  bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+                  : (document._currentScript || document.currentScript).ownerDocument.body);
+  console.log('trtr.find_2015.components.html');
+}
+</script>

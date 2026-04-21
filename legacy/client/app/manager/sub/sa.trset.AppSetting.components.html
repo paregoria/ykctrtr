@@ -1,0 +1,362 @@
+<body>
+
+  <template id="trset-AppSetting">
+  <style id="style-trset-AppSetting">
+    .trset-AppSetting {
+      height: 100%;
+    }
+    .trset-AppSetting .right {
+      float: right;
+    }
+    .trset-AppSetting .small-input {
+      padding: 0;
+      width: calc(100% - 88px);
+    }
+    .trset-AppSetting .inputArea {
+      width: 100%;
+      display: grid;
+    }
+    .trset-AppSetting .editorArea {
+      height: calc(100vh - 240px);
+      /*min-height: 400px;*/
+    }
+
+    .trset-AppSetting .jsoneditor {
+      border: thin solid #424242;
+    }
+    .trset-AppSetting .jsoneditor-menu {
+      background-color: #757575;
+      border-bottom: 1px solid #757575;
+      color: #fff;
+    }
+    .trset-AppSetting .selector .mdl-list__item {
+      padding: 4px;
+      height: 60px;
+      border: 1px solid #dddddd;
+      background-color: white;
+    }
+    .trset-AppSetting .selector {
+      border: 1px solid #dddddd;
+      overflow: auto;
+      background-color: #aaaaaa;
+    }
+    .trset-AppSetting .selector .material-icons {
+      color: #dddddd;
+    }
+    .trset-AppSetting .selector .material-icons.active {
+      color: #ff4081;
+    }
+    .trset-AppSetting .main-grid {
+      /*
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right:0;
+      */
+      height: calc(100vh - 44px);
+      padding: 0px;
+    }
+    .trset-AppSetting .mdl-cell {
+      height: 100%;
+      margin: 0 8px;
+      overflow: auto;
+    }
+    .trset-AppSetting .sticky {
+      position: sticky;
+      top: 0px;
+      z-index: 1;
+      background-color: white;
+      height: 38px;
+      box-shadow: 0 2px 2px 0 rgba(0,0,0,.14), 0 3px 1px -2px rgba(0,0,0,.2), 0 1px 5px 0 rgba(0,0,0,.12);
+    }
+
+    @media (max-width: 839px) {
+      .trset-AppSetting .selectorAreaContent {
+          height: calc(40%);
+      }
+      .trset-AppSetting .editorAreaContent {
+          height: calc(60%);
+      }
+    }
+  </style>
+  ##
+  var headerReflash = data.headerReflash;
+
+  let backupDialogButton = tmpl.mdl.Button({label: 'バックアップ', options: ['raised', 'colored'], event: (e) => {
+    var dialog = tmpl.trset.AppSettingBackup({restoreCallback: () => {
+      selectorReflash();
+      dialog.remove();
+    }});
+  }});
+
+  headerReflash('アプリ設定', backupDialogButton);
+  let editor = null;
+  let selector = tmpl.mdl.List({class: 'selector', lineCount: 3});
+  let selectedTarget = {};
+
+  let selectorReflash = () => {
+    conn.trtrSetting.reset().reqList('list', {}, {sort: {'_id': 1}}).request((result) => {
+      let items = result.list.map(o => (
+          {title: [o._id, tmpl.br.Div({class: 'right', content: o.label})],
+          body: o.comment,
+          action: {
+            icon: 'edit', info: '編集',
+            iconClass: selectedTarget._id == o._id ? 'active' : '',
+            event: (e, edata, tmplElem) => {
+
+        labelField.value(o.label || '');
+        commentField.value(o.comment || '');
+        editor.set(o.value || []);
+        selectedTarget = o;
+        tmplElem.querySelectorAll('i').forEach((el) => el.classList.remove('active'));
+        e.target.classList.add('active');
+      }}}));
+      selector.reflash({items: items});
+    });
+  }
+  selectorReflash();
+
+  let updateButton = tmpl.mdl.Button({label: '更新', options: ['raised', 'colored'], event: (e) => {
+    if (!selectedTarget) return;
+    if (confirm(selectedTarget._id + ' 更新します。よろしいでしょか？')) {
+      conn.trtrSetting.reqUpdate('update', selectedTarget._id, {
+          label: labelField.value(),
+          comment: commentField.value(),
+          value: editor.get()}).request(result => {
+        selectedTarget.value = result.update.value;
+        selectedTarget.label = result.update.label;
+        selectedTarget.comment = result.update.comment;
+        selectorReflash();
+        snack('更新しました。');
+      });
+    }
+  }});
+
+  let deleteButton = tmpl.mdl.Button({label: '削除', class: 'right', options: ['raised'], event: (e) => {
+    if (!selectedTarget) return;
+    if (confirm(selectedTarget._id + ' を削除します。よろしいでしょか？')) {
+      conn.trtrSetting.reqDelete('del', selectedTarget._id).request(() => {
+        snack('削除しました。');
+        tmplScope.reflash({});
+      });
+    }
+  }});
+
+  let newIdField = tmpl.mdl.TextField({placeholder: '新しい設定値', class: 'small-input'});
+  let addButton = tmpl.mdl.Button({label: '新規追加', class: 'right', options: ['raised', 'accent'], event: (e) => {
+    if (!newIdField.value()) return;
+    conn.trtrSetting.reqInsert('del', {_id: newIdField.value(), value: []}).request(() => {
+      snack('登録しました。');
+      tmplScope.reflash({});
+    });
+  }});
+
+  let labelField = tmpl.mdl.TextField({label: 'ラベル', options: ['floating-label'], prop: {style: 'width: 50%'}});
+  let commentField = tmpl.mdl.TextField({label: 'コメント', options: ['floating-label'], rows:2, prop: {style: 'width: 100%'}});
+
+  let editorArea = tmpl.br.Div({class: 'editorArea'});
+  let grid = tmpl.mdl.Grid({
+    class: 'main-grid',
+    items: [
+      {
+        class: 'selectorAreaContent',
+        content: [tmpl.br.Div({class: 'sticky', content: [newIdField, addButton]}), selector],
+        options: ['4-col', '8-col-tablet', '4-col-phone']
+      },
+      {
+        class: 'editorAreaContent',
+        content: [
+          tmpl.br.Div({class: 'inputArea', content: [labelField, commentField]}),
+          tmpl.br.Div({class: '', content: [updateButton, deleteButton]}),
+          editorArea,
+        ],
+        options: ['8-col', '8-col-tablet', '4-col-phone']
+      }
+    ]
+  });
+  ##
+  <div class="trset-AppSetting">
+    ##%grid##
+  </div>
+  ###
+  editor = new JSONEditor(editorArea.element, {
+    mode: 'tree',
+    modes: [
+      'code',
+      //'form',
+      //'text',
+      'tree',
+      //'view',
+      'preview'
+    ], // allowed modes
+    onError: function (err) {
+      alert(err.toString())
+    },
+    onValidationError: function (errors) {
+      if (!errors || errors.length == 0) {
+        updateButton.element.disabled = false;
+      } else {
+        updateButton.element.disabled = true;
+      }
+      /*
+      errors.forEach((error) => {
+        switch (error.type) {
+          case 'validation': // schema validation error
+            console.log('validation', error);
+            break;
+          case 'customValidation': // custom validation error
+            console.log('customValidation', error);
+            break;
+          case 'error':  // json parse error
+            console.log('error', error);
+            break;
+        }
+      });
+      */
+    },
+    onModeChange: function (newMode, oldMode) {
+      console.log('Mode switched from', oldMode, 'to', newMode)
+    },
+    /*
+    onEditable: function (node) {
+      // node is an object like:
+      //   {
+      //     field: 'FIELD',
+      //     value: 'VALUE',
+      //     path: ['PATH', 'TO', 'NODE']
+      //   }
+      switch (node.field) {
+        case '_id':
+          return false
+        case 'value':
+          return {
+            field: false,
+            value: true
+          }
+
+        default:
+          return true
+      }
+    }
+    */
+  });
+  ##
+</template>
+
+  <template id="trset-AppSetting-Backup">
+  <style id="style-trset-AppSetting-Backup">
+  </style>
+  ##
+  let restoreCallback = data.restoreCallback;
+
+  let backupButton = tmpl.mdl.Button({label: 'バックアップ実行', options: ['raised', 'accent'], event: (e) => {
+    conn.trtrSettingBackup.reqExecMethod('keepCollection', 'keepCollection', {source: 'trtr_setting', destination: 'trtr_setting_backup'}).request(result => {
+      tableReflash();
+    });
+  }});
+
+  // items: data.items, thead: data.metaData, rowItemKeys: data.metaData.map((o) => o.name),
+  var table = tmpl.mdl.Table({
+    shadow: 2,
+    thead: ['バックアップ実施日時', '', ''],
+    rowItemKeys: ['date', 'delete', 'restore', 'view'],
+  });
+
+  let tableReflash = () => {
+    conn.trtrSettingBackup.reqList('list', {}).request(result => {
+      result.list.forEach(o => {
+        let date = new Date(o._id);
+        o.date = bridge.date.dateStr.format('yyyy-MM-dd hh:mm:ss(E)', date, weekFormat);
+        o.delete = tmpl.mdl.Button({label: '削除', options: ['raised'], event: () => {
+          if (confirm('選択したデータを削除します。よろしいでしょか？')) {
+            conn.trtrSettingBackup.reqDelete('delete', o._id).request(result => {
+              tableReflash();
+            });
+          }
+        }});
+        o.view = tmpl.mdl.Button({label: 'データ確認', options: ['raised', 'colored'], event: () => {
+          let dialog = tmpl.trset.AppSettingBackupView({target: o});
+        }});
+        o.restore = tmpl.mdl.Button({label: '復元', options: ['raised', 'accent'], event: () => {
+          if (confirm('選択したデータでアプリの設定値を上書きします。よろしいでしょか？')) {
+            conn.trtrSetting
+                .reqDelete('deleteAll', '*')
+                .reqInsert('deleteAll', o.data)
+                .request(result => {
+              if (restoreCallback) restoreCallback();
+              snack('復元しました。');
+            });
+          }
+        }});
+      });
+      table.reflash({tbody: result.list});
+    });
+  }
+  tableReflash();
+
+  let dialog = tmpl.mdl.Dialog({
+    class: 'app-dialog trset-AppSetting-Backup',
+    title: {
+      label: 'バックアップ・復元',
+    },
+    content: [backupButton, table],
+    close: function() {
+      dialog.remove();
+    }
+  });
+  document.body.appendChild(dialog.element);
+  dialog.showModal();
+
+  tmplScope.remove = () => {
+    dialog.remove();
+  }
+  ##
+</template>
+
+  <template id="trset-AppSetting-Backup-View">
+  <style id="style-trset-AppSetting-Backup-View">
+    .trset-AppSetting-Backup-View {
+      min-height: 500px;
+      min-width: 500px;
+    }
+    .trset-AppSetting-Backup-View .editorArea {
+      height: calc(100vh - 200px);
+    }
+  </style>
+  ##
+  let target = data.target;
+
+  let editorArea = tmpl.br.Div({class: 'editorArea'});
+
+  let dialog = tmpl.mdl.Dialog({
+    class: 'app-dialog trset-AppSetting-Backup-View',
+    title: {
+      label: 'バックアップデータ確認',
+    },
+    content: [editorArea],
+    close: function() {
+      dialog.remove();
+    }
+  });
+  document.body.appendChild(dialog.element);
+  let editor = new JSONEditor(editorArea.element, {
+    mode: 'code',
+    modes: [
+      'code',
+      //'form',
+      //'text',
+      'tree',
+      //'view',
+      'preview'
+    ], // allowed modes
+    onError: function(err) {
+      alert(err.toString())
+    }
+  });
+  editor.set(target.data || []);
+  dialog.showModal();
+  ##
+</template>
+
+</body>

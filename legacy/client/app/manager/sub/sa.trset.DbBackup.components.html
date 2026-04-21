@@ -1,0 +1,293 @@
+<body>
+
+<template id="trset-DbBackup">
+  <style id="style-trset-DbBackup">
+    .trset-DbBackup {
+      padding: 8px;
+    }
+    .trset-DbBackup .trset-DbStatus-Stats .mdl-card {
+      width: 100%;
+    }
+    .trset-DbBackup .trset-DbBackup-Server {
+      margin-bottom: 10px;
+    }
+    .trset-DbBackup .backup,
+    .trset-DbBackup .restore {
+      border: 1px solid #ccc;
+      padding: 10px;
+    }
+    .trset-DbBackup .restore input {
+      width: calc(100% - 20px);
+      height: 28px;
+      padding: 1px;
+    }
+    .trset-DbBackup .right {
+      float: right;
+    }
+  </style>
+  ##
+  var conn = new bridge.Connector({});
+  var restoreFileInput = null;
+
+  let dbBackupServer = tmpl.trset.DbBackupServer()
+  let dbBackupDownload = tmpl.trset.DbBackupDownload();
+
+  if (!document.querySelector('script[src="/socket.io/socket.io.js"]')) {
+    var script = document.createElement('script');
+    script.src = "/socket.io/socket.io.js";
+    script.async = '';
+    script.onload = function() {
+      var socket = io('//' + window.document.location.host + '/dbBackup');
+      dbBackupServer.reflash({conn: conn, socket: socket});
+      dbBackupDownload.reflash({conn: conn, socket: socket});
+    }
+    document.head.appendChild(script);
+  } else {
+    var socket = io('//' + window.document.location.host + '/dbBackup');
+    dbBackupServer.reflash({conn: conn, socket: socket});
+    dbBackupDownload.reflash({conn: conn, socket: socket});
+  }
+  let stats = tmpl.trset.DbStatusStats({});
+  ##
+  <div class="trset-DbBackup">
+    ##%stats##
+    ##%[dbBackupServer, '<hr/><hr/>', dbBackupDownload]##
+  </div>
+</template>
+
+
+<template id="trset-DbBackup-Server">
+  <style id="style-trset-DbBackup-Server">
+    .trset-DbBackup-Server .backup-list {
+      width: fit-content;
+      border: 1px solid #ccc;
+    }
+  </style>
+  ##
+  let conn = data.conn;
+  let socket = data.socket;
+
+  let formatHHMMSS = (timeDiff) => {
+    return new Date(timeDiff).toISOString().slice(11,19);
+  }
+
+  let reflashBackupList = () => {
+    conn.reset()
+      .reqExecMethod('bakcupDbFiles', 'bakcupDbFiles', {})
+      .request(result => {
+        let bakcupDbFiles = (result.bakcupDbFiles || []);
+        let total = bakcupDbFiles.reduce((total, file) => total + file.length, 0);
+        backTotalSizeDiv.element.innerHTML = '総計: ' + formatBytes(total);
+        backupList.reflash({
+          items: bakcupDbFiles.map(file => ({title: file.filename, body: 'size: ' + formatBytes(file.length), icon:'backup', event: () => {
+            let _id = file._id;
+            let filename = file.filename;
+
+            let downloadButton = tmpl.mdl.Button({label: 'ダウンロード', options: ['raised', 'colored'], prop: {style: 'width: 100%;'}, event: (e, edata, tmplElem) => {
+              if (!confirm(filename + ' をダウンロードします。よろしいでしょか？')) {
+                return;
+              }
+              blockButton(true);
+              conn.reset()
+                  .download('dbBackupDownlod', {filename: filename}, function(blob) {
+                let a = document.createElement("a");
+                let blobUrl = (window.URL || window.webkitURL).createObjectURL(blob);
+                document.body.appendChild(a);
+                a.style = "display: none";
+                a.href = blobUrl;
+                a.download = filename; //bridge.date.dateStr.getNowDate('_yyyyMMdd_HHmmss') + ".tar.gz";
+                a.click();
+                (window.URL || window.webkitURL).revokeObjectURL(blobUrl);
+
+                blockButton(false);
+                a.remove();
+              });
+            }});
+
+            let restoreButton = tmpl.mdl.Button({label: '復元', options: ['raised', 'colored'], prop: {style: 'width: 100%;'}, event: (e, edata, tmplElem) => {
+              if (!confirm(filename + ' を復元します。よろしいでしょか？')) {
+                return;
+              }
+
+              socketMessage.innerHTML = '';
+              let before = new Date();
+
+              let socketOn = (socketMessage) => {
+                socket.on('dbBackupRestore', function (data) {
+                  console.log(data);
+                  let executionMills = new Date() - before;
+                  if (data.message) {
+                    socketMessage.innerHTML = socketMessage.innerHTML + '<br/> > OK: ' + data.message + '(' + formatHHMMSS(executionMills) + ')';
+                    if (data.message == 'restore done.') {
+                      blockButton(false);
+                      reflashBackupList();
+                      // dialog.remove();
+                      snack('復元完了 ( ' + filename + ' )');
+                    }
+                  } else if(data.error) {
+                    socketMessage.innerHTML = socketMessage.innerHTML + '<br/> > ERROR: ' + data.error.message + '(' + formatHHMMSS(executionMills) + ')';
+                    console.log(data.error);
+                    // alert(data.error.message.name + ': ' + data.error.message);
+                    blockButton(false);
+                  }
+                });
+              }
+
+              if (socket.hasListeners('dbBackupRestore')) {
+                socket.removeListener('dbBackupRestore');
+                socketOn(socketMessage);
+              } else {
+                socketOn(socketMessage);
+              }
+
+              blockButton(true);
+              conn.reset()
+                  .reqExecMethod('dbBackupRestore', 'dbBackupRestore', {filename: filename})
+                  .request(result => {
+
+              });
+            }});
+
+            let deleteButton = tmpl.mdl.Button({label: '削除', options: ['raised', 'accent'], prop: {style: 'width: 100%;'}, event: (e, edata, tmplElem) => {
+              if (!confirm(filename + ' を削除します。よろしいでしょか？')) {
+                return;
+              }
+              blockButton(true);
+              conn.reset()
+                  .reqExecMethod('dbBackupDelete', 'dbBackupDelete', {_id: _id, filename: filename})
+                  .request(result => {
+
+                  reflashBackupList();
+                  dialog.remove();
+                  snack('削除完了 ( ' + filename + ' )');
+              });
+            }});
+
+            let blockButton = (onOff) => {
+              [downloadButton, restoreButton, deleteButton].forEach(o => o.element.disabled = onOff);
+            };
+
+            let socketMessage = tmpl.br.Div({}).element;
+            let dialog = tmpl.mdl.Dialog({
+              // title: '',
+              content: [
+                filename + ' (' + formatBytes(file.length) + ')',
+                socketMessage,
+                '<hr/>',
+                downloadButton,
+                '<hr/>',
+                restoreButton,
+                '<hr/>',
+                deleteButton,
+              ],
+              close: function() {
+                dialog.remove();
+              }
+            });
+            document.body.appendChild(dialog.element);
+            dialog.showModal();
+          }}))
+        });
+      });
+  };
+
+  reflashBackupList();
+
+  var backupButton = tmpl.mdl.Button({label: 'Backup DB', options: ['raised', 'colored'], event: (e, edata, tmplElem) => {
+    tmplElem.disabled = true;
+    conn.reset()
+        .download('dbBackup', null, function(blob) {
+      //backupButton.reflash({disabled: false});
+      reflashBackupList();
+      tmplElem.disabled = false;
+    });
+  }});
+
+  var reflashButton = tmpl.mdl.Button({label: 'Reload List', class: 'right', options: ['raised', 'colored'], event: (e, edata, tmplElem) => {
+    reflashBackupList();
+  }});
+  var backTotalSizeDiv = tmpl.br.Div({});
+  var backupList = tmpl.mdl.List({
+    class: 'backup-list',
+    lineCount: 2,
+  })
+  ##
+  <div class="trset-DbBackup-Server">
+    <div class="backup">
+      ##%backupList##
+      ##%backTotalSizeDiv##
+      <div>
+        <br>
+        毎日、07時と20時に自動でバックアップします。<br>
+        自動バックアップ時は総計50MBを超える場合、古いバックアップを自動に削除してからバックアップします。<br>
+        Backup DB ボタンを押すと、データベースからバックアップファイルを作成します。<br><br>
+      </div>
+      ##%[backupButton, reflashButton]##
+    </div>
+  </div>
+</template>
+
+<template id="trset-DbBackup-Download">
+  ##
+  let conn = data.conn;
+  let socket = data.socket;
+
+  let downloadBackupButton = tmpl.mdl.Button({label: 'Backup DB Download', options: ['raised', 'colored'], event: function() {
+    downloadBackupButton.reflash({disabled: true});
+    conn.reset()
+        .download('dbBackupAndDownlod', null, function(blob) {
+
+      let a = document.createElement("a");
+      let blobUrl = (window.URL || window.webkitURL).createObjectURL(blob);
+      document.body.appendChild(a);
+      a.style = "display: none";
+      a.href = blobUrl;
+      a.download = bridge.date.dateStr.getNowDate('trtr_backup_yyyyMMdd_HHmmss') + ".tar.gz";
+      a.click();
+      (window.URL || window.webkitURL).revokeObjectURL(blobUrl);
+
+      downloadBackupButton.reflash({disabled: false});
+    });
+  }});
+  ##
+  <div class="trset-DbBackup-Download">
+    <div class="backup">
+      <div>
+        Backup DB ボタンを押すと、データベースからバックアップファイルを作成しダウンロードします。
+      </div>
+      <div>
+        ダウンロード準備に時間がかかりますのでダウンロードが完了するまでしばらく待ってください。
+      </div>
+      ##%downloadBackupButton##
+    </div>
+    <div class="restore">
+      <div>
+        バックアップファイルをサーバーに送信しデータを復元します。
+      </div>
+      <div>
+        復元するバックアップファイルを選択し Restore DB ボタンを押してください。
+      </div>
+      ##%restoreFileInput = tmpl.mdl.TextField({icon: 'file', label: '', type: 'file', options: ['floating-label'], prop: {style: 'width: calc(100% - 140px);'}})##
+      ##%tmpl.mdl.Button({label: 'Restore DB', options: ['raised', 'colored'], event: function(e, edata, tmplElem) {
+        tmplElem.disabled = true;
+        let file = restoreFileInput.input.files[0];
+        let reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = function(event) {
+          conn.reset().upload('dbUploadRestore', event.target.result, function(result) {
+            tmplElem.disabled = false;
+            if (result.dbRestore == 'restore done.') {
+              alert(result.dbRestore);
+              restoreFileInput.input.value = null;
+            } else {
+              alert('restore fail.');
+              console.log(result);
+            }
+          });
+        }
+      }})##
+    </div>
+  </div>
+</template>
+
+</body>

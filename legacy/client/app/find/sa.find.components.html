@@ -1,0 +1,638 @@
+
+
+<body>
+<template id="trfi-TypeMenu">
+  <style id="style-trfi-TypeMenu">
+    .trfi-TypeMenu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      background-color: #555555;
+      overflow-y: auto;
+      /*
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      */
+    }
+    .trfi-TypeMenu .block {
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+    .trfi-TypeMenu .block button {
+      width: 80%;
+      margin: 10px auto;
+    }
+    @media (max-width:767px) {
+      .trfi-TypeMenu .block button {
+        width: 94%;
+      }
+    }
+  </style>
+  ##
+  var setting = data.setting;
+  var list = data.setting.list.filter(function(o) {
+    return o.use === "true";
+  });
+  var typeSelectFunc = function(e, edata) {
+    tmplScope.replace(tmpl.trfi.Base({FIND: edata.item}));
+  }
+  ##
+  <div class="trfi-TypeMenu">
+    <div class="block">
+      ##list.forEach(function(item) {##
+      ##%tmpl.bs.Button({label: item.label, event: typeSelectFunc, item: item, class:"btn-lg btn-block"})##
+      ##});##
+      ##%tmpl.bs.Button({label: 'BACK', styleClass: 'info', event: function() {
+        location.href = "../";
+      }, class:"btn-lg btn-block"})##
+    </div>
+  </div>
+</template>
+
+<template id="trfi-Base">
+  <style id="style-trfi-Base">
+    .trfi-Base {
+      height: calc(100% - 2px);
+    }
+    .trfi-Base .navbar-nav > li > a, .navbar-brand {
+        padding-top:10px !important; 
+        padding-bottom:0 !important;
+        height: 40px;
+    }
+    .trfi-Base .navbar {
+      min-height:40px !important;
+      
+    }
+    .trfi-Base .navbar-toggle {
+      margin-top: 2px;
+      margin-bottom: 0px;
+    }
+    .trfi-Base .container-fluid {
+      height: calc(100% - 58px);
+      padding-top: 10px;
+      overflow-y: auto;
+    }
+    .trfi-Base .class-name {
+      z-index: 100;
+      position: relative;
+    }
+  </style>
+  ##
+  FIND = data.FIND;
+  var findResult = tmpl.trfi.FindResult({});
+  var finAddressData = tmpl.trfi.FindAddressData({});
+  var editFindTrtr = tmpl.trfi.EditFindTrtr({});
+  commonObj.findResult = findResult;
+  commonObj.finAddressData = finAddressData;
+  commonObj.editFindTrtr = editFindTrtr;
+  
+  var menuButtonGroup = commonObj.menuButtonGroup = tmpl.bs.ButtonGroups({
+    typeClass: 'justified',
+    active: true,
+    items: [
+      {label: '지역 선택 화면', event: function(e) {
+        location.reload();
+      }},
+      {label: '기존 구역 확인', event: function(e) {
+        mainArea.replaceChild(finAddressData.element, mainArea.firstElementChild);
+      }},
+      {label: '찾은 구역', event: function(e) {
+        mainArea.replaceChild(findResult.element, mainArea.firstElementChild);
+        findResult.searchReflash();
+      }},
+      {label: '구역 추가', class: 'active', event: function(e) {
+        mainArea.replaceChild(editFindTrtr.element, mainArea.firstElementChild);
+        editFindTrtr.mapReflash();
+      }}
+    ]
+  });
+  tmplScope.moveTo = function(scope) {
+    mainArea.replaceChild(scope.element, mainArea.firstElementChild);
+  }
+  ##
+  <div class="trfi-Base">
+    <div class="container-fluid">
+      <div class="mainArea" data-bridge-var="##:mainArea##">
+        ##%editFindTrtr##
+      </div>
+    </div>
+    ##%tmpl.bs.Label({label: FIND.CLASS, typeClass: 'info', class: 'class-name'})##
+    ##%menuButtonGroup##
+  </div>
+</template>
+
+<template id="trfi-FindAddressData">
+  <style id="style-trfi-FindAddressData">
+    .trfi-FindAddressData .row {
+    }
+    .trfi-FindAddressData .search ul {
+      border: 1px solid #dddddd;
+      overflow-y: auto;
+      height: 180px;
+    }
+    .trfi-FindAddressData .row ul li {
+      padding: 5px;
+    }
+  </style>
+  ##
+  //var kusQuery = [{"$group": {"_id": {'city_name': '$city_name', 'city_furi': '$city_furi'}}}];
+  //zipcodeConn.reqDistinct('kus', 'city_name', {city_name: {$regex: '^(川崎|横浜|相模原市中央区|相模原市南区|大和市|町田市).*'}}).request(function(result) {
+  zipcodeConn.reqDistinct('kus', 'city_name', {city_name: {$regex: '(' + FIND.localQuery + ').*'}}).request(function(result) {
+    /*
+    result.machis.sort(function (a, b) {
+      return a._id.city_furi.localeCompare(b._id.city_furi);
+    });
+    */
+    kuSelect.appendChild(tmpl.bs.ListGroup({
+        items: result.kus, active: true,
+        /*content: function(obj) {
+          return obj._id.city_name;
+        },*/
+        event: function(e, city) {
+        
+      var machisQuery = [{$match: {city_name: city, town_name: {$ne: ''}} }, {"$group": {"_id": {'town_name': '$town_name', 'town_furi': '$town_furi'}}}];
+      zipcodeConn.reqAggregate('machis', machisQuery).request(function(result) {
+        result.machis.sort(function (a, b) {
+          return a._id.town_furi.localeCompare(b._id.town_furi);
+        });
+        result.machis.unshift({_id: {town_name: '전체 선택'}});
+        machiSelect.replaceChild(tmpl.bs.ListGroup({
+            items: result.machis, active: true,
+            content: function(obj) {
+              return obj._id.town_name;
+            },
+            badge: function(obj) {
+              //return obj._id.town_furi;
+              return kanaConverter.convertKanaToOneByte(obj._id.town_furi);
+            },
+            event: function(e, town) {
+          var query = {cityward: city};
+          if (town._id && town._id.town_name != '전체 선택') query['town'] = town._id.town_name;
+          searchTrtr(query, nearbyLabel, nearbyList);
+        }}).element, machiSelect.firstElementChild);
+      });
+    }}).element);
+  });
+  var nearbyLabel = null;
+  ##
+  <div class="trfi-FindAddressData">
+    <div class="row search">
+      <div class="col-xs-6" data-bridge-var="##:kuSelect##"></div>
+      <div class="col-xs-6" data-bridge-var="##:machiSelect##">
+        <ul></ul>
+      </div>
+    </div>
+    ##%nearbyLabel = tmpl.bs.Label({})##
+    <div class="row">
+      <div class="col-xs-12" data-bridge-var="##:nearbyList##">
+        <ul></ul>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="trfi-FindResult">
+  <style id="style-trfi-FindResult">
+    .trfi-FindResult .search ul {
+      border: 1px solid #dddddd;
+      overflow-y: auto;
+      height: 180px;
+    }
+    .trfi-FindResult .row ul li {
+      padding: 5px;
+    }
+    .trfi-FindResult .result ul li {
+      display: flow-root;
+    }
+    .trfi-FindResult {
+      padding-bottom: 300px;
+    }
+    .trfi-FindResult .list-group-item .label {
+      float: right;
+      font-size: 100%;
+      margin-left: 4px;
+    }
+  </style>
+  ##
+  var query = null;
+  var extender = {
+    content: function(edata) {
+      var contentArray = [fullAddress(edata)];
+      if (auth('trtr', edata._update)) {
+        contentArray.push(tmpl.bs.Label({label: '삭제', typeClass: 'danger', event: function() {
+          if (confirm(edata.uid + ' 을 삭제 합니까?')) {
+            trtrConn.reqDelete('delete', edata._id).request(function(result) {
+              if (query) searchTrtr(query, nearbyLabel, nearbyList, extender);
+              alert('삭제 하였습니다.');
+            });
+          }
+        }}));
+        contentArray.push(tmpl.bs.Label({label: '수정', typeClass: 'success', event: function() {
+          //commonObj.base.moveTo(commonObj.editFindTrtr);
+          commonObj.menuButtonGroup.buttons[3].element.click();
+          commonObj.editFindTrtr.resetForEdit(edata);
+        }}));
+      }
+      contentArray.push(tmpl.bs.Badge({label: edata.name}));
+      return contentArray;
+    },
+    badge: null
+  }
+  zipcodeConn.reqDistinct('kus', 'city_name', {city_name: {$regex: '(' + FIND.localQuery + ').*'}}).request(function(result) {
+    result.kus.unshift('전체선택');
+    kuSelect.appendChild(tmpl.bs.ListGroup({items: result.kus, active: true, event: function(e, city) {
+      query = {fileno: FIND.FILE_NO};
+      if (city == '전체선택') {
+        delete query['cityward'];
+      } else {
+        query['cityward'] = city;
+      }
+      searchTrtr(query, nearbyLabel, nearbyList, extender);
+    }}).element);
+  });
+  
+  tmplScope.searchReflash = function() {
+    if (query) searchTrtr(query, nearbyLabel, nearbyList, extender);
+  }
+  
+  var nearbyLabel = null;
+  ##
+  <div class="trfi-FindResult">
+    <div class="row search">
+      <div class="col-xs-12" data-bridge-var="##:kuSelect##"></div>
+    </div>
+    ##%nearbyLabel = tmpl.bs.Label({})##
+    <div class="row result">
+      <div class="col-xs-12" data-bridge-var="##:nearbyList##">
+        <ul></ul>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="trfi-EditFindTrtr">
+  <style id="style-trfi-EditFindTrtr">
+    .trfi-EditFindTrtr .alert {
+      padding: 4px 8px;
+      margin-bottom: 0px;
+    }
+  </style>
+  ##
+  var form = tmpl.brbs.Form({
+    //class: 'form-horizontal',
+    fieldData: trtr_fields,
+    formData: {}
+  });
+
+  var formObj = bridge.form.editor(form.element, trtr_fields);
+  form.data.formObj = formObj;
+  var addressLabel = tmpl.bs.Label({label: ''});
+  var mapScope = bridge.tmpl('google-map-basic')({
+    height: '300px',
+    //center: new google.maps.LatLng(35.5394635, 139.6449921),
+    marker: {
+      draggable: true
+    }
+  });
+  var editFindTrtrSearch = tmpl.trfi.EditFindTrtrSearch({formObj: formObj, addressLabel: addressLabel, mapScope: mapScope, nextEvent: function() {
+    editFindTrtrSearch.replace(editFindTrtrEditor);
+
+    var center = new google.maps.LatLng(formObj.get('lat').target.value, formObj.get('lng').target.value);
+    google.maps.event.trigger(form.mapScope.map, 'resize');
+    form.mapScope.map.setCenter(center);
+    form.mapScope.marker.setPosition(center);
+  }});
+  var clearSearch = function() {
+    editFindTrtrSearch.addressSelect.reflash({items:[]});
+    var nearbyList = editFindTrtrSearch.nearbyList;
+    while (nearbyList.firstElementChild) nearbyList.removeChild(nearbyList.firstElementChild);
+  }
+  var editFindTrtrEditor = tmpl.trfi.EditFindTrtrEditor({formObj: formObj, addressLabel: addressLabel, form: form, prevEvent: function() {
+    editFindTrtrEditor.replace(editFindTrtrSearch);
+    var center = new google.maps.LatLng(formObj.get('lat').target.value, formObj.get('lng').target.value);
+    google.maps.event.trigger(mapScope.map, 'resize');
+    mapScope.map.setCenter(center);
+    mapScope.marker.setPosition(center);
+  }, formOkCallback: function() {
+    clearSearch();
+    //form.reflash();
+    //formObj = bridge.form.editor(form.element, trtr_fields);
+    formObj.clearAll();
+    editFindTrtrEditor.replace(editFindTrtrSearch);
+  }});
+
+  tmplScope.mapReflash = function() {
+    google.maps.event.trigger(mapScope.map, 'resize');
+  }
+  tmplScope.resetForEdit = function(edata) {
+    //formObj = bridge.form.editor(form.element, trtr_fields);
+    formObj.clearAll();
+    Object.keys(edata).forEach(function(key) {
+      var input = formObj.get(key);
+      if (input) input.target.value = edata[key];
+    });
+    //formObj = bridge.form.editor(form.element, trtr_fields);
+    try {
+      editFindTrtrSearch.replace(editFindTrtrEditor);
+    } catch(e) {
+    }
+    
+    clearSearch();
+    var center = new google.maps.LatLng(edata.lat, edata.lng);
+    google.maps.event.trigger(form.mapScope.map, 'resize');
+    form.mapScope.map.setCenter(center);
+    form.mapScope.marker.setPosition(center);
+  }
+  ##
+  <div class="trfi-EditFindTrtr">
+    ##%tmpl.bs.Alerts({styleClass: '', content: '<b>' + FIND.label + '</b>'})##
+    ##%tmpl.bs.Alerts({styleClass: 'info', content: '<b>① ~ ④ 의 과정을 거쳐서 마지막에 등록 버튼을 눌러 주세요.</b>'})##
+    ##%editFindTrtrSearch##
+    ##%editFindTrtrEditor##
+  </div>
+  ###
+  setTimeout(function() {
+    editFindTrtrEditor.replace(editFindTrtrSearch);
+  }, 10);
+  ##
+</template>
+<template id="trfi-EditFindTrtr-Search">
+  <style id="style-trfi-EditFindTrtr-Search">
+    .trfi-EditFindTrtr-Search {
+      padding-bottom: 20px;
+    }
+    .trfi-EditFindTrtr-Search ul {
+      border: 1px solid #dddddd;
+      overflow-y: auto;
+      height: 180px;
+    }
+    .trfi-EditFindTrtr-Search ul li {
+      padding: 5px;
+    }
+    .trfi-EditFindTrtr-Search .btn-group-justified {
+      position: absolute;
+      bottom: 37px;
+      left: 0;
+    }
+    
+    .trfi-EditFindTrtr-Search .reverse-geocoding-button {
+      margin-bottom: 10px;
+    }
+  </style>
+  ##
+  var formObj = data.formObj;
+  var addressLabel = data.addressLabel;
+  var mapScope = data.mapScope;
+
+  var inputAddress = tmpl.bs.Field({type: 'text', label: '지도 검색 주소 입력', placeholder: '예) 川島町１４０４'});
+  var geocodingButton = bridge.tmpl('google-map-geocoding-button')({
+    tmpl: tmpl.bs.Button,
+    styleClass: 'primary',
+    label: '주소 -> 좌표 변환',
+    map: mapScope.map,
+    marker: mapScope.marker,
+    address: function() {
+      return inputAddress.input.value;
+    },
+    event: function(e) {
+      var value = inputAddress.input.value.trim();
+      if (!value) {
+        alert('지도 검색용 주소를 입력해 주세요.');
+        e.stopImmediatePropagation();
+      }
+    },
+    /*
+    callback: function(latLang, marker) {
+        formObj.get('lat').target.value = latLang.lat();
+        formObj.get('lng').target.value = latLang.lng();
+    }
+    */
+  });
+
+  var reverseGeocodingButton = bridge.tmpl('google-map-reverse-geocoding-button')({
+    tmpl: tmpl.bs.Button,
+    class: 'reverse-geocoding-button',
+    styleClass: 'primary',
+    label: '좌표 -> 주소 변환',
+    latLng: function(eData) {
+      return mapScope.marker.getPosition();
+    },
+    callback: function(result) {
+      var items = new Array();
+      result.forEach(function(obj) {
+        items.push({formatted_address: obj.formatted_address, value: obj});
+      });
+      addressSelect.reflash({
+        //metaData: [{name: 'formatted_address', label: 'Address'}],
+        //thead: [{label: '주소 선택'}],
+        content: function(obj) {
+          return obj.formatted_address;
+        },
+        items: items
+      });
+    }
+  });
+
+  var addressSelect = tmpl.bs.ListGroup({class:'addressSelect', active: true, event: function(e, edata) {
+    var selected = edata;
+    
+    var name = formObj.get('name').target.value;
+    var tel = formObj.get('tel').target.value;
+    var description = formObj.get('description').target.value;
+
+    addressLabel.reflash({label: selected.formatted_address});
+    
+    var updateFunc = function(type, fieldKey, value) {
+      var input = formObj.get(fieldKey);
+      if (input) input.target.value = value;
+    };
+
+    addressParser(selected.value, updateFunc);
+    zipToAddress(formObj.get('zipcode').target.value, formObj.get('cityward').target.value, updateFunc);
+    var cityward = formObj.get('cityward').target.value;
+    var town = formObj.get('town').target.value;
+
+    searchTrtr({cityward: cityward, town: town}, nearbyLabel, nearbyList);
+
+    var latLng = mapScope.marker.getPosition();
+    formObj.get('lat').target.value = latLng.lat();
+    formObj.get('lng').target.value = latLng.lng();
+    
+    formObj.get('fileno').target.value = FIND.FILE_NO;
+    formObj.get('supplier').target.value = FIND.SUPPLIER;
+    formObj.get('class').target.value = FIND.CLASS;
+    formObj.get('notice').target.value = FIND.NOTICE;
+
+    formObj.get('name').target.value = name;
+    formObj.get('tel').target.value = tel;
+    formObj.get('description').target.value = description;
+  }});
+  tmplScope.addressSelect = addressSelect;
+  var nearbyLabel = null;
+  ##
+  <div class="trfi-EditFindTrtr-Search">
+    ##%tmpl.bs.Label({typeClass: 'success', label: '① 대략적인 주소로 지도 검색'})##
+    ##%tmpl.bs.Label({typeClass: '', label: '예: "川島町1404" 또는 "横浜市 川島町1404"'})##
+    ##%inputAddress##
+    ##%geocodingButton##
+    <br/><br/>
+    ##%tmpl.bs.Label({typeClass: 'success', label: '② 필요한 경우 지도에서 정확한 좌표로 마커를 이동'})##
+    ##%mapScope##
+    <br/>
+    ##%tmpl.bs.Label({typeClass: 'success', label: '③ 마커 좌표로 부터 입력용 주소 검색 & 선택'})##
+    ##%tmpl.bs.Label({typeClass: '', label: '주소 선택을 변경하시면 ④ 의 주소 관련 입력란이 리셋됩니다.'})##
+    <br/>
+    ##%reverseGeocodingButton##
+    ##%addressSelect##
+    ##%tmpl.bs.Label({label: '기존 구역과의 중복 확인'})##
+    ##%nearbyLabel = tmpl.bs.Label({})##
+    <div data-bridge-var="##:nearbyList##" data-bridge-scope-key="##:'nearbyList'##">
+      <ul></ul>
+    </div>
+    ##%tmpl.bs.ButtonGroups({
+    typeClass: 'justified',
+    items: [{label: '다음 ▶︎', event: [function(e) {
+      var selected = addressSelect.element.querySelector('li.active');
+      if (!selected) {
+        e.stopImmediatePropagation();
+        alert('③ 에서 주소를 선택해 주세요.');
+      }
+    }, data.nextEvent], styleClass: 'warning'}]})##
+  </div>
+</template>
+<template id="trfi-EditFindTrtr-Editor">
+  <style id="style-trfi-EditFindTrtr-Editor">
+    .trfi-EditFindTrtr-Editor {
+      padding-bottom: 20px;
+    }
+    .trfi-EditFindTrtr-Editor .well {
+      border: 1px solid #dddddd;
+      /*overflow-y: auto;
+      height: 500px;*/
+    }
+    .trfi-EditFindTrtr-Editor .form-control[disabled], .form-control[readonly], fieldset[disabled] .form-control {
+      background-color: #eee;
+      opacity: 1;
+    }
+    .trfi-EditFindTrtr-Editor .btn-group-justified {
+      position: absolute;
+      bottom: 37px;
+      left: 0;
+    }
+  </style>
+  ##
+  var formObj = data.formObj;
+  var addressLabel = data.addressLabel;
+  var form = data.form;
+  var formOkCallback = data.formOkCallback;
+  
+  var formOkEvent = function() {
+    formObj.flash();
+    if (formObj.validate()) {
+      trtrConn.reset().reqAggregate('uid', [{"$group": {"_id": "", "max_uid": {"$max": "$uid"}}}]).request(function(result) {
+        var uid = parseInt(result.uid[0].max_uid || 0) + 1;
+        var isNew = !formObj.values.uid;
+        if (isNew) formObj.values.uid = uid.toString();
+        trtrConn.reset().reqSave('reqSave', formObj.values).request(function(saveData) {
+          if (result.error) {
+            alert(result.error);
+            return;
+          }
+          if (isNew) {
+            alert('uid: ' + uid + ' 로 신규 등록 되었습니다.');
+          } else {
+            alert('수정 하였습니다.');
+          }
+          if (formOkCallback) formOkCallback();
+        });
+      });
+    }
+  };
+  ##
+  <div class="trfi-EditFindTrtr-Editor">
+    ##%tmpl.bs.Label({typeClass: 'success', label: '④ 기존 구역과 중복 되지 않으면 추가 정보 (호실, 이름 등) 입력'})##
+    ##%addressLabel##
+    <div class="well">
+      ##%form##
+    </div>
+    ##%tmpl.bs.ButtonGroups({
+    typeClass: 'justified',
+    items: [
+      {label: '◀︎ 이전', event: data.prevEvent, styleClass: 'warning'},
+      {label: '⑤ 구역 정보 등록', event: formOkEvent, styleClass: 'primary'}
+    ]})##
+  </div>
+</template>
+</body>
+
+<style>
+  @keyframes fadeIn {
+    0% {opacity: 0}
+    1% {height: 100%;}
+    100% {opacity: 1}
+  }
+  @keyframes fadeOut {
+    0% {opacity: 1}
+    99% {height: 100%}
+    100% {
+      opacity: 0;
+      height: 0;
+    }
+  }
+
+  .fadeIn {
+    animation-duration: .367s;
+    animation-name: fadeIn;
+    animation-fill-mode: both;
+  }  
+  .fadeOut {
+    animation-duration: .367s;
+    animation-name: fadeOut;
+    animation-fill-mode: both;
+  }
+
+
+  .btn-circle {
+    width: 30px;
+    height: 30px;
+    text-align: center;
+    padding: 6px 0;
+    font-size: 12px;
+    line-height: 1.428571429;
+    border-radius: 15px;
+  }
+  .btn-circle.btn-lg {
+    width: 50px;
+    height: 50px;
+    padding: 10px 16px;
+    font-size: 18px;
+    line-height: 1.33;
+    border-radius: 25px;
+  }
+  .btn-circle.btn-xl {
+    width: 70px;
+    height: 70px;
+    padding: 10px 16px;
+    font-size: 30px;
+    line-height: 1.33;
+    border-radius: 35px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    /*background: #f0f0f0 !important;*/
+    background: rgba(240,240,240, 1) !important;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #888888 !important;
+  }
+  
+  .col-xs-1, .col-sm-1, .col-md-1, .col-lg-1, .col-xs-2, .col-sm-2, .col-md-2, .col-lg-2, .col-xs-3, .col-sm-3, .col-md-3, .col-lg-3, .col-xs-4, .col-sm-4, .col-md-4, .col-lg-4, .col-xs-5, .col-sm-5, .col-md-5, .col-lg-5, .col-xs-6, .col-sm-6, .col-md-6, .col-lg-6, .col-xs-7, .col-sm-7, .col-md-7, .col-lg-7, .col-xs-8, .col-sm-8, .col-md-8, .col-lg-8, .col-xs-9, .col-sm-9, .col-md-9, .col-lg-9, .col-xs-10, .col-sm-10, .col-md-10, .col-lg-10, .col-xs-11, .col-sm-11, .col-md-11, .col-lg-11, .col-xs-12, .col-sm-12, .col-md-12, .col-lg-12 {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+</style>

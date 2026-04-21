@@ -1,0 +1,278 @@
+<script src="https://d3js.org/d3.v4.min.js"></script>
+
+<body>
+
+<template id="brd3d-Graph01">
+  <div data-bridge-scope-key="##:'main'##">
+    ##if(data.label) {##<label style="width: 100%; text-align: left;">##=data.label##</label>##}##
+    <!--
+    <form>
+      <label><input type="radio" name="mode" value="grouped"> Grouped</label>
+      <label><input type="radio" name="mode" value="stacked" checked> Stacked</label>
+    </form>
+    -->
+    <svg></svg>
+  </div>
+  ###
+  var gWidth = data.gWidth || 400;
+  var gHeight = data.gHeight || 160;
+  var gColor = data.gColor || [];
+  var datas = data.datas;
+  var keys = data.keys;
+  var margin = data.margin;
+  
+  var hours = data.datas.map(function(d) {
+    return parseInt(d.key.split(':')[0]);
+  });
+  if (hours.indexOf(0) > -1) hours.splice(hours.indexOf(0), 1);
+
+  var hoursRange = d3.range(Math.min.apply(null, hours), Math.max.apply(null, hours) + 1);
+
+  var minutesRange = d3.range(0, 60, 10);
+  var xside = [];
+  hoursRange.forEach(function(hour) {
+    minutesRange.forEach(function(minute) {
+      xside.push(("00" + hour).slice(-2) + ':' + ("00" + minute).slice(-2));
+    });
+  });
+
+  var maxY = {};
+  var n = 2, // number of layers
+      m = keys.length,
+      h = m / 2,
+      stack = d3.stack(),
+      layers = stack.keys(keys)(datas),
+      yGroupMax = d3.max(layers, function(layer, i) {
+        return d3.max(layer, function(d, ii) { 
+          d[0] = d[0] || 0;
+          d[1] = d[1] || 0;
+          return Math.max.apply(null, d);
+        });
+      }),
+      //yStackMax = d3.max(layers, function(layer) {
+      //  return d3.max(layer, function(d) { return d[0] + d[1]; });
+      //});
+      yStackMax = d3.max(layers, function(layer, i) {
+        return d3.max(layer, function(d, ii) {
+          var mya = maxY[ii];
+          if (!mya) {
+            mya = maxY[ii] = [];
+          }
+          var index = Math.floor(i / h);
+          mya[index] = d[1] - (mya[index-1] || 0);
+          return Math.max.apply(null, mya);
+        });
+      });
+
+  var width = gWidth - margin.left - margin.right,
+      height = gHeight - margin.top - margin.bottom;
+
+  var x = d3.scaleBand()
+      .domain(xside)
+      .rangeRound([0, width], .08);
+
+  var y = d3.scaleLinear()
+      .domain([0, yStackMax])
+      .rangeRound([height, 0]);
+  
+  var color = d3.scaleLinear()
+      .domain(d3.range(0, gColor.length, 1))
+      .range(gColor);
+
+  var xAxis = d3.axisBottom()
+      .scale(x)
+      .tickSize(10)
+      .tickPadding(6);
+  
+  var svg = d3.select(tmplScope.main).select("svg")
+      .attr("width", width + margin.left + margin.right)
+      .attr("height", height + margin.top + margin.bottom)
+    .append("g")
+      .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+
+  var layer = svg.selectAll(".layer")
+      .data(layers)
+    .enter().append("g")
+      .attr("class", "layer")
+      .attr("key", function(d, i) {return d.key; })
+      .attr("index", function(d, i) {return i; })
+      //.style("color", function(d, i) {return gColor(i);})
+      .style("fill", function(d, i) {
+        return color(i);
+      });
+
+  var layerIndex = 0;
+  var before = {};
+  var getY = function(i, y, my, lineBreakIndex) {
+    var bb = before[i];
+    if (!bb) bb = before[i] = {i: i, y: y, c: 0, lineBreakIndex: lineBreakIndex};
+    if (bb.lineBreakIndex != lineBreakIndex) {
+      bb.y = y;
+      bb.lineBreakIndex = lineBreakIndex;
+      bb.c = 0;
+    }
+    bb.c = bb.c + (my != 0 ? 1: 0);
+//console.log(bb);
+    return bb;
+  }
+
+  var rect = layer.selectAll("rect")
+      .data(function(d) {
+        return d; 
+      })
+    .enter().append("rect")
+      .attr("x", function(d, i, nodes) {
+        var layerIndex = nodes[i].parentNode.getAttribute('index');
+        return x(d.data.key) + ((x.bandwidth() - 2) / n * Math.floor(layerIndex / h)) + 1;
+      })
+      .attr("y", function(d, i, nodes) { 
+        var parent = nodes[i].parentNode;
+        var layerIndex = parent.getAttribute('index');
+        var lineBreakIndex = Math.floor(layerIndex / h);
+        var bb =  getY(i, d[0], d[1], lineBreakIndex);
+        return y(d[1] - bb.y) - ((bb.c) * 10); 
+      })
+      .attr("width", (x.bandwidth() - 2) / n)
+      .attr("height", function(d, i, nodes) {
+        var layerIndex = nodes[i].parentNode.getAttribute('index');
+//console.log(d);
+        return height - y(d[1] - d[0]) + (d[1] != 0 ? 10 : 0) //+ (layerIndex % h * 10);
+      })
+      .style("display", function(d) {
+        return x(d.data.key) != undefined ? null : 'none';
+      });
+
+  var week_sign = ['月', '火', '水', '木', '金', '土', '日'];
+  layer.selectAll("text").data(function(d) {
+        return d; 
+      }).enter().append("text")
+      .attr("dy", ".6em")
+      .attr("y", function(d, i, nodes) {
+        var parent = nodes[i].parentNode;
+        var layerIndex = parent.getAttribute('index');
+        var lineBreakIndex = Math.floor(layerIndex / h);
+        var bb = getY(i, d[0], d[1], lineBreakIndex); 
+        return y(d[1] - bb.y) - ((bb.c) * 10) + 4;
+      })
+      .attr("x", function(d, i, nodes) {
+        var layerIndex = nodes[i].parentNode.getAttribute('index');
+        return x(d.data.key) + (x.bandwidth() / n * Math.floor(layerIndex / h)) + (x.bandwidth() / n / 2);
+      })
+      .attr("text-anchor", "middle")
+      .text(function(d, i, nodes) {
+        var layerIndex = nodes[i].parentNode.getAttribute('index');
+        var count = Math.max(d[1] - d[0], 0);
+        return count != 0 ? week_sign[layerIndex % h] + count : '';
+      })
+      .style("font-size", "6px")
+      .style("text-shadow", "-1px 0 #000000, 0 1px #000000, 1px 0 #000000, 0 -1px #000000")
+      .style("fill", "#FFFFFF")
+      .style("display", function(d) {
+        return x(d.data.key) != undefined ? null : 'none';
+      });
+
+/*
+  rect.transition()
+      .delay(function(d, i) { return i * 10; })
+      .attr("y", function(d) { return y(d.y0 + d.y); })
+      .attr("height", function(d) { return y(d.y0) - y(d.y0 + d.y); });
+*/
+
+  svg.append("g")
+      .attr("class", "axis axis--x")
+      .attr("transform", "translate(0," + height + ")")
+      .call(xAxis)
+      .selectAll("text")  
+            .style("text-anchor", "end")
+            .attr("dx", "-.8em")
+            .attr("dy", ".15em")
+            .attr("transform", "rotate(-65)" );
+/*
+  svg.append("g")
+      .attr("class", "axis axis--y")
+      .call(d3.axisLeft(y).ticks(yStackMax, "s"))
+    .append("text")
+      .attr("x", 2)
+      .attr("y", y(y.ticks(10).pop()))
+      .attr("dy", "0.35em")
+      .attr("text-anchor", "start")
+      .attr("fill", "#000");
+      //.text("meets");
+*/
+
+
+
+
+
+/*
+  d3.selectAll("input").on("change", change);
+  
+  var timeout = setTimeout(function() {
+    d3.select("input[value=\"grouped\"]").property("checked", true).each(change);
+  }, 2000);
+
+  function change() {
+    clearTimeout(timeout);
+    if (this.value === "grouped") transitionGrouped();
+    else transitionStacked();
+  }
+  
+  change();
+  
+  function transitionGrouped() {
+console.log('transitionGrouped');
+    y.domain([0, yGroupMax]);
+  
+    rect.transition()
+        .duration(500)
+        .delay(function(d, i) { return i * 10; })
+        .attr("x", function(d, i, j) { return x(d[0]) + x.rangeBand() / n * j; })
+        .attr("width", x / n)
+      .transition()
+        .attr("y", function(d) { return y(d[1]); })
+        .attr("height", function(d) { return height - y(d[1]); });
+
+  }
+  
+  function transitionStacked() {
+console.log('transitionStacked');
+    y.domain([0, yStackMax]);
+  
+    rect.transition()
+        .duration(500)
+        .delay(function(d, i) { return i * 10; })
+        .attr("y", function(d) { return y(d[0] + d[1]); })
+        .attr("height", function(d) { return y(d.y0) - y(d[0] + d[1]); })
+      .transition()
+        .attr("x", function(d) { return x(d[0]); })
+        .attr("width", x);
+  }
+  */
+  
+//}, 1000);
+  ##
+</template>
+
+</body>
+
+<style>
+
+</style>
+
+<script>
+var isEdge = function() {
+  var myNav = navigator.userAgent.toLowerCase();
+  return (myNav.indexOf('edge') != -1) ? true : false;
+}
+
+if (bridge.tmplTool) {
+  var HTMLImports = HTMLImports;
+  bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+                  : (document._currentScript || document.currentScript).ownerDocument.body);
+  console.log('d3js.components.html');
+
+  //document.body.appendChild(tmpl.brsb.Base({}));
+}
+
+</script>

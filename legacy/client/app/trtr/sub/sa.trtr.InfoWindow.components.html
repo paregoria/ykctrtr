@@ -1,0 +1,797 @@
+<body>
+
+  <template id="satrtr-InfoWindow2">
+  <style id="style-satrtr-InfoWindow2">
+    .satrtr-InfoWindow2 {
+      /*max-width: 500px;
+      max-height: 700px;*/
+      max-width: calc(100vw - 2px);
+      max-height: calc(100% - 104px);
+    }
+    .satrtr-InfoWindow2 .mainArea {
+      max-height: calc(100% - 0px);
+    }
+    .satrtr-InfoWindow2 .mainArea .satrtr-TrtrEditHistory {
+      min-height: 370px;
+    }
+    .satrtr-InfoWindow2 .mainArea .satrtr-VisitHistory {
+      min-height: 380px;
+    }
+    .satrtr-InfoWindow2 .brui-Window-Content  {
+      padding-bottom: 66px;
+    }
+    .satrtr-InfoWindow2 .brui-Window-Footer {
+      position: -webkit-sticky; /* Safari */
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: white;
+      z-index: 102;
+    }
+    .satrtr-InfoWindow2 .buttonArea .close {
+      margin-right: 14px;
+    }
+    .satrtr-InfoWindow2 .brui-WindowResize {
+      z-index: 103;
+    }
+    .app-dialog-runIcon {
+      background-color: #ff4200;
+    }
+  </style>
+  ##
+  var width = data.width != undefined ? data.width : 500;
+  width = window.innerWidth < width ? window.innerWidth : width;
+  var height = data.height != undefined ? data.height : 700;
+  var trtrObj = data.trtrObj;
+  var item = trtrObj.data;
+  var dialogOpen = function() {
+
+  }
+  var dialogClose = function() {
+    trtrContent.remove();
+    dialog.remove();
+  }
+  var trtrContentHeader = tmpl.satrtr.TrtrContentHeader({trtrObj: trtrObj, dialogClose: dialogClose});
+  var trtrContent = tmpl.satrtr.TrtrContent({trtrObj: trtrObj, callback: dialogOpen, dialogClose: dialogClose});
+  var visitHistory = tmpl.satrtr.VisitHistory({trtrData: trtrObj.data, pageIndex: 10, callback: dialogOpen, editCallback: function(visitData) {
+    visitEditor = tmpl.satrtr.VisitEditor({trtrData: trtrObj.data, visitData: visitData});
+    trtrContent.mainArea(visitEditor);
+    buttonChange(['back', 'visit_save']);
+  }});
+  var trtrEditor, trtrEditorForm, visitEditor = null;
+  trtrContent.mainArea(visitHistory);
+
+  var buttonList = [
+    {label: '戻る', class: 'solid-button do left back', event: function() {
+      trtrContent.mainArea(visitHistory);
+      buttonChange(['visit_editor', 'trtr_editor', 'trtr_editor_history']);
+      dialogOpen();
+    }},
+    {label: '訪問追加', class: 'solid-button do left visit_editor', options: ['accent'], event: function() {
+      visitEditor = tmpl.satrtr.VisitEditor({trtrData: trtrObj.data});
+      trtrContent.mainArea(visitEditor);
+      buttonChange(['back', 'visit_save']);
+      dialogOpen();
+    }},
+    {label: '区域情報修正', class: 'solid-button do left trtr_editor', options: ['primary'], event: function() {
+      trtrEditor = tmpl.satrtr.TrtrEditor({trtrObj: trtrObj, updateCallback: function(result1, result2) {
+        trtrObj.data = Object.assign(trtrObj.data, result1);
+        if (trtrObj.marker) trtrObj.marker.setMap(null);
+        trtrObj.marker = null;
+        trtrContent.reflash();
+        trtrContent.mainArea(trtrEditor);
+        reflashMap();
+      }});
+      trtrContent.mainArea(trtrEditor);
+      buttonChange(['back', 'trtr_editor_history', 'trtr_editor_address']);
+      dialogOpen();
+    }},
+    {label: '修正履歴', class: 'solid-button do left trtr_editor_history', options: ['primary'], event: function() {
+      trtrEditorForm = tmpl.satrtr.TrtrEditHistory({trtrData: trtrObj.data, pageSize: 10, callback: dialogOpen});
+      trtrContent.mainArea(trtrEditorForm);
+      buttonChange(['back']);
+    }},
+    {label: '保存', class: 'solid-button do left trtr_save', options: ['primary', 'colored'], event: function() {
+      trtrEditorForm.save(function(result) {
+        trtrObj.data = Object.assign(trtrObj.data, result);
+        tmplScope.reflash();
+      });
+    }},
+    {label: '保存', class: 'solid-button do left visit_save', options: ['primary'], event: function() {
+      visitEditor.save(function(result) {
+        conn.trtr.reset().reqData('trtr', trtrObj.data._id).request(function(result) {
+          if (result.trtr) delete result.trtr.serial;
+          trtrObj.data = Object.assign(trtrObj.data, result.trtr);
+          trtrObj.reflash();
+          trtrContent.reflash();
+          trtrObj.reflashSerialList();
+          trtrObj.reflashShowButton();
+          buttonChange(['visit_editor', 'trtr_editor']);
+          trtrContent.mainArea(visitHistory);
+          visitHistory.visitReflash(1);
+        });
+      });
+    }},
+    {label: 'CLOSE', class: 'solid-button close right', options: ['primary'], event: function() {
+      dialogClose();
+    }},
+    /*
+    {label: '住所修正', class: 'do left trtr_editor_address', options: ['primary'], event: function() {
+      trtrEditorForm = tmpl.satrtr.TrtrEditorForm({trtrData: trtrObj.data, keys: ['lat', 'lng', 'zipcode', 'prefecture', 'cityward', 'town', 'phonetic_town', 'chome', 'banchi', 'gou', 'address2', 'name', 'tel']});
+      trtrContent.mainArea(trtrEditorForm);
+      buttonChange(['back', 'trtr_save']);
+      dialogOpen();
+    }},
+    */
+    /*
+    {label: '備考修正', class: 'do left trtr_editor_description', options: ['primary'], event: function() {
+      trtrEditorForm = tmpl.satrtr.TrtrEditorForm({trtrData: trtrObj.data, keys: ['description']});
+      trtrContent.mainArea(trtrEditorForm);
+      buttonChange(['back', 'trtr_save']);
+      //dialogOpen();
+    }},
+    */
+  ].map(o => tmpl.mdl.Button(o));
+
+  let buttonArea = tmpl.br.Div({class: 'buttonArea mdl-dialog__actions', content: buttonList});
+
+  let dialog = tmpl.brui.Window({
+    startLeft: (window.innerWidth / 2) - (width / 2),
+    startTop: window.innerHeight > height ? (window.innerHeight / 2) - (height / 2) : 0,
+    shiftTop: 20,
+    shiftLeft: 0,
+    class: 'satrtr-InfoWindow2 app-dialog',
+    title: item.fileno + '-' + item.serial,
+    content: [trtrContentHeader, trtrContent],
+    footer: buttonArea,
+    windowClose: {
+      clickCallback: dialogClose
+    },
+    windowMin: {
+      clickCallback: (e, edata, tmplElem, scope, runIconScope) => {
+        let runIcons = document.querySelectorAll('.app-dialog-runIcon');
+        let runIconTop = window.innerHeight - 94;
+        let runIconCount = runIcons.length;
+        let idx = 0;
+        for (idx=0; idx < runIconCount; idx++) {
+          if (!Array.prototype.find.call(runIcons, (runIcon) => runIcon.offsetWidth != 0 && runIcon.offsetLeft == (40 * idx + 130) && runIcon.offsetTop == runIconTop)) {
+            runIconScope.element.style.left = (40 * idx + 130) + 'px';
+            runIconScope.element.style.top = runIconTop + 'px';
+            break;
+          }
+        }
+      },
+      runIconCallback: (runIconScope) => {
+        let runIcons = document.querySelectorAll('.app-dialog-runIcon');
+        let runIconTop = window.innerHeight - 94;
+        let runIconCount = runIcons.length;
+        let idx = 0;
+        for (idx=0; idx < runIconCount; idx++) {
+          if (!Array.prototype.find.call(runIcons, (runIcon) => runIcon.offsetWidth != 0 && runIcon.offsetLeft == (40 * idx + 130) && runIcon.offsetTop == runIconTop)) {
+            runIconScope.element.style.left = (40 * idx + 130) + 'px';
+            runIconScope.element.style.top = runIconTop + 'px';
+            break;
+          }
+        }
+      }
+    },
+    runIcon: {
+      class: 'app-dialog-runIcon',
+      label: item.fileno + '-' + item.serial,
+      keep: true,
+    }
+  });
+  dialog.element.style.width = '500px';
+  dialog.element.style.height = '700px';
+
+  let colorTitle = selectColor(item, 'status_visit');
+  //dialog.element.querySelector('.mdl-dialog__title').style.backgroundColor = colorTitle + 'e0';
+  let buttonChange = null;
+  ##
+  ##%dialog##
+  ###
+  let element = this;
+  buttonChange = tmplScope.buttonChange = function(targets) {
+    let actions = element.querySelectorAll('.mdl-dialog__actions button.do');
+    if (actions) Array.prototype.forEach.call(actions, function(action) {
+      action.classList.add('clear');
+    });
+    (targets || []).forEach(function(target) {
+      try {
+        buttonArea.element.querySelector('.mdl-dialog__actions .do.' + target).classList.remove('clear');
+      } catch(e) {
+console.log(target);
+      }
+    });
+  }
+  buttonChange(['visit_editor', 'trtr_editor', 'trtr_editor_history']);
+  ##
+</template>
+
+
+  <template id="satrtr-InfoWindow">
+  <style id="style-satrtr-InfoWindow">
+    .satrtr-InfoWindow .mainArea {
+      max-height: calc(99vh - 0px);
+    }
+    .satrtr-InfoWindow .mainArea .satrtr-TrtrEditHistory {
+      min-height: 370px;
+    }
+    .satrtr-InfoWindow .mainArea .satrtr-VisitHistory {
+      min-height: 380px;
+    }
+  </style>
+  ##
+  var trtrObj = data.trtrObj;
+  var item = trtrObj.data;
+  var dialogOpen = function() {
+    if (dialog.element.open) {
+      dialog.element.close();
+    }
+    //dialog.element.showModal(); //for use z-index
+    dialog.element.showModal();
+  }
+  var dialogClose = function() {
+    trtrContent.remove();
+    dialog.remove();
+  }
+  var trtrContentHeader = tmpl.satrtr.TrtrContentHeader({trtrObj: trtrObj, dialogClose: dialogClose});
+  var trtrContent = tmpl.satrtr.TrtrContent({trtrObj: trtrObj, callback: dialogOpen, dialogClose: dialogClose});
+  var visitHistory = tmpl.satrtr.VisitHistory({trtrData: trtrObj.data, pageIndex: 10, callback: dialogOpen, editCallback: function(visitData) {
+    visitEditor = tmpl.satrtr.VisitEditor({trtrData: trtrObj.data, visitData: visitData});
+    trtrContent.mainArea(visitEditor);
+    buttonChange(['back', 'visit_save']);
+  }});
+  var trtrEditor, trtrEditorForm, visitEditor = null;
+  trtrContent.mainArea(visitHistory);
+
+  var dialog = tmpl.mdl.Dialog({
+    class: 'app-dialog satrtr-InfoWindow',
+    title: {
+      type: 'div',
+      //label: item.fileno + ' - ' + item.serial + ' (' + item.uid + ')',
+      label: trtrContentHeader
+    },
+    content: [trtrContent],
+    actions: {
+      items: [
+        {label: '戻る', class: 'do left back', event: function() {
+          trtrContent.mainArea(visitHistory);
+          buttonChange(['visit_editor', 'trtr_editor', 'trtr_editor_history']);
+          dialogOpen();
+        }},
+        {label: '訪問追加', class: 'do left visit_editor', options: ['accent'], event: function() {
+          visitEditor = tmpl.satrtr.VisitEditor({trtrData: trtrObj.data});
+          trtrContent.mainArea(visitEditor);
+          buttonChange(['back', 'visit_save']);
+          dialogOpen();
+        }},
+        {label: '区域情報修正', class: 'do left trtr_editor', options: ['primary'], event: function() {
+          trtrEditor = tmpl.satrtr.TrtrEditor({trtrObj: trtrObj, updateCallback: function(result1, result2) {
+            trtrObj.data = Object.assign(trtrObj.data, result1);
+            if (trtrObj.marker) trtrObj.marker.setMap(null);
+            trtrObj.marker = null;
+            trtrContent.reflash();
+            trtrContent.mainArea(trtrEditor);
+            reflashMap();
+          }});
+          trtrContent.mainArea(trtrEditor);
+          buttonChange(['back', 'trtr_editor_history', 'trtr_editor_address']);
+          dialogOpen();
+        }},
+        {label: '修正履歴', class: 'do left trtr_editor_history', options: ['primary'], event: function() {
+          trtrEditorForm = tmpl.satrtr.TrtrEditHistory({trtrData: trtrObj.data, pageSize: 10, callback: dialogOpen});
+          trtrContent.mainArea(trtrEditorForm);
+          buttonChange(['back']);
+        }},
+        {label: '保存', class: 'do left trtr_save', options: ['raised', 'colored'], event: function() {
+          trtrEditorForm.save(function(result) {
+            trtrObj.data = Object.assign(trtrObj.data, result);
+            tmplScope.reflash();
+          });
+        }},
+        {label: '保存', class: 'do left visit_save', options: ['primary'], event: function() {
+          visitEditor.save(function(result) {
+            conn.trtr.reset().reqData('trtr', trtrObj.data._id).request(function(result) {
+              if (result.trtr) delete result.trtr.serial;
+              trtrObj.data = Object.assign(trtrObj.data, result.trtr);
+              trtrObj.reflash();
+              trtrContent.reflash();
+              trtrObj.reflashSerialList();
+              trtrObj.reflashShowButton();
+              buttonChange(['visit_editor', 'trtr_editor']);
+              trtrContent.mainArea(visitHistory);
+              visitHistory.visitReflash(1);
+            });
+          });
+        }}
+        /*
+        {label: '住所修正', class: 'do left trtr_editor_address', options: ['primary'], event: function() {
+          trtrEditorForm = tmpl.satrtr.TrtrEditorForm({trtrData: trtrObj.data, keys: ['lat', 'lng', 'zipcode', 'prefecture', 'cityward', 'town', 'phonetic_town', 'chome', 'banchi', 'gou', 'address2', 'name', 'tel']});
+          trtrContent.mainArea(trtrEditorForm);
+          buttonChange(['back', 'trtr_save']);
+          dialogOpen();
+        }},
+        */
+        /*
+        {label: '備考修正', class: 'do left trtr_editor_description', options: ['primary'], event: function() {
+          trtrEditorForm = tmpl.satrtr.TrtrEditorForm({trtrData: trtrObj.data, keys: ['description']});
+          trtrContent.mainArea(trtrEditorForm);
+          buttonChange(['back', 'trtr_save']);
+          //dialogOpen();
+        }},
+        */
+      ]
+    },
+    close: function() {
+      trtrContent.remove();
+      dialog.remove();
+    },
+    closeRemove: true
+  });
+  var colorTitle = selectColor(item, 'status_visit');
+  //dialog.element.querySelector('.mdl-dialog__title').style.backgroundColor = colorTitle + 'e0';
+  var buttonChange = null;
+  ##
+  ##%dialog##
+  ###
+  var element = this;
+  buttonChange = tmplScope.buttonChange = function(targets) {
+    var actions = element.querySelectorAll('.mdl-dialog__actions button.do');
+    if (actions) Array.prototype.forEach.call(actions, function(action) {
+      action.classList.add('clear');
+    });
+    (targets || []).forEach(function(target) {
+      try {
+        element.querySelector('.mdl-dialog__actions button.do.' + target).classList.remove('clear');
+      } catch(e) {
+console.log(target);
+      }
+    });
+  }
+  buttonChange(['visit_editor', 'trtr_editor', 'trtr_editor_history']);
+  ##
+</template>
+
+  <template id="satrtr-TrtrContent-Header">
+  <style id="style-satrtr-TrtrContent-Header">
+    .satrtr-TrtrContent-Header {
+      height: 32px;
+      line-height: 32px;
+      display: table;
+      width: 100%;
+      border-bottom: 1px solid #0a0a0a1f;
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0px;
+      z-index: 105;
+      background-color: white;
+    }
+    .satrtr-TrtrContent-Header .border {
+      border: 1px solid black;
+    }
+    .satrtr-TrtrContent-Header .uid,
+    .satrtr-TrtrContent-Header .serial,
+    .satrtr-TrtrContent-Header .notice,
+    .satrtr-TrtrContent-Header .category,
+    .satrtr-TrtrContent-Header .lang
+    {
+      border-radius: 4px;
+      line-height: 24px;
+      margin-left: 4px;
+      margin-top: 4px;
+      font-size: 14px;
+    }
+    .satrtr-TrtrContent-Header .serial {
+      float: left;
+      text-align: left;
+      padding: 0px 6px;
+    }
+    .satrtr-TrtrContent-Header .category,
+    .satrtr-TrtrContent-Header .uid,
+    .satrtr-TrtrContent-Header .notice,
+    .satrtr-TrtrContent-Header .lang {
+      float: left;
+      padding: 0px 6px;
+    }
+    .satrtr-TrtrContent-Header .name {
+      font-weight: bold;
+      text-align: center;
+      display: block;
+    }
+    .satrtr-TrtrContent-Header .notice {
+      background-color: Maroon;
+      color: #fff;
+    }
+    .satrtr-TrtrContent-Header .right_button {
+      float: right;
+      margin-right: 4px;
+      margin-top: 2px;
+      line-height: 24px;
+      min-width: 28px;
+      height: 28px;
+      padding: 0px;
+      border-radius: 50%;
+    }
+    .satrtr-TrtrContent-Header .mdl-button--white {
+      color: white;
+      background-color: #fff700;
+      text-shadow: 1px 1px 1px dimgrey, -1px 1px 1px dimgrey, 1px -1px 1px dimgrey, -1px -1px 1px dimgrey;
+    }
+    .satrtr-TrtrContent-Header .mdl-button--yellow {
+      background-color: #fff700;
+      color: white;
+      text-shadow: 1px 1px 1px dimgrey, -1px 1px 1px dimgrey, 1px -1px 1px dimgrey, -1px -1px 1px dimgrey;
+    }
+    .satrtr-TrtrContent-Header .mdl-button--colored {
+      text-shadow: 1px 1px 1px dimgrey, -1px 1px 1px dimgrey, 1px -1px 1px dimgrey, -1px -1px 1px dimgrey;
+    }
+  </style>
+  ##
+  var trtrObj = data.trtrObj;
+  var item = trtrObj.data;
+  var lang = trtrModel.trtr_preset.map.lang.map[item.lang];
+  var color1 = selectColor(item, 'category');
+  var color2 = selectColor(item, 'status_reson');
+  var color3 = selectColor(item, 'status_visit');
+  var iconColor = selectIconColor(item);
+  var dialogClose = data.dialogClose;
+
+  let linkUrl = location.origin + location.pathname + '#uid=' + item.uid;
+  let isMarkedUser = trtrObj.data.marked_user.includes(userSession.login_id);
+  ##
+  <div class="satrtr-TrtrContent-Header">
+    <span class="uid border" style="background-color: ##=iconColor##;">##%item.uid##</span>
+    <span class="serial border" style="background-color: ##=color1##;">##%item.fileno## - ##%item.serial##</span>
+    <span class="category border" style="background-color: ##=color2##; color: ##=color1##">##%item.category##</span>
+    ##if (item.lang === 'unidentified') {##<span class="lang border" style="background-color: ##=lang.color##;">##=lang.label##</span>##}##
+    ##if (item.notice || item.type) {##
+    <span class="notice border">##%item.notice##</span>
+    <span class="type">##%item.type##</span>
+    ##}##
+    ##%tmpl.mdl.Button({icon: 'navigation', class: 'right_button', options: ['raised', 'colored'], event: trtrObj.navigation})##
+    ##%trtrObj.focus ? tmpl.mdl.Button({icon: 'center_focus_strong', class: 'right_button', options: ['raised', 'colored'], event: [() => {trtrObj.focus(19)}, dialogClose]}) : null##
+    ##%[
+      tmpl.mdl.Button({icon: 'share', id: 'share-' + item._id, class: 'right_button', options: ['raised', 'colored']}),
+      tmpl.mdl.Menu({
+        for: 'share-' + item._id,
+        options: ['bottom-right'],
+        items: [
+          {label: 'Copy Link', options: ['full-bleed-divider'], event: function(e, edata, tmplElem) {
+            snack(linkUrl, 5000);
+            // https://stackoverflow.com/questions/36639681/how-to-copy-text-from-a-div-to-clipboard
+            var range = document.createRange();
+            range.selectNode(document.querySelector(".mdl-snackbar__text"));
+            window.getSelection().removeAllRanges(); // clear current selection
+            window.getSelection().addRange(range); // to select text
+            document.execCommand("copy");
+            window.getSelection().removeAllRanges();// to deselect
+          }},
+          {label: 'Kakao', event: function(e, edata, tmplElem) {
+          /*
+            Kakao.Link.sendScrap({
+              requestUrl: linkUrl,
+              success: function(response) {
+                snack('送信成功');
+                console.log(response);
+              },
+              fail: function(error) {
+                snack('送信失敗');
+                console.log(error);
+              }、
+            });
+          */
+
+            var width = 400;
+            var height = 400;
+            var image = 'https://maps.googleapis.com/maps/api/staticmap?zoom=15&size=' + width + 'x' + height + '&markers=color:red%7C' + item.lat +  ',' + item.lng + '&key=AIzaSyBtk4tgOa4kZuK87JYcR01DgizIxhPI6oc';
+            Kakao.Link.sendDefault({
+              objectType: 'feed',
+              content: {
+                title: '区域 UID: ' + item.uid,
+                description: '訪問先分類: ' + item.category,
+                imageWidth: width,
+                imageHeight: height,
+                imageUrl: image,
+                link: {
+                  webUrl: linkUrl,
+                  mobileWebUrl: linkUrl,
+                },
+              },
+              buttons: [
+                {
+                  title: '区域アプリで開く',
+                  link: {
+                    webUrl: linkUrl,
+                    mobileWebUrl: linkUrl,
+                  },
+                },
+              ],
+              success: function(response) {
+                snack('送信成功');
+                console.log(response);
+              },
+              fail: function(error) {
+                snack('送信失敗');
+                console.log(error);
+              }
+            });
+          }},
+        ]
+      })
+    ]##
+
+    ##%tmpl.mdl.Button({icon: isMarkedUser ? 'check' : 'add_circle', class: 'right_button', options: ['raised', isMarkedUser ? 'yellow' : 'white'], event: (e, edata, elem, scope) => {
+      let updateData = {};
+      updateData[isMarkedUser ? '$pull' : '$addToSet'] = {marked_user: userSession.login_id};
+      conn.trtr
+        .reqUpdate('update', trtrObj.data._id, updateData)
+        .request(result => {
+          isMarkedUser = !isMarkedUser;
+          if (result.error) {
+            alert(result.error);
+            return;
+          }
+          scope.reflash({
+            icon: isMarkedUser ? 'check' : 'add_circle',
+            options: ['raised', isMarkedUser ? 'yellow' : 'white']
+          });
+          snack(isMarkedUser ? 'ブックマークに「追加」しました。' : 'ブックマークから「削除」しました。');
+        });
+
+      //checked User
+
+    } })##
+    <span class="name">##=item.name##</span>
+  </div>
+</template>
+
+  <template id="satrtr-TrtrContent">
+  <style id="style-satrtr-TrtrContent">
+    .satrtr-TrtrContent {
+      overflow: auto;
+      position: relative;
+    }
+    .satrtr-TrtrContent .trtrInfo {
+      padding: 6px 6px;
+    }
+    .satrtr-TrtrContent .status {
+      font-size: 12px;
+    }
+    .satrtr-TrtrContent .mdl-button--icon {
+      border-radius: 20%;
+      border: 1px solid;
+    }
+    .satrtr-TrtrContent .desc {
+      clear: both;
+      width: 100%;
+      font-size: 10px;
+    }
+    .satrtr-TrtrContent .lastagesex {
+      font-size: 10px;
+    }
+    .satrtr-TrtrContent .lastmet.today {
+      color: red;
+    }
+    .satrtr-TrtrContent .mapToggle {
+      position: absolute;
+      z-index: 10;
+      top: 10px;
+      right: 10px;
+      min-width: 40px;
+      padding: 0;
+      height: 40px;
+      background-color: white;
+      color: #6a6a6a;
+    }
+  </style>
+  ##
+  var callback = data.callback;
+  var dialogClose = data.dialogClose;
+  var trtrObj = data.trtrObj;
+  var item = trtrObj.data;
+  var lastagesexKeys = Object.keys(item.lastagesex || {});
+  tmplScope.mainArea = function(scope) {
+    while (mainArea.firstChild) { mainArea.removeChild(mainArea.firstChild); }
+    mainArea.appendChild(scope.element);
+  }
+
+  var mapScope = tmplScope.mapScope = bridge.tmpl('google-map-basic')({
+    style: ' ',
+    height: '250px',
+    option: Object.assign({}, trtrModel.mapOptions, {
+      fullscreenControl: true,
+      fullscreenControlOptions: {
+        position: google.maps.ControlPosition.TOP_LEFT
+      },
+      zoomControl: true,
+      zoomControlOptions: {
+        //position: google.maps.ControlPosition.BOTTOM_RIGHT
+      },
+      mapTypeControl: false,
+      streetViewControl: false,
+    }),
+    marker: {
+      lat: parseFloat(item.lat || 1),
+      lng: parseFloat(item.lng || 1),
+      draggable: false,
+      event: {dragend: function(e) {
+      }
+    }},
+  });
+  tmplScope.remove = function() {
+    geoObj.remove();
+  }
+  let geoObj = geoLocationSub(mapScope);
+  mapScope.element.style.display = 'none';
+  ##
+  <div class="satrtr-TrtrContent">
+    ##%tmpl.mdl.Button({icon: 'map', class: 'mapToggle', options: ['raised'], event: (e) => { mapScope.element.style.display = mapScope.element.style.display ? '' : 'none'; }})##
+    ##%mapScope##
+    <div class="trtrInfo">
+      <span class="_id">##=item._id##</span>
+      <br/>
+      <span class="status">■ ##=[selectLabel(item, 'status'), selectLabel(item, 'status_visit'), item.return_visitor, item.status_reson != 'undefined' ? selectLabel(item, 'status_reson') : null].filter(Boolean).join(' / ')##</span>
+      <br/>
+      ##if (item.zipcode) {##
+      <span class="address" style="padding-right:10px;">##='〒' + item.zipcode##</span>　
+      ##}##
+      <span class="address">##%toAddressNoAddress2(item)##</span>
+      ##if (item.address2) {##
+      <br/>
+      <span class="address">##%item.address2##</span>
+      ##}##
+      <br/>
+      ##if (item.tel || item.description) {##
+      <span class="tel">##=item.tel##</span>
+      <span class="desc">##%item.description##</span>
+      <br/>
+      ##}##
+      <span class="lastmet ##=trtrObj.status.isTodayVisited ? 'today': ''##">
+        ##=[!item.lastvisit ? null : custom_func.yyyyMMddHHmm(item.lastvisit), !item.lastmet ? null : custom_func.yyyyMMddHHmm(item.lastmet)].filter(Boolean).join(', ')##
+      </span>
+      <br/>
+      <span class="lastagesex">
+      ##=lastagesexKeys.map(function(key) {
+        return '[ ' + key + ' ' + bridge.date.dateStr.format('yy-MM-dd hh:mm', custom_func.toDate(item.lastagesex[key])) + ' ]';
+      }).join(' ')##
+      </span>
+    </div>
+    ##%tmpl.satrtr.TrtrContentTags({trtrObj: trtrObj})##
+    <div class="mainArea" data-bridge-var="##:mainArea##"></div>
+  </div>
+</template>
+
+  <template id="satrtr-TrtrContent-Tags">
+  <style id="style-satrtr-TrtrContent-Tags">
+    .satrtr-TrtrContent-Tags {
+      border: 1px solid #dddddd;
+      margin: 2px;
+      padding: 2px;
+    }
+  </style>
+  ##
+  let mode = data.mode;
+  let trtrObj = data.trtrObj;
+  let trtrData = trtrObj.data;
+  let tagsData = trtrData.tags || [];
+  //let isShow = tagsData.length == 0 ? 'display: "none"' : '';
+  let updateCallback = data.updateCallback;
+  let tags = trtrModel.trtr_structures_tags;
+  let meta = {tags: tags};
+
+  var tagSelector = [];
+  ['tags'].forEach(function(key) {
+    var stru = meta[key];
+    //structures.push(stru);
+    var inputType = bridge.tmpl(stru.inputType);
+    var input = null;
+    if (inputType) {
+      input = inputType({
+          structure: stru,
+          value: trtrData[stru.name]
+        });
+      tagSelector.push(input);
+    }
+  });
+
+  ##
+  <div class="satrtr-TrtrContent-Tags">
+    ##if (mode == 'edit') {##
+      ##%tagSelector##
+      ##%tmpl.mdl.Button({label: 'CANCEL', class: 'solid-button right', event: () => {
+        tmplScope.reflash({mode: 'view'});
+      }})##
+      ##%tmpl.mdl.Button({label: '更新', class: 'solid-button', options: ['primary'], event: () => {
+        var formObj = bridge.form.editor(tmplScope.element, meta);
+        formObj.flash();
+        if (formObj.validate()) {
+          conn.trtr.reset().reqUpdate('update', trtrData._id, {tags: formObj.values.tags}).request(result => {
+            if (result.error) {
+    					alert(result.error);
+    					return;
+    				}
+            trtrData.tags = formObj.values.tags;
+            tmplScope.reflash({mode: 'view'});
+          });
+        }
+      }})##
+    ##} else {##
+      ##%tmpl.mdl.Button({icon: 'edit', class: 'px24', options: ['colored', 'fab'], event: () => {
+        tmplScope.reflash({mode: mode == 'edit' ? 'view' : 'edit'});
+      }})##
+      ##tagsData.forEach(tag => {##
+      <span>・##=tag##</span>
+      ##})##
+      ##if (tagsData.length == 0) {##
+      -- タグ情報がありません --
+      ##}##
+    ##}##
+  </div>
+</template>
+
+  <template id="satrtr-TrtrEditor">
+  <style id="style-satrtr-TrtrEditor">
+    .satrtr-TrtrEditor {
+      border-top: 1px solid #cccccc;
+      border-bottom: 1px solid #cccccc;
+      padding: 6px 6px 6px 6px;
+      margin-top: 6px;
+      /*
+      overflow-y: scroll;
+      height: 370px;
+      */
+    }
+    .satrtr-TrtrEditor .fieldArea .mdl-textfield {
+      padding: 20px 0 0px 0;
+    }
+    .satrtr-TrtrEditor .fieldArea .satrtr-TrtrEditor-Form,
+    .satrtr-TrtrEditor .fieldArea .mdl-grid {
+      margin: 0px;
+      padding: 0px;
+    }
+
+  </style>
+  ##
+  var trtrObj = data.trtrObj;
+  var trtrData = trtrObj.data;
+  var updateCallback = data.updateCallback;
+  var meta = trtrModel.trtr_structures;
+  ##
+  <div class="satrtr-TrtrEditor">
+    ##%tmpl.mdl.Tabs({
+      items: [
+        auth('trtr') ? {label: '備考修正',
+          id: 'description-panel',
+          content: tmpl.satrtr.TrtrEditorUpdateText({trtrData: trtrData, updateCallback: updateCallback, keys: ['notice', 'description', 'return_visitor'], options: ['floating-label']})
+        } : null,
+        auth('trtr') ? {label: 'ステータス変更',
+          id: 'status-panel',
+          content: tmpl.sacom.TrtrStatusUpdater({trtrData: trtrData, updateCallback: updateCallback})
+        } : null,
+        {label: '住所修正',
+          active: true,
+          id: 'address-panel',
+          content: tmpl.satrtr.TrtrEditorUpdateText({
+            trtrData: trtrData,
+            updateCallback: updateCallback,
+            beforeUpdateCallback: function(formObj) {
+              var diff = formObj.diffValues();
+              if (diff.keys.indexOf('lat') != -1 || diff.keys.indexOf('lng') != -1) {
+                formObj.values.lng_lat = [parseFloat(formObj.values['lng']), parseFloat(formObj.values['lat'])];
+              }
+            },
+            header: tmpl.satrtr.InputAddressMap({
+              structure: meta['addressMap'],
+              values: trtrData
+            }),
+            keys: ['fileno', 'lat', 'lng', 'zipcode', 'prefecture', 'cityward', 'town', 'phonetic_town', 'chome', 'banchi', 'gou', 'address2', 'name', 'tel']
+          })
+        }
+      ]
+    })##
+  </div>
+</template>
+
+</body>

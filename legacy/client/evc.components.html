@@ -1,0 +1,204 @@
+<body>
+
+<template id="evc-Run">
+  <style id="style-evc-Run">
+  </style>
+  ##%tmpl.evc.Layout({})##
+</template>
+
+
+<template id="evc-Layout">
+  <style id="style-evc-Layout">
+    .evc-Layout,
+    .evc-Layout .main-map-area
+    {
+      height: 100%;
+    }
+  </style>
+  ##
+  var mainMapOptions = Object.assign({
+    overviewMapControl: false,
+    panControl: false,
+    rotateControl: false,
+    scaleControl: false,
+    mapTypeControl: false,
+    zoomControl: true,
+    zoomControlOptions: {
+        position: google.maps.ControlPosition.RIGHT_BOTTOM
+    },
+    disableDefaultUI: true,
+    disableDoubleClickZoom: true,
+    scrollwheel: true,
+    streetViewControl: true,
+    streetViewControlOptions: {
+        position: google.maps.ControlPosition.RIGHT_BOTTOM
+    },
+    fullscreenControl: true,
+    fullscreenControlOptions: {
+        position: google.maps.ControlPosition.TOP_RIGHT
+    },
+    draggable: true,
+    center: {lat: 35.5399387, lng: 139.644975},
+    zoom: 19,
+    tilt: 0,
+    mapTypeControlOptions: {
+      position: google.maps.ControlPosition.TOP_LEFT,
+      mapTypeIds: [
+        google.maps.MapTypeId.ROADMAP,
+        google.maps.MapTypeId.SATELLITE,
+        google.maps.MapTypeId.HYBRID,
+        //'monochrome'
+      ]
+    },
+  }, {});
+  
+  var mapArea = tmpl.brui.Div({class: 'main-map-area'});
+  
+  var bodyFormData = new FormData();
+  var formData = {
+    'framework.function_id': 'SB0102',
+    'framework.token': '10f28a3d985664422b8c0f44f186a798',
+    state: 14,
+    city: 14106,
+    centerLat: '35.471559',
+    centerLng: '139.598855',
+    zoom: 12,
+    radiusMetre: 96400,
+    kyotenkbn: -1,
+    displayTarget: -1,
+    kameiKbn: 0,
+    longitude: '',
+    latitude: '',
+    scrollPosition: 0,
+  };
+  
+  
+  /*
+  for (var key in formData) {
+    bodyFormData.append(key, formData[key]);
+  }
+
+  axios.defaults.withCredentials = true;
+  axios({
+    method: 'post',
+    url: 'https://www.charge-net.co.jp/wwwap/sb0102r01_search.do',
+    data: bodyFormData,
+    config: { headers: {'Content-Type': 'multipart/form-data' }}
+    })
+    .then(function (response) {
+        //handle success
+        console.log(response);
+    })
+    .catch(function (response) {
+        //handle error
+        console.log(response);
+    });
+    */
+  var contentArea = tmpl.evc.ContentArea({});
+  ##
+
+  <div class="evc-Layout">
+    
+    ##%tmpl.brui.SplitterLayout({
+    items: [
+      {
+        content: [mapArea], span: 2
+      }, {
+        content: [contentArea], span: 1
+      }
+    ]})##
+  </div>
+  ###
+  window.map = new google.maps.Map(mapArea.element, mainMapOptions);
+  ##
+</template>
+
+<template id="evc-ContentArea">
+  <style id="style-evc-ContentArea">
+  </style>
+  ##
+  var commonConn = new bridge.Connector({url:"/bridge"});
+  var testButton = tmpl.mdl.Button({label: 'Test', event: function() {
+
+    
+    var formData = {
+      'framework.function_id': 'SB0102',
+      'framework.token': '7c00fd98c9f20bce264bcf88aa67f875111',
+      state: 14,
+      city: 14106,
+      centerLat: '35.471559',
+      centerLng: '139.598855',
+      zoom: 12,
+      radiusMetre: 96400,
+      kyotenkbn: -1,
+      displayTarget: -1,
+      kameiKbn: 0,
+      longitude: '',
+      latitude: '',
+      scrollPosition: 0,
+    };
+    
+
+
+  
+    var parm = {
+      data: null,
+      protocol: 'https:',
+      host: 'https://www.charge-net.co.jp',
+      path: '/wwwap/sb0102r01_search.do',
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        //'Content-Length': new TextEncoder('utf-8').encode(postData).length,
+        //'Cookie': 'JSESSIONID=D98AE9B3C177E742A5C2B65DB6D77062; BIGipServerp-a404-www.charge-net.co.jp-443=144708524.20480.0000;',
+      }
+    };
+    
+    
+    
+    var cookieGetUrl = 'https://www.charge-net.co.jp/wwwap/sbLoginAction_login.do?framework.function_id=SB0102';
+    commonConn.reqExecMethod('cookieRequset', 'openDataByUrl', {parm: cookieGetUrl}).request(function(result1, textStatus, jqXHR) {
+//console.log(result1.cookieRequset, textStatus, jqXHR.getAllResponseHeaders());
+//console.log(result1.cookieRequset);
+      var div = document.createElement('div');
+      div.innerHTML = result1.cookieRequset.trim();
+      var framework_token = div.querySelector('input[name="framework.token"]').value;
+      formData['framework.token'] = framework_token;
+      var esc = encodeURIComponent;
+      var postData = Object.keys(formData).map(function(k) {return esc(k) + '=' + esc(formData[k]);}).join('&');
+      parm.data = postData;
+      parm.headers['Content-Length'] = new TextEncoder('utf-8').encode(postData).length
+      parm.headers['Cookie'] = jqXHR.getResponseHeader('proxy-set-cookie');
+
+      commonConn.reqExecMethod('getData', 'openDataByUrl', {parm: parm}).request(function(result2, textStatus, jqXHR) {
+     	 	//console.log(result2.getData, textStatus, jqXHR);
+    	});
+  	});
+  	
+  }});
+  ##
+  <div class="evc-ContentArea">
+    ##%testButton##
+  </div>
+</template>
+
+
+</body>
+
+
+
+// https://qden.enegate.jp/enegate/pc/ajax_standSearch.php?AreaId=3
+// https://www.smartoasis.jp/info/facilities/rect/?owner_id=0&ne_lat=45.55777777&ne_lon=153.98055555&sw_lat=20.42518291&sw_lon=122.93361111&rapid=true&cable=false&plug=false
+// https://ev1.nissan.co.jp/prg/map/map.php?callback=jsonp1550624997786&lat=35.4475073&lng=139.6423446&distance=14056&type=
+
+
+
+https://charge-navi.jp/api/V1/facility/name/%E9%85%92%E3%80%85%E4%BA%95%EF%BC%B0%EF%BC%A1?client_id=jcn_sa_pa&secret=SBybIp4P8340RmqAVLmTVEcmd883iR8u
+https://charge-navi.jp/api/V1/facility/name/%E9%85%92%E3%80%85%E4%BA%95%EF%BC%B0%EF%BC%A1?client_id=jcn_sa_pa&secret=SBybIp4P8340RmqAVLmTVEcmd883iR8u
+https://charge-navi.jp/api/V1/areas_highways?client_id=jcn_sa_pa&secret=SBybIp4P8340RmqAVLmTVEcmd883iR8u
+https://charge-navi.jp/api/V1/facilities/highway/9?client_id=jcn_sa_pa&secret=SBybIp4P8340RmqAVLmTVEcmd883iR8u
+https://charge-navi.jp/api/V1/facilities/id/0171030,0171010,0172020,0172040?client_id=jcn_sa_pa&secret=SBybIp4P8340RmqAVLmTVEcmd883iR8u
+https://charge-navi.jp/api/V1/facility/name/%E9%85%92%E3%80%85%E4%BA%95%EF%BC%B0%EF%BC%A1?client_id=jcn_sa_pa&secret=SBybIp4P8340RmqAVLmTVEcmd883iR8u
+
+
+

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <title>구역</title>
+  <meta charset="utf-8" />
+  <meta name="theme-color" content="#ff7700" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="application-name" content="FIND APP" />
+  <meta name="msapplication-TileColor" content="#ff7700" />
+  <meta name="msapplication-square70x70logo" content="/img/tile_trtr_small.png" />
+  <meta name="msapplication-square150x150logo" content="/img/tile_trtr_medium.png" />
+  <meta name="msapplication-wide310x150logo" content="/img/tile_trtr_wide.png" />
+  <meta name="msapplication-square310x310logo" content="/img/tile_trtr_large.png" />
+  <meta name="viewport" id="viewport" content="width=device-width initial-scale=1 maximum-scale=1.0 user-scalable=no" />
+
+  <link rel="icon" sizes="192x192" href="favicon_trtr.png" />
+  <link rel="shortcut icon" href="/favicon_trtr.ico" type="image/vnd.microsoft.icon" />
+  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="favicon_trtr.png" />
+
+  <!--<link rel="stylesheet" href="../../lib/bootstrap/css/bootstrap.min.css" />-->
+  <link rel="stylesheet" href="//maxcdn.bootstrapcdn.com/bootswatch/3.3.7/paper/bootstrap.min.css" />
+  <link rel="stylesheet" href="//maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css" />
+  <script type="text/javascript">
+    bridge = {
+      tmplTool: { debugError: true }
+    };
+  </script>
+  <!--
+  <script src="/lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+  <script src="/lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+  <script src="/lib/bridge/polyfill/MDN.polyfill.Element.js"></script>
+-->
+  <style>
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+    }
+
+    /*
+    #login {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin: auto;
+      width: 400px;
+      height: 300px;
+    }
+    */
+  </style>
+
+  <style>
+    @keyframes fadeIn {
+      0% {
+        opacity: 0
+      }
+
+      1% {
+        height: 100%;
+      }
+
+      100% {
+        opacity: 1
+      }
+    }
+
+    @keyframes fadeOut {
+      0% {
+        opacity: 1
+      }
+
+      99% {
+        height: 100%
+      }
+
+      100% {
+        opacity: 0;
+        height: 0;
+      }
+    }
+
+    .fadeIn {
+      animation-duration: .367s;
+      animation-name: fadeIn;
+      animation-fill-mode: both;
+    }
+
+    .fadeOut {
+      animation-duration: .367s;
+      animation-name: fadeOut;
+      animation-fill-mode: both;
+    }
+
+
+    .btn-circle {
+      width: 30px;
+      height: 30px;
+      text-align: center;
+      padding: 6px 0;
+      font-size: 12px;
+      line-height: 1.428571429;
+      border-radius: 15px;
+    }
+
+    .btn-circle.btn-lg {
+      width: 50px;
+      height: 50px;
+      padding: 10px 16px;
+      font-size: 18px;
+      line-height: 1.33;
+      border-radius: 25px;
+    }
+
+    .btn-circle.btn-xl {
+      width: 70px;
+      height: 70px;
+      padding: 10px 16px;
+      font-size: 30px;
+      line-height: 1.33;
+      border-radius: 35px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+      /*background: #f0f0f0 !important;*/
+      background: rgba(240, 240, 240, 1) !important;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #888888 !important;
+    }
+
+    .col-xs-1,
+    .col-sm-1,
+    .col-md-1,
+    .col-lg-1,
+    .col-xs-2,
+    .col-sm-2,
+    .col-md-2,
+    .col-lg-2,
+    .col-xs-3,
+    .col-sm-3,
+    .col-md-3,
+    .col-lg-3,
+    .col-xs-4,
+    .col-sm-4,
+    .col-md-4,
+    .col-lg-4,
+    .col-xs-5,
+    .col-sm-5,
+    .col-md-5,
+    .col-lg-5,
+    .col-xs-6,
+    .col-sm-6,
+    .col-md-6,
+    .col-lg-6,
+    .col-xs-7,
+    .col-sm-7,
+    .col-md-7,
+    .col-lg-7,
+    .col-xs-8,
+    .col-sm-8,
+    .col-md-8,
+    .col-lg-8,
+    .col-xs-9,
+    .col-sm-9,
+    .col-md-9,
+    .col-lg-9,
+    .col-xs-10,
+    .col-sm-10,
+    .col-md-10,
+    .col-lg-10,
+    .col-xs-11,
+    .col-sm-11,
+    .col-md-11,
+    .col-lg-11,
+    .col-xs-12,
+    .col-sm-12,
+    .col-md-12,
+    .col-lg-12 {
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+  </style>
+</head>
+
+<body>
+  <script
+    src="//maps.googleapis.com/maps/api/js?key=AIzaSyBtk4tgOa4kZuK87JYcR01DgizIxhPI6oc&v=3.exp&libraries=geometry&language=ja&region=JP"></script>
+  <script src="/lib/bridge/js/bridge.template.js"></script>
+  <script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+  <script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+  <script src="/lib/bridge/js/data/bridge.data.webStroage.js"></script>
+  <script src="/js/kanaConverter.js"></script>
+  <script src="/app/sa.app.common.js"></script>
+  <script>
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "/lib/bridge/js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['/socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+        });
+      }
+      document.head.appendChild(script);
+    };
+
+    var FIND = {
+      //FILE_NO: 'FS201706',
+      //SUPPLIER: 'ゼンリンFS201706',
+      //CLASS: "探し:ゼンリン",
+      //NOTICE: "未確認201706"
+    };
+
+    bridge.tmplTool.addTmplByUrl(
+      [
+        '/lib/bridge/template/bridge.ui.components.html',
+        '/lib/bridge/template/bootstrap3/bridge.bootstrap3.components.html',
+        '/lib/bridge/template/googleapis/maps/bridge.googleapis.map.components.html',
+        //'/template/d3js.components.html',
+        //'/template/login.bs.components.html',
+        //'/lib/bridge/template/Material-Design-Lite/bridge.mdl.components.html',
+        'sa.find.components.html'
+      ], function () {
+        //document.body.appendChild(tmpl.sa.AppRun({}).element);
+
+        loginChecker(function () {
+          findInit(function (findSetting) {
+            //layoutArea.appendChild(tmpl.satrtr.Layout({}).element);
+            //var findSetting = setting.filter(function(o) {return o._id == "find_setting"})[0];
+            document.body.appendChild(tmpl.trfi.TypeMenu({ setting: findSetting }).element);
+            //commonObj.base = tmpl.trfi.Base({});
+            //document.body.appendChild(commonObj.base.element);
+          });
+        }, function () {
+          location.href = '../';
+        });
+      });
+    var findInit = function (callback) {
+      conn.appSetting.reset()
+        .reqData('reqList', "find_setting")
+        .request(function (result, textStatus, jqXHR) {
+          if (result.error) {
+            //log(result.error);
+            console.log(result.error);
+            return;
+          }
+          callback(result.reqList);
+        });
+    }
+
+    var masterScope = {
+      dataList: [],
+    };
+    var allClose = function () {
+      masterScope.baseTop.close();
+      masterScope.baseMenu.close();
+    }
+
+    var fullAddress = function (data) {
+      //place.searchLabel = '#' + place.uid + '# ' + place.cityward + place.town 
+      //  + [place.chome, place.banchi, place.gou].filter(Boolean).join('-') 
+      //  + ' ' + place.address2 + ' ' + place.name;
+      return data.fileno + '-' + data.serial + '(' + data.uid + ') ' + data.prefecture + data.cityward + data.town
+        + [data.chome, data.banchi, data.gou].filter(Boolean).join('-') + ' ' + data.address2; // + ' ' + data.name;
+    }
+
+    var trtr_fields = {
+      _id: { label: '#_id', readonly: true },
+      uid: { label: '#uid', readonly: true },
+      fileno: { label: '#区域番', readonly: true },
+      serial: { label: '#serial', readonly: true },
+      supplier: { label: '#情報元', readonly: true, type: 'search', options: [] },//supplier},
+      class: { label: '#class', readonly: true },
+      map: {
+        custom: function (selected, values, data, tmplScope) {
+          var mapScope = tmplScope.mapScope = bridge.tmpl('google-map-basic')({
+            style: ' ',
+            height: '200px',
+            marker: {
+              lat: parseFloat(values.lat || 1), lng: parseFloat(values.lng || 1), draggable: true, event: {
+                dragend: function (e) {
+                  data.formObj.get('lat').target.value = e.latLng.lat();
+                  data.formObj.get('lng').target.value = e.latLng.lng();
+                }
+              }
+            },
+            header: [bridge.tmpl('google-map-geocoding-button')({
+              tmpl: tmpl.bs.Button,
+              label: '주소에서 좌표 찾기', icon: 'mapMarker', typeClass: 'command',
+              map: function (eData) {
+                return mapScope.map;
+              },
+              address: function (eData) {
+                data.formObj.flash();
+                var address = data.formObj.values;
+                return address.prefecture + address.cityward + address.town
+                  + [address.chome, address.banchi, address.gou].filter(Boolean).join('-') + ' ' + address.address2
+              },
+              marker: function (eData) {
+                return mapScope.marker;
+              },
+              callback: function (latLang, marker) {
+                data.formObj.get('lat').target.value = latLang.lat();
+                data.formObj.get('lng').target.value = latLang.lng();
+                //tmplScope.mapScope.marker = marker;
+              }
+            })]
+          });
+          return tmplScope.mapScope;
+        }
+      },
+      lat: { label: '#緯度', readonly: true },
+      lng: { label: '#経度', readonly: true },
+      notice: { label: '#notice', readonly: true },
+      zipcode: {
+        label: '郵便番号', address_component_key: 'postal_code', event: {
+          change: function (e, edata, tmplElem, tmplScope) {
+            //var formObj = tmplScope.mapScope.data.formObj;
+            //var zipcode = e.target.value || '';
+            //zipToAddress(zipcode, formObj);
+          }
+        }
+      },
+      prefecture: { label: '都道府県', rule: { isNullAble: false }, address_component_key: 'administrative_area_level_1' },
+      cityward: { label: '市区名', rule: { isNullAble: false }, address_component_key: 'locality' },
+      town: { label: '町名', rule: { isNullAble: false }, address_component_key: 'sublocality_level_2' },
+      phonetic_town: { label: '町名フリガナ' },
+      chome: { label: '丁目' },
+      banchi: { label: '番地', address_component_key: 'sublocality' },
+      gou: { label: '号' },
+      address2: { label: '住所2 (号室など)', address_component_key: 'premise' },
+      name: { label: '名前' },
+      tel: { label: '電話番号' },
+      description: { label: '備考' },
+      renderMessage: function (strArray) {
+        this.target.insertAdjacentHTML('afterend', '<span class="mdl-textfield__error">' + strArray.join('<br/>') + '</span>');
+        this.target.parentElement.classList.add('is-invalid');
+      },
+      clearError: function (strArray) {
+        var desc = this.target.parentElement.querySelector('span.mdl-textfield__error');
+        if (desc) desc.remove();
+        this.target.parentElement.classList.remove('is-invalid');
+      }
+    }
+
+    var fieldKeys = Array.prototype.filter.call(Object.keys(trtr_fields), function (key) {
+      return trtr_fields[key].address_component_key;
+    });
+    /*
+    var addressParser = function(address, formObj) {
+      formObj.clearAll();
+      var locality = new Array();
+      var sublocality = new Array();
+      address.address_components.forEach(function(addr) {
+        if (addr.types.includes('locality')) {
+          if (addr.types.includes('ward')) {
+            locality[1] = addr.long_name;
+          } else {
+            locality[0] = addr.long_name;
+          }
+        } else if (addr.types.includes('sublocality_level_3') || addr.types.includes('sublocality_level_4') || addr.types.includes('sublocality_level_5')) {
+          sublocality.push(toHan(addr.long_name));
+        } else if (addr.types.includes('sublocality_level_2')) {
+          formObj.get('chome').target.value = toHan(addr.long_name);
+        }
+      });
+      fieldKeys.forEach(function(fieldKey) {
+        formObj.get(fieldKey).target.value = null;
+        address.address_components.forEach(function(addr) {
+          if (addr.types.includes(trtr_fields[fieldKey].address_component_key)) {
+            formObj.get(fieldKey).target.value = addr.long_name;
+          }
+        });
+      });
+      formObj.get('cityward').target.value = locality.join('');
+      sublocality.reverse();
+      formObj.get('banchi').target.value = sublocality[0] || '';
+      formObj.get('gou').target.value = (sublocality[1] || '') + (sublocality[2] ? "-" + sublocality[2] : "");
+      formObj.get('zipcode').target.value = (formObj.get('zipcode').target.value || '').replace(/\-/g, '');
+    }
+    */
+
+
+
+
+    var searchTrtr = function (query, countLabel, datalist, dataListExtend) {
+      while (datalist.firstElementChild) datalist.removeChild(datalist.firstElementChild);
+      countLabel.reflash({ label: '검색중..' });
+      trtrConn.reqList('search', query).request(function (result) {
+        countLabel.reflash({ label: '검색수: ' + result.search.length });
+        while (datalist.firstElementChild) datalist.removeChild(datalist.firstElementChild);
+        datalist.appendChild(
+          tmpl.bs.ListGroup(Object.assign({
+            items: result.search,
+            active: true,
+            event: {
+              load: function (target, edata) {
+                if (edata.serial === "0") {
+                  target.classList.add('disabled');
+                }
+              }
+            },
+            content: function (edata) {
+              return fullAddress(edata);
+            },
+            badge: function (edata) {
+              return edata.name;
+            },
+          }, dataListExtend)).element);
+      });
+    }
+
+    var commonObj = {};
+    var zipcodeConn = new bridge.Connector({ dataName: 'zipcode' });
+    var trtrConn = new bridge.Connector({ dataName: 'trtr' });
+
+  </script>
+</body>
+
+</html>

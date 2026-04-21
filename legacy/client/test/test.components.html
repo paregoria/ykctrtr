@@ -1,0 +1,94 @@
+<body>
+<template id="FabricFunction" data-bridge-load-script="true">
+  ##
+  window.MDL = {
+    ripple: false,
+    prop: function(props) {
+      if (!props) return '';
+      var propStrArray = [];
+      Object.keys(props).forEach(function(key) {
+        if (props[key]) propStrArray.push(key + '="' + props[key] + '"');
+      });
+      return propStrArray.join(' ');
+    },
+    attr: function(type, value) {
+      if (!value || !type) return '';
+      return type + '="' + value + '"';
+    },
+    is: function(value, returnValue) {
+      return value ? returnValue : '';
+    },
+    options: function(prefix, options) {
+      return options && options.length > 0 ? (prefix + options.join(' ' + prefix)) : '';
+    },
+    isElement: function(item) {
+      if (!item) return false;
+      return item instanceof Element || item.element;
+    },
+    isString: function(item) {
+      if (!item && item !== '') return false;
+      return typeof item === 'string' || item instanceof String;
+    },
+    isAppandAble: function(item) {
+      if (!item) return false;
+      return MDL.isElement(item) || MDL.isString(item);
+    }
+  }
+  ##
+</template>
+<template id="mdl-Button">
+  ##
+  var idProp = data.id ? 'id="' + data.id + '"' : null;
+  var href = data.href;
+  var type = href ? 'a' : 'button';
+  var options = data.options;
+  var ripple = data.ripple == undefined ? MDL.ripple : data.ripple;
+  var icon = data.icon;
+  var label = data.label;
+  var prop = data.prop;
+  var event = data.event;
+  var disabled = data.disabled;
+  ##
+  &lt;##=type## ##=idProp## ##=href ? 'href="' + href + '"' : ''## class="mdl-button mdl-js-button ##=MDL.options('mdl-button--', options)## ##=MDL.is(ripple, 'mdl-js-ripple-effect')## ##=data.class##" ##=MDL.prop(prop)## data-bridge-event="##:event##" ##=disabled ? 'disabled' : ''##&gt;
+    ##if (icon) {##<i class="material-icons">##=icon##</i>##}##
+    <span>##%label##</span>
+  &lt;/##=type##&gt;
+  ##
+  tmplScope.afterAppendTo = function() {
+    if (typeof componentHandler !== 'undefined') componentHandler.upgradeElement(tmplScope.element);
+  }
+  ##
+</template>
+<template id="test-Button">
+##
+/*
+Object.keys(data).forEach(key => {
+  let storeKey = ('$' + key);
+  data[storeKey] = data[key];
+  Object.defineProperty(data, key, {
+    set: function(val) {
+      data[storeKey] = val;
+      tmplScope.reflash();
+      console.log(this, tmplScope);
+    },
+    get: function() {
+      return data[storeKey];
+    }
+  });
+});
+console.log(data.label)
+*/
+##
+<div>
+  ##if(null) {##<img class="mdl-chip__contact" src="##=img##"></img>##}##
+  ##if(null) {##<span class="mdl-chip__contact ##=contactClass##">##%contact##</span>##}##
+  <button data-bridge-event="##:data.event##">##=data.label##</button>
+</div>
+</template>
+</body>
+
+
+
+
+
+

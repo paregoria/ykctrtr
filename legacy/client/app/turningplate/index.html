@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <title>turning plate</title>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="application-name" content="turning plate" />
+    <meta name="viewport" id="viewport"
+        content="width=device-width initial-scale=1 maximum-scale=1.0 user-scalable=no" />
+
+    <link rel="icon" sizes="192x192" href="favicon_trtr.png" />
+    <link rel="shortcut icon" href="/favicon_trtr.ico" type="image/vnd.microsoft.icon" />
+    <link rel="apple-touch-icon-precomposed" sizes="144x144" href="favicon_trtr.png" />
+
+    <link
+        href="https://fonts.googleapis.com/css?family=Noto+Sans+JP:100,300,400|Noto+Sans+KR:100,300,400&amp;subset=japanese,korean"
+        rel="stylesheet">
+    <link href="../../lib/dialog-polyfill/dialog-polyfill.min.css" rel="stylesheet" />
+    <script src="../../lib/dialog-polyfill/dialog-polyfill.min.js"></script>
+
+    <!-- Material Design icons -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    <link rel="stylesheet" href="../../lib/mdl/material.min.css">
+    <!-- <script defer src="../../lib/mdl/material.min.js"></script> -->
+
+    <link href="https://unpkg.com/tailwindcss@^2/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../lib/animate/animate.min.css" />
+    <link rel="stylesheet" href="../sa.css" />
+
+    <script type="text/javascript">
+        bridge = {
+            tmplTool: { debugError: true }
+        };
+    </script>
+    <style>
+        html,
+        body {
+            font-family: 'Noto Serif JP', 'Noto Sans KR', sans-serif;
+            font-weight: 400;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .page-content {
+            width: 100%;
+            height: 100%;
+        }
+
+        #confetti {
+            z-index: 10;
+            pointer-events: none;
+            position: fixed;
+            top: 0;
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="confetti"></canvas>
+</body>
+
+<script src="/lib/bridge/js/bridge.template.js"></script>
+<script>
+    if (window.location.port) {
+        var script = document.createElement('script');
+        script.src = "/lib/bridge/js/util/bridge.loader.js";
+        script.async = '';
+        script.onload = function () {
+            bridge.loader.load(['/socket.io/socket.io.js'], function () {
+                bridge.liveReload.start();
+            });
+        }
+        document.head.appendChild(script);
+    };
+
+    bridge.tmplTool.addTmplByUrl(
+        [
+            '/lib/bridge/template/bridge.ui.components.html',
+            'turningplate.components.html'
+        ],
+        function () {
+            document.body.appendChild(tmpl.tp.Main({}).element);
+        });
+
+
+    var toPieChartItemPath = (x, y, moveXY, radiusIn, radiusOut, startAngle, endAngle) => {
+        function _toXY(cX, cY, r, degrees) {
+            var rad = (degrees) * Math.PI / 180.0;
+            return {
+                x: cX + (r * Math.cos(rad)),
+                y: cY + (r * Math.sin(rad))
+            };
+        }
+
+        if (moveXY) {
+            var rad = ((startAngle + endAngle) / 2) * Math.PI / 180.0;
+            x = x + (moveXY * Math.cos(rad));
+            y = y + (moveXY * Math.sin(rad));
+        }
+
+        var startIn = _toXY(x, y, radiusIn, endAngle);
+        var endIn = _toXY(x, y, radiusIn, startAngle);
+        var startOut = _toXY(x, y, radiusOut, endAngle);
+        var endOut = _toXY(x, y, radiusOut, startAngle);
+        var arcSweep = (endAngle - startAngle) <= 180 ? "0" : "1";
+        var d = [
+            "M", startIn.x, startIn.y,
+            "L", startOut.x, startOut.y,
+            "A", radiusOut, radiusOut, 0, arcSweep, 0, endOut.x, endOut.y,
+            "L", endIn.x, endIn.y,
+            "A", radiusIn, radiusIn, 0, arcSweep, 1, startIn.x, startIn.y,
+            "z"
+        ].join(" ");
+        return d;
+    }
+
+
+    const confetti = function () {
+        // globals
+        var canvas;
+        var ctx;
+        var W;
+        var H;
+        var mp = 150; //max particles
+        var particles = [];
+        var angle = 0;
+        var tiltAngle = 0;
+        var confettiActive = true;
+        var animationComplete = true;
+        var deactivationTimerHandler;
+        var reactivationTimerHandler;
+        var animationHandler;
+
+        // objects
+
+        var particleColors = {
+            colorOptions: ["DodgerBlue", "OliveDrab", "Gold", "pink", "SlateBlue", "lightblue", "Violet", "PaleGreen", "SteelBlue", "SandyBrown", "Chocolate", "Crimson"],
+            colorIndex: 0,
+            colorIncrementer: 0,
+            colorThreshold: 10,
+            getColor: function () {
+                if (this.colorIncrementer >= 10) {
+                    this.colorIncrementer = 0;
+                    this.colorIndex++;
+                    if (this.colorIndex >= this.colorOptions.length) {
+                        this.colorIndex = 0;
+                    }
+                }
+                this.colorIncrementer++;
+                return this.colorOptions[this.colorIndex];
+            }
+        }
+
+        function confettiParticle(color) {
+            this.x = Math.random() * W; // x-coordinate
+            this.y = (Math.random() * H) - H; //y-coordinate
+            this.r = RandomFromTo(10, 15); //radius;
+            this.d = (Math.random() * mp) + 10; //density;
+            this.color = color;
+            this.tilt = Math.floor(Math.random() * 10) - 10;
+            this.tiltAngleIncremental = (Math.random() * 0.07) + .05;
+            this.tiltAngle = 0;
+
+            this.draw = function () {
+                ctx.beginPath();
+                ctx.lineWidth = this.r / 2;
+                ctx.strokeStyle = this.color;
+                ctx.moveTo(this.x + this.tilt + (this.r / 4), this.y);
+                ctx.lineTo(this.x + this.tilt, this.y + this.tilt + (this.r / 4));
+                return ctx.stroke();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            SetGlobals();
+            //InitializeButton();
+            //InitializeConfetti();
+
+            window.addEventListener('resize', function () {
+                W = window.innerWidth;
+                H = window.innerHeight;
+                canvas.width = W;
+                canvas.height = H;
+            });
+
+        });
+
+        function InitializeButton() {
+            document.getElementById('stopButton').onclick = DeactivateConfetti;
+            document.getElementById('startButton').onclick = RestartConfetti;
+        }
+
+        function SetGlobals() {
+            canvas = document.getElementById("confetti");
+            ctx = canvas.getContext("2d");
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+        }
+
+        function InitializeConfetti() {
+            particles = [];
+            animationComplete = false;
+            for (var i = 0; i < mp; i++) {
+                var particleColor = particleColors.getColor();
+                particles.push(new confettiParticle(particleColor));
+            }
+            StartConfetti();
+        }
+
+        function Draw() {
+            ctx.clearRect(0, 0, W, H);
+            var results = [];
+            for (var i = 0; i < mp; i++) {
+                (function (j) {
+                    results.push(particles[j].draw());
+                })(i);
+            }
+            Update();
+
+            return results;
+        }
+
+        function RandomFromTo(from, to) {
+            return Math.floor(Math.random() * (to - from + 40) + from);
+        }
+
+
+        function Update() {
+            var remainingFlakes = 0;
+            var particle;
+            angle += 0.01;
+            tiltAngle += 0.1;
+
+            for (var i = 0; i < mp; i++) {
+                particle = particles[i];
+                if (animationComplete) return;
+
+                if (!confettiActive && particle.y < -15) {
+                    particle.y = H + 100;
+                    continue;
+                }
+
+                stepParticle(particle, i);
+
+                if (particle.y <= H) {
+                    remainingFlakes++;
+                }
+                CheckForReposition(particle, i);
+            }
+
+            if (remainingFlakes === 0) {
+                StopConfetti();
+            }
+        }
+
+        function CheckForReposition(particle, index) {
+            if ((particle.x > W + 20 || particle.x < -20 || particle.y > H) && confettiActive) {
+                if (index % 5 > 0 || index % 2 == 0) //66.67% of the flakes
+                {
+                    repositionParticle(particle, Math.random() * W, -10, Math.floor(Math.random() * 10) - 20);
+                } else {
+                    if (Math.sin(angle) > 0) {
+                        //Enter from the left
+                        repositionParticle(particle, -20, Math.random() * H, Math.floor(Math.random() * 10) - 20);
+                    } else {
+                        //Enter from the right
+                        repositionParticle(particle, W + 20, Math.random() * H, Math.floor(Math.random() * 10) - 20);
+                    }
+                }
+            }
+        }
+        function stepParticle(particle, particleIndex) {
+            particle.tiltAngle += particle.tiltAngleIncremental;
+            particle.y += (Math.cos(angle + particle.d) + 3 + particle.r / 2) / 3;
+            particle.x += Math.sin(angle);
+            particle.tilt = (Math.sin(particle.tiltAngle - (particleIndex / 3))) * 15;
+        }
+
+        function repositionParticle(particle, xCoordinate, yCoordinate, tilt) {
+            particle.x = xCoordinate;
+            particle.y = yCoordinate;
+            particle.tilt = tilt;
+        }
+
+        function StartConfetti() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+            (function animloop() {
+                if (animationComplete) return null;
+                animationHandler = requestAnimFrame(animloop);
+                return Draw();
+            })();
+        }
+
+        function ClearTimers() {
+            clearTimeout(reactivationTimerHandler);
+            clearTimeout(animationHandler);
+        }
+
+        DeactivateConfetti = () => {
+            console.log('onfetti Stop');
+            confettiActive = false;
+            ClearTimers();
+        }
+
+        function StopConfetti() {
+            animationComplete = true;
+            if (ctx == undefined) return;
+            ctx.clearRect(0, 0, W, H);
+        }
+
+        RestartConfetti = () => {
+            console.log('onfetti Start');
+            ClearTimers();
+            StopConfetti();
+            reactivationTimerHandler = setTimeout(function () {
+                confettiActive = true;
+                animationComplete = false;
+                InitializeConfetti();
+            }, 100);
+
+        }
+
+        window.requestAnimFrame = (function () {
+            return window.requestAnimationFrame ||
+                window.webkitRequestAnimationFrame ||
+                window.mozRequestAnimationFrame ||
+                window.oRequestAnimationFrame ||
+                window.msRequestAnimationFrame ||
+                function (callback) {
+                    return window.setTimeout(callback, 1000 / 60);
+                };
+        })();
+
+    }
+
+    confetti();
+</script>
+
+</html>

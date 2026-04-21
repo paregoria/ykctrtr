@@ -1,0 +1,54 @@
+{
+  "name": "ykctrtr.node.js",
+  "version": "0.0.0",
+  "description": "support bridge.js",
+  "main": "ykctrtr.node.js",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": "^8.19.1"
+  },
+  "scripts": {
+    "_preinstall": "git submodule update --init --recursive",
+    "_postinstall": "grunt heroku:production",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node ykctrtr.node.js",
+    "debug": "node --debug-brk ykctrtr.node.js"
+  },
+  "dependencies": {
+    "body-parser": "^1.20.0",
+    "bson": "^4.7.0",
+    "chokidar": "^3.5.3",
+    "compression": "^1.7.4",
+    "connect": "^3.7.0",
+    "cookie-session": "^2.0.0",
+    "date-utils": "^1.2.21",
+    "http-proxy": "^1.18.0",
+    "mongodb": "^4.9.1",
+    "mongodb-backup-4x": "^3.2.1",
+    "mongodb-restore": "^1.6.2",
+    "node-cron": "^3.0.2",
+    "serve-static": "^1.15.0",
+    "socket.io": "^4.5.2",
+    "tailwindcss": "^3.1.8",
+    "tar": "^6.1.11"
+  },
+  "devDependencies": {
+    "connect-livereload": "^0.6.1",
+    "grunt": "^1.5.3",
+    "grunt-cli": "^1.4.3",
+    "grunt-contrib-clean": "^2.0.1",
+    "grunt-contrib-copy": "^1.0.0",
+    "grunt-contrib-cssmin": "^4.0.0",
+    "grunt-contrib-htmlmin": "^3.1.0",
+    "grunt-contrib-uglify": "^5.2.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git://github.com/wadolsh/bridge.git"
+  },
+  "author": "wadolsh",
+  "license": "BSD-2-Clause",
+  "bugs": {
+    "url": "https://github.com/wadolsh/bridge/issues"
+  }
+}

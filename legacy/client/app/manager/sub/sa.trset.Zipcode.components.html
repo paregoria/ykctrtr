@@ -1,0 +1,150 @@
+<body>
+
+<template id="trset-Zipcode">
+  <style id="style-trset-Zipcode">
+    .trset-Zipcode .dropzone {
+      /*border: 1px solid #cccccc;*/
+      border: 4px solid #00897B;
+      width:  calc(100% - 8px);
+      height: 100px;
+    }
+    .trset-Zipcode .sampleTable {
+      width: 100%;
+      overflow-x: auto;
+      display: inline-block;
+    }
+    .trset-Zipcode .regButton {
+      float: right;
+      margin-left: 10px;
+      background-color: #80CBC4;
+    }
+  </style>
+  ##
+  var headerReflash = data.headerReflash;
+  headerReflash('', '郵便番号更新');
+  
+  var jsonDataArry = null;
+  var dropEvent = {
+    click: function(e) {
+      console.log('click');
+    },
+    change: function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      fileLoad(e.target.files[0]);
+    },
+    drop: function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      var files = e.dataTransfer.files;
+      e.target.files = files;
+      fileLoad(files[0]);
+    },
+    dragover: function(e) {
+      event.preventDefault();
+    }
+  };
+  var fileLoad = function(file) {
+    var reader = new FileReader(); 
+    reader.onload = function() {
+      var lineArr = reader.result.replace(/\"/g, '').split('\n');
+      jsonDataArry = lineArr.map(function(str) {
+        var item = str.split(',');
+        return item.length == 1 ? null : {
+          "_id": item[0] + item[2],
+        	"city_id": item[0],
+        	//"old_zip": item[1],
+        	"zip": item[2].substring(0, 3) + '-' + item[2].substring(3),
+        	"ken_furi": item[3],
+        	"city_furi": item[4],
+        	"town_furi": item[5],
+        	"ken_name": item[6],
+        	"city_name": item[7],
+        	"town_name": item[8]
+        }
+      }).filter(Boolean);
+      totalCount.reflash({label: 'Total Count: ' + jsonDataArry.length});
+      var sampleData = lineArr.slice(0, 10).map(function(str) {
+        var item = str.split(',');
+        return [item[0] + item[2], item[0], item[2].substring(0, 3) + '-' + item[2].substring(3), item[3], item[4], item[5], item[6], item[7], item[8]];
+      });
+      sampleTable.reflash({items: sampleData});
+    };
+    reader.onerror = function(e) {
+      //var result = $('#result');
+      //result.html('');
+      //for (var key in reader.error) {
+        //result.append(key + '=' + reader.error[key] + '<br>');
+      //}
+    };
+    //reader.readAsDataURL(file);
+    reader.readAsText(file, 'Shift_JIS');
+  }
+  var sampleTable = null;
+  var totalCount = null;
+  ##
+  <div class="trset-Zipcode">
+    <a href="https://www.post.japanpost.jp/zipcode/dl/oogaki-zip.html" target="_blank">郵便番号CSVダウンロードページ</a>
+    <input type='file' class="dropzone" data-bridge-event="##:dropEvent##">
+      <p>ダウンロードしたCSVをここに投入してください。</p>
+    </input>
+    ##%tmpl.mdl.Chip({label: 'Sample Data'})##
+    ##%totalCount = tmpl.mdl.Chip({label: 'Total Count: 0'})##
+    ##%tmpl.mdl.Chip({label: '追加で登録', type: 'button', class: 'regButton', event: function() {
+      if (!jsonDataArry) {
+        alert('登録可能なデータがありません。CSVをロードしてから登録を実装してください。');
+        return;
+      } else if (!confirm('既存「住所-郵便番号」データにロードしたデータを追加で登録します。よろしいでしょうか？')) {
+        return;
+      }
+
+      conn.zipcode.reset()
+          .reqInsert('insert', jsonDataArry)
+          .request(function(result) {
+        alert('登録が完了しました。 count = ' + result.insert.result.n);
+      });
+    }})##
+    ##%tmpl.mdl.Chip({label: 'クリーン登録', type: 'button', class: 'regButton', event: function() {
+      if (!jsonDataArry) {
+        alert('登録可能なデータがありません。CSVをロードしてから登録を実装してください。');
+        return;
+      } else if (!confirm('既存「住所-郵便番号」データをすべて削除してからロードしたデータを登録します。よろしいでしょうか？')) {
+        return;
+      }
+
+      conn.zipcode.reset()
+                  .reqDelete('clear', '*')
+                  .reqInsert('insert', jsonDataArry)
+                  .request(function(result) {
+        if (result.insert.result.ok == 1) {
+          alert('登録が完了しました。 count = ' + result.insert.result.n);
+        }
+      });
+
+    }})##
+    ##%sampleTable = tmpl.mdl.Table({
+        class: "sampleTable",
+        shadow: 2,
+        //options: ['selectable'],
+        tbodyOptions: [['non-numeric'], ['non-numeric'], ['non-numeric'], ['non-numeric'], ['non-numeric'], ['non-numeric'], ['non-numeric'], ['non-numeric']],
+        thead: [
+          '_id',
+          'city_id',
+          'zip',
+          'ken_furi',
+          'city_furi',
+          'town_furi',
+          'ken_name',
+          'city_name',
+          'town_memo'
+        ].map(function(name) {
+          return {label: name, options: ['non-numeric']}
+        }),
+        //tbody: []
+    })##
+  </div>
+</template>
+
+</body>

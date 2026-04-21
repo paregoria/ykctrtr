@@ -1,0 +1,224 @@
+<body>
+
+<template id="trset-Base">
+  <style id="style-trset-Base">
+    .trset-Base .trset-TypeMenu {
+      height: 100%;
+      width: 100%;
+      background-color: #555555;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .trset-Base .mdl-layout__header {
+      min-height: 44px;
+    }
+    .trset-Base .mdl-layout__header button {
+      /*border: 1px solid;*/
+      margin-right: 0px;
+      margin: 0px;
+      padding: 0px 8px;
+      height: 28px;
+      line-height: 28px;
+    }
+    .trset-Base .mdl-layout__header-row {
+      background-color: #546E7A;
+      color: white;
+      height: 44px;
+      line-height: 44px;
+    }
+    .trset-Base .mdl-layout__header .mdl-layout__drawer-button {
+      background-color: #546E7A;
+      margin: 0px;
+      height: 44px;
+      line-height: 50px;
+    }
+    .trset-Base .mdl-layout__drawer {
+      background-color: #37474f !important;
+      color: white;
+    }
+    .trset-Base .mdl-layout__drawer .mdl-layout-title {
+      background-color: #263238 !important;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 16px;
+      height: 151px;
+    }
+    .trset-Base .mdl-navigation {
+      background-color: #37474f !important;
+      height: 42px;
+    }
+    .trset-Base .mdl-navigation .mdl-navigation__link {
+      color: #78909c;
+    }
+    .trset-Base .mdl-navigation .mdl-navigation__link:hover {
+      background-color: #00BCD4;
+      color: #37474F;
+    }
+    .trset-Base .mdl-layout__content {
+      background-color: #f5f5f5 !important;
+    }
+    .trset-Base .main-layout > header .mdl-layout__header-row .mdl-layout-title {
+      width: 100%;
+    }
+    .trset-Base .main-layout > header .mdl-layout__header-row .header {
+      text-align: end;
+      font-size: 14px;
+    }
+    .trset-Base .main-layout > header .mdl-layout__header-row .header .mdl-button {
+      margin-left: 10px;
+    }
+    .trset-Base .main-layout > header .mdl-layout__header-row .header .title {
+      text-align: start;
+      line-height: 36px;
+      float: left;
+    }
+    .trset-Base .main-layout > header .mdl-layout__header-row .header .controlArea {
+      float: right;
+    }
+    .trset-Base .main-layout .main-first-content {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .trset-Base .main-layout .main-first-content button {
+      width: 100%;
+      margin: 5px 0px 8px 0px;
+      font-size: 24px;
+    }
+  </style>
+  ##
+  window.comp = {
+    snackbar: tmpl.mdl.Snackbar({base: settingSetting.snackbar}),
+  }
+  var headerReflash = function(title, control) {
+    var titleDiv = tmpl.br.Div({class: 'title', content: title});
+    var controlDiv = tmpl.br.Div({class: 'control', content: control});
+    header.reflash({content: [titleDiv, controlDiv]});
+  }
+  var menuSelectFunc = function(tmpl) {
+    return function(e) {
+      layout.content(tmpl({headerReflash: headerReflash}));
+    }
+  }
+  var header = tmpl.br.Div({class: 'header', content: 'SERVICE APP SETTING'});
+  var layout = null;
+  ##
+  <div class="trset-Base">
+      ##%layout = tmpl.mdl.Layout({
+        class: 'main-layout',
+        options: ['fixed-header'],
+        header: {
+          title: header,
+          //options: ['scroll'],
+          /*
+          navigationLinks: [
+            {label: 'Link'},
+            {label: 'Link'},
+            {label: 'Link'},
+            {label: 'Link'}
+          ]
+          */
+        },
+        drawer: {
+          title: 'MENU',
+          navigationLinks: [
+            {label: 'データバックアップ', event: menuSelectFunc(tmpl.trset.DbBackup)},
+            {label: 'DBステータス', event: menuSelectFunc(tmpl.trset.DbStatus)},
+            {label: '区域カード管理', event: menuSelectFunc(tmpl.trset.Trtr)},
+            {label: '検索', event: menuSelectFunc(tmpl.trset.Search)},
+            {label: 'ユーザー管理', event: menuSelectFunc(tmpl.trset.User)},
+            {label: 'アプリ設定', event: menuSelectFunc(tmpl.trset.AppSetting)},
+            {label: 'データツール', event: menuSelectFunc(e => {
+              headerReflash('データツール');
+              return tmpl.stats.Run({type: 'manager', isImport: true});
+            })},
+            {label: '区域カード調整', event: menuSelectFunc(tmpl.trset.FilenoEditor)},
+            {label: '区域カード調整GEO', event: menuSelectFunc(tmpl.trset.GeoFilenoEditor)},
+            {label: '郵便番号更新', event: menuSelectFunc(tmpl.trset.Zipcode)},
+            {label: 'メイン画面', icon: 'exit_to_app', event: function() {
+              location.href = "../";
+            }},
+          ]
+        },
+        content: tmpl.br.Div({class: 'main-first-content', content: [
+          tmpl.mdl.Button({label: 'データバックアップ', options: ['raised', 'accent'], event: menuSelectFunc(tmpl.trset.DbBackup)}),
+          tmpl.mdl.Button({label: 'DBステータス', options: ['raised', 'accent'], event: menuSelectFunc(tmpl.trset.DbStatus)}),
+          tmpl.mdl.Button({label: '区域カード管理', options: ['raised', 'colored'], event: menuSelectFunc(tmpl.trset.Trtr)}),
+          tmpl.mdl.Button({label: '検索', options: ['raised', 'colored'], event: menuSelectFunc(tmpl.trset.Search)}),
+          tmpl.mdl.Button({label: 'アプリ設定', options: ['raised', 'colored'], event: menuSelectFunc(tmpl.trset.AppSetting)}),
+          tmpl.mdl.Button({label: 'データツール', options: ['raised', 'colored'], event: menuSelectFunc(e => {
+              headerReflash('データツール');
+              return tmpl.stats.Run({type: 'manager', isImport: true});
+            })}),
+        ]})
+      })##
+      ##%comp.snackbar##
+  </div>
+</template>
+
+
+
+<template id="trset-">
+  <style id="style-trset-">
+    .trset- {
+
+    }
+  </style>
+  ##
+  ##
+  <div class="trset-">
+
+  </div>
+</template>
+</body>
+
+
+	"_id": 210000000,
+	"ken_id": 14,
+	"city_id": 14131,
+	"town_id": 141310000,
+	"zip": "210-0000",
+	"office_flg": 0,
+	"delete_flg": 0,
+	"ken_name": "神奈川県",
+	"ken_furi": "カナガワケン",
+	"city_name": "川崎市川崎区",
+	"city_furi": "カワサキシカワサキク",
+	"town_name": "",
+	"town_furi": "　",
+	"town_memo": "（該当なし）",
+	"kyoto_street": "",
+	"block_name": "",
+	"block_furi": "",
+	"memo": "",
+	"office_name": "",
+	"office_furi": "",
+	"office_address": "",
+	"new_id": ""
+
+
+	"city_id": 14131,
+	"old_zip": "",
+	"zip": "210-0000",
+	"ken_furi": "",
+	"city_furi": "",
+	"town_furi": "",
+	"ken_name": "",
+	"city_name": "",
+	"town_memo": "",
+	a,
+	b,
+	c,
+	d,
+	e,
+	f
+
+
+
+
+
+

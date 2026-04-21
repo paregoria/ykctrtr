@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>
+
+    </title>
+    <style type="text/css" media="screen">
+        body {
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body>
+    <template id="tm-test0">
+        ##
+        console.log('run');
+
+        var test2 = bridge.tmpl('tm-test2')({word1: 'aaa', word2: 'bbb', event: function() {
+        console.log('click');
+        test2.reflash({word1: 'DDD'});
+        }});
+        var test1 = bridge.tmpl('tm-test1')({content: [test2]});
+
+        console.log(test1);
+        ##
+        <div id="base">
+            ##%test1##
+        </div>
+    </template>
+
+
+    <template id="tm-test1">
+        ##%data.content##
+    </template>
+
+    <template id="tm-test2">
+        <style>
+            p {
+                color: orange;
+            }
+        </style>
+
+        <p>##=data.word1##</p>
+        <p>##=data.word2##</p>
+        <p>I'm in Shadow DOM. My markup was stamped from a template.</p>
+
+        <button type="button" data-event="##:data.event##">TEST</button>
+    </template>
+
+    <script type="text/javascript" src="lib/bridge/bridge.template.0.4.js"></script>
+    <script type="text/javascript" src="js/builder/bridgebuilder.js"></script>
+    <script type="text/javascript">
+        var bridgeBuilderConfig = {
+            builderName: 'bb',
+            repository: {
+                'default': 'direct',
+                server: {
+                    main: { url: 'http://157.7.133.77:3000/find' },
+                    direct: { url: 'js/builder/repository.json', method: 'GET' },
+                },
+                resourceSpecControlType: ['indexedDB', 'webStroage', 'nostore'],
+                resourceControlType: ['indexedDB', 'webStroage', 'nostore']
+            },
+            preLoadLib: null,
+        }
+        bridgeBuilder();
+
+        var html = bridge.tmplTool.addTmpls(document.body.innerHTML, false);
+        document.body.appendChild(html);
+
+        bridge.tmpl('tm-test0')({}, document.body);
+
+    </script>
+</body>
+
+</html>

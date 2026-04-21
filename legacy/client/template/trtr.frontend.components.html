@@ -1,0 +1,1411 @@
+<script>
+    var appendChild = HTMLElement.prototype.appendChild;
+    HTMLElement.prototype.appendChild = function (child) {
+        appendChild.call(this, child.element || child);
+    };
+</script>
+
+
+<link rel="import" href="/lib/bridge/template/bootstrap3/bridge.bootstrap3.components.html">
+<link rel="import" href="/lib/bridge/template/googleapis/maps/bridge.googleapis.map.components.html">
+<link rel="import" href="/template/d3js.components.html">
+
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.extend.components.html">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.components.html">
+
+<body>
+
+    <template id="brtr-help">
+        <div class="help">
+            <h3>更新履歴</h3>
+            <dl>
+                <dt>2016.2.16</dt>
+                <dd>中区、緑区の探し区域を個別区域に統合しました。
+                    <br> 【
+                    <i class="fa fa-list fa-fw"></i>リストビュー】に検索機能を追加しました。
+                    <br> 【
+                    <i class="fa fa-cog fa-fw"></i>&gt;<i
+                        class="fa fa-history fa-fw"></i>過去記録表示】がリストビューにも反映されるようにし���した。
+                    <br>モバイル端末での表示時に印刷ボタンを表示しないようにしました。
+                </dd>
+            </dl>
+            <h2>アプリの使い方</h2>
+            <p>このアプリは区域カードを電子機器でも参照するためのものです。地図にはGoogleMapの基本的な機能が備わっています。通常の地図モードの他、航空写真、ストリートビュー、白地図モードを選択できます。白地図モードは行政境界が分かりやすくなっています。
+            </p>
+            <p>区域カードを表示させるために、まず左上のメニューボタン<i class="fa fa-bars fa-fw"></i>を押してから、区域カードを指定してください。</p>
+            <h4>区域カードの種類</h4>
+            <dl>
+                <dt><i class="fa fa-map-marker fa-fw"></i>01-47 호별 구역</dt>
+                <dd>戸別訪問のための区域です。</dd>
+                <dt><i class="fa fa-cutlery fa-fw"></i>100/200 저녁 영업 가게 찾기</dt>
+                <dd>夜間営業の店舗です。昼間営業の店舗は戸別の区域に入っています。</dd>
+                <dt><i class="fa fa-newspaper-o fa-fw"></i>400 ゼンリン 지도 찾기</dt>
+                <dd>ゼンリン地図からピックアップした区域を実際に訪問して確認するための探し奉仕区域�����す。</dd>
+                <dt><i class="fa fa-crop fa-fw"></i>영역당 복합표시</dt>
+                <dd>指定した地域に含まれる区域カードをすべて表示させることができます。</dd>
+                <dt><i class="fa fa-user fa-fw"></i>기타</dt>
+                <dd>集合場所、王国会館の住所等、その他の便利な情報を参照することができます。</dd>
+            </dl>
+            <p>区域カードを指定すると、画面にマーカーピンが表示されます。各マーカーに振られている番号は各区域の通し番号で、印刷版の区域カードと対応しています。※訪問拒否には現在番号は振られていません。</p>
+            <p>区域の種類ごとにマーカーの色が分かれています。それぞれの意味については下記を参照してください。</p>
+            <h4>マーカー種別</h4>
+            <div id="help_markers">
+                ##var mapObj = data.mapObj;
+                for (var key in data.icons) {##
+                <div class="inlineblock">
+                    <img src="##=setIcon('', data.icons[key][0], '')##" width="19" height="33">&nbsp;##=key##
+                </div>
+                ##}##
+            </div>
+            <p>各マーカーをクリックすると詳細情報のウィンドウが開きます。「個人区域」や「間隔を開ける」などの注意事項は強調表示されますので注意してください。</p>
+            <p>マーカーをドラッグして移動することができますが、情報は反映されません。もしマーカーの位置が間違っていたらドラッグして正しい位置に移動した後、詳細情報ウィンドウに表示される新しい座標情報を区域係に知らせてください。
+            </p>
+
+        <h3>アイコン説明</h3>
+        <p>メニューバーの他のアイコンは付加機能を提供するものです。</p>
+        <dl class="help">
+            <dt><i class="fa fa-bars fa-fw"></i>&nbsp;메뉴</dt>
+            <dd>メニューボタンです。このボタンを押して区域カードを選択すると地図が表示されます。</dd>
+            <dt><i class="fa fa-print fa-fw"></i>&nbsp;인쇄</dt>
+            <dd>現在開いている区域カードを印刷するための画面に移動します。区域担当者のための機能です。PC専用になります。</dd>
+            <dt><i class="fa fa-list fa-fw"></i>&nbsp;목록</dt>
+            <dd>現在表示されている区域カードの家を一覧表示します。各区域をクリックすると、その区域に中心が移動します。</dd>
+            <dt><i class="fa fa-refresh fa-fw"></i>&nbsp;복귀</dt>
+            <dd>画面を全体表示に戻します。</dd>
+            <dt><i class="fa fa-cog fa-fw"></i>&nbsp;설정</dt>
+            <dd>設定画面を開きます。</dd>
+            <dt><i class="fa fa-question fa-fw"></i>&nbsp;도움말</dt>
+            <dd>このヘルプを開きます。</dd>
+        </dl>
+        <h3>設定画面</h3>
+        <p>設定画面では地図の表示をカスタマイズできます。</p>
+        <dl class="help">
+            <dt><i class="fa fa-history fa-fw"></i>&nbsp;과거 기록</dt>
+            <dd>過去の記録を点で表示します。以前会衆で訪問したことのある区域のうち、現在は日本語や他の言語で訪問されているものがこれに該当します。</dd>
+            <dt><i class="fa fa-spinner fa-fw"></i>&nbsp;마커 투명</dt>
+            <dd>マーカーを半透明にします。集合住宅など、同じ建物に複数の区域が存在する場合にそれを識別するのに助けに���ります。</dd>
+            <dt><i class="fa fa-area-chart fa-fw"></i>&nbsp;회중 구분</dt>
+            <dd>会衆区分をオーバーレイ表示します。現在わかっている範囲での日本語会衆の境界線を表示させることができます。</dd>
+            <dt><i class="fa fa-bus fa-fw"></i>&nbsp;현재 교통</dt>
+            <dd>現在の交通状況を表示します。</dd>
+            <dt><i class="fa fa-map-marker fa-fw"></i>&nbsp;GPS</dt>
+            <dd>現在位置を表示させます。ONになっている間、画面は自動で移動します。</dd>
+            <dt><i class="fa fa-crosshairs fa-fw"></i>&nbsp;중심 표시</dt>
+            <dd>画面の中心にカーソルを表示します。</dd>
+            <dt><i class="fa fa-undo fa-fw"></i>&nbsp;초기화</dt>
+            <dd>アプリデータをすべてリセットして最新の情報に更新します。通常は自動で区域が更新されますので、このボタンを押す必要はありません。</dd>
+        </dl>
+    </div>
+</template>
+
+    <template id="brtr-loginForm">
+        <div class="panel panel-default" id="login_form">
+            <div class="panel-body">
+                <form>
+                    <div class="form-group">
+                        <label for="login_id">ID</label>
+                        <input type="text" class="form-control" id="login_id" name="login_id" placeholder="ID"
+                            data-bridge-event="##:{keyup: function(e, edata) {
+                        if (e.keyCode == 13) data.doLogin();
+                    }}##">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">パスワード</label>
+                        <input type="password" class="form-control" id="password" name="password" placeholder="パスワード"
+                            data-bridge-event="##:{keyup: function(e, edata) {
+                        if (e.keyCode == 13) data.doLogin();
+                    }}##">
+                    </div>
+                </form>
+                <button type="button" class="btn btn-primary" data-bridge-event="##:data.doLogin##">ログイン</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="brtr-infoWindow">
+        ##
+        var place = data.place;
+        place.infotext = place.fileno + place.serial + place.name + place.addr + place.addr2 + place.tel + place.notice
+        + place.description;
+        ##
+        <div class="infowin">
+            <div class="fileno">No.##=place.fileno## - ##=place.serial## (##=place.class##)</div>
+            <div class="infotext">
+                <div class="id"><span style="float:left;color:blue;">UID:##=place.uid##</span> OID:##=place._id##</div>
+                <div class="##=place.name ? '' : 'no'##name">##=(place.name) ? place.name : '(이름이 없음)'##</div>
+                <div class="addr">##=place.cityward + ' ' + place.address##</div>
+                <div class="addr2">##=place.address2##</div>
+                <div class="tel">##=place.tel##</div>
+                <div class="right notice">##=place.notice##</div>
+                <div class="desc right">##=place.description##</div>
+                <div class="latLng">
+                    <span class="originalLatLng">( ##=place.lat##, ##=place.lng## )</span>
+                    <span class="presentLatLng"></span>
+                </div>
+                <div class="link">
+                    ##var imgurl = 'https://maps.googleapis.com/maps/api/staticmap?markers=color:blue%7C' + place.lat +
+                    ',' + place.lng + '&size=574x440&maptype=roadmap&language=ko&scale=2';##
+                    <a href="##=imgurl##" target="_blank">IMG</a>&nbsp;/&nbsp;
+                    <!--a href="http://ykcform.herokuapp.com/findservice.html#_id/##=place.id##" target="_blank">찾기 앱</a>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;-->
+                    <!--<a href="https://chart.googleapis.com/chart?cht=qr&chs=256x256&chl=##=encodeURIComponent(imgurl)##" target="_blank">QRCODE</a>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;-->
+                    <!--<a href="https://docs.google.com/forms/d/16GW10Zzt90Vs_cAnb2Ud_6FKTWxm0pl2FRBW6I6nMVE/viewform?entry_914839141=##=encodeURIComponent(place.addr)##%20##=encodeURIComponent(place.addr2)##&entry_2136660194=##=encodeURIComponent(place.name)##&entry_1186272697=##=encodeURIComponent(place.tel)##&entry_1966012863=##=encodeURIComponent(place.desc)##&entry_1895162964=##=place.fileno##&entry_1088159653=##=place.serial##&entry_180980879=##=place.lat##&entry_2015123091=##=place.lng##&entry_444630599=##=encodeURIComponent(place.cong)##&entry_2032391688=##=encodeURIComponent(place.cls)##" target="_blank">FORM</a>-->
+                    <a href="#" onclick="openEditor('##=place._id##');">FORM</a>&nbsp;/&nbsp;
+                    <a href="#"
+                        onclick="openVisit('##=place._id##', '##=place.fileno + ' - ' + place.serial##');">VISIT</a>
+                </div>
+            </div>
+            <div class="zoomcontrol">
+                <a
+                    onClick="zoomRel(mainMapObj.map, parseFloat('##=place.lat##'), parseFloat('##=place.lng##'), -1)">&lt;&lt;</a>&nbsp;&nbsp;&nbsp;
+                <a onClick="">RESET</a>&nbsp;
+                <i class="fa fa-search-plus"></i>&nbsp;
+                <a
+                    onClick="zoomAbs(mainMapObj.map, parseFloat('##=place.lat##'), parseFloat('##=place.lng##'), 19)">FOCUS</a>&nbsp;&nbsp;&nbsp;
+                <a
+                    onClick="zoomRel(mainMapObj.map, parseFloat('##=place.lat##'), parseFloat('##=place.lng##'), 1)">&gt;&gt;</a>
+            </div>
+            <div class="shareto link">アプリで開く&nbsp;
+                <span class="sharetoicon"><a href="http://maps.google.com/maps?q=##=place.lat##,##=place.lng##"
+                        target="_blank"><i class="fa fa-android" title="Android"></i></a></span>
+                <!--<span class="sharetoicon"><a href="http://map.yahoo.co.jp/maps?lat=##=place.lat##&lon=##=place.lng##" target="_blank"><span title="Yahoo!">Y!</span></a></span>-->
+                &nbsp;&nbsp;
+                <span class="sharetoicon">
+                    <a href="comgooglemaps-x-callback://?q=##=place.lat##,##=place.lng##&zoom=17&x-success=##=location.href##&fileno=##=place.fileno##&x-source=Safari"
+                        target="_blank">
+                        <i class="fa fa-apple" title="iOS"></i></a>
+                </span>
+            </div>
+        </div>
+    </template>
+    <template id="brtr-infoPanel">
+        ##
+        var mapObj = data.mapObj;
+        var place = data.place;
+        place.infotext = place.fileno + place.serial + place.name + place.addr + place.addr2 + place.tel + place.notice
+        + place.description;
+
+        function getMobileOperatingSystem() {
+        var userAgent = navigator.userAgent || navigator.vendor || window.opera;
+        if (/android/i.test(userAgent)) {
+        return "Android";
+        }
+        if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) {
+        return "iOS";
+        }
+        return "unknown";
+        }
+
+        ##
+        <div class="brtr-infoPanel">
+            <div class="infoPanel-text">
+                <div>
+                    <div style="width: 50%; float: left;">
+                        <h4>No.##=place.fileno## - ##=place.serial## (##=place.class##)</h4>
+                    </div>
+                    <div style="width: 10%; float: right;">
+                        <span class="sharetoicon" data-bridge-event="##:function(e, edata, tmplElem) {
+                        place.marker.setAnimation(null);
+                        document.getElementById('map-wrapper').parentElement.classList.remove('infoPanel_open');
+                        google.maps.event.trigger(mapObj.map, 'resize');
+                        sessionStorage.removeItem('selectedUid');
+                    }##">
+                            <i class="fa fa-close" title="Close"></i>
+                        </span>
+                    </div>
+                    <div style="width: 40%; float: right;">
+                        <div class="id"><span style="color:blue;">UID:##=place.uid##</span> <!--OID:##=place._id## -->
+                        </div>
+                        <div class="latLng">
+                            <span class="originalLatLng">( ##=place.lat##, ##=place.lng## )</span>
+                            <span class="presentLatLng"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="infotext" style="clear: both;">
+                    <div style="width: 40%; float: left;">
+                        <div class="##=place.name ? '' : 'no'##name">##=(place.name) ? place.name : '(이름이 없음)'##</div>
+                    </div>
+                    <div style="width: 60%; float: right;">
+                        <div class="addr">##=place.cityward + ' ' + place.address##</div>
+                        <div class="addr2">##=place.address2##</div>
+                    </div>
+
+                    <div class="tel" style="clear: both;">##=place.tel##</div>
+                    <div class="right notice">##=place.notice##</div>
+                    <div class="desc right">##=place.description##</div>
+                    <div class="btn-group btn-group-justified" role="group">
+                        <a href="#" class="btn btn-default btn-info"
+                            onClick="zoomAbs(mainMapObj.map, parseFloat('##=place.lat##'), parseFloat('##=place.lng##'), 19)">FOCUS</a>
+                        ##if(getMobileOperatingSystem() == 'iOS') {##
+                        <a class="btn btn-default btn-success"
+                            href="comgooglemaps-x-callback://?q=##=place.lat##,##=place.lng##&zoom=17&x-success=##=location.href##&fileno=##=place.fileno##&x-source=Safari"
+                            target="_blank">
+                            ##} else {##
+                            <a class="btn btn-default btn-success"
+                                href="http://maps.google.com/maps?q=##=place.lat##,##=place.lng##" target="_blank">
+                                ##}##
+                                <i class="fa fa-map-o" title="Open Map"></i> MAP
+                            </a>
+                            <a href="#" class="btn btn-default btn-primary"
+                                onclick="openEditor('##=place._id##');">FORM</a>
+                            <a href="#" class="btn btn-default btn-info"
+                                onclick="openVisit('##=place._id##', '##=place.fileno + ' - ' + place.serial##');">VISIT</a>
+                    </div>
+                </div>
+            </div>
+            ##
+            var loadGraph = function(target, edata, tmplElem) {
+            trtrVisitConn.reqAggregate('result', [
+            { $match: { trtr_id: place._id } }
+            , {$group: {
+            //_id : {visit_date: {$substr: ["$visit_date", 11, 5]}, visit_result: "$visit_result"},
+            _id : {visit_date: {$substr: ["$visit_date", 11, 5]}, visit_result: "$visit_result", visit_week_day:
+            "$visit_week_day"},
+            count: { $sum : 1} }}
+            , { $sort : { _id : 1 } }]).request(function(data) {
+
+            var parms = {};
+            (data.result || []).forEach(function(obj) {
+            var parm = parms[obj._id.visit_date];
+            if (!parm) {
+            parm = {key: obj._id.visit_date};
+            parms[obj._id.visit_date] = parm;
+            }
+            parm[obj._id.visit_result + obj._id.visit_week_day] = obj.count;
+            });
+            var datas = [];
+            Object.keys(parms).forEach(function(key) {
+            datas.push(parms[key]);
+            });
+
+            target.appendChild(tmpl.brd3d.Graph01({
+            label: '訪問記録 <span class="graphColor" style="background-color: #e3008c;">○</span>'
+            + '&nbsp;<span class="graphColor" style="background-color: #a6a6a6;">×</span>',
+            datas: datas,
+            margin: {top: 25, right: 30, bottom: 40, left: 30},
+            gHeight: Math.max(0, target.offsetHeight - 50), gWidth: Math.max(800, target.offsetWidth - 50),
+            keys: ['○1', '○2', '○3', '○4', '○5', '○6', '○0', '×1', '×2', 'x3', '×4', '×5', '×6', '×0'],
+            //gHeight: Math.max(0, window.innerHeight - 190), gWidth: Math.max(2000, window.innerWidth - 50),
+            gColor:[
+            "#880E4F", "#AD1457", "#C2185B", "#D81B60", "#E91E63", "#EC407A", "#F06292",
+            "#263238", "#37474F", "#455A64", "#546E7A", "#607D8B", "#78909C", "#90A4AE"
+            ]
+
+            }).element);
+            });
+            }
+            ##
+            <div class="infoPanel-graph" data-bridge-load="##:loadGraph##"></div>
+        </div>
+    </template>
+
+    <template id="brtr-folder">
+        <ul>
+            ##foldersMeta.forEach(function(folder) {##
+            <li><span><i class="fa ##=folder.icon## fa-fw"></i>##=folder.label##</span>
+                <ul>
+                    ##if (folder.subFolders) folder.subFolders.forEach(function(subFolder) {
+                    if (!subFolder.fileno) {##
+                    <li class="mm-divider">##=subFolder.label##</li>
+                    ##} else {##
+                    <li data-bridge-event="##:function(e, folderData) {
+                        localStorage.removeItem('wayptsStart');
+                        localStorage.removeItem('wayptsEnd');
+                        localStorage.removeItem('placeCheckStatus');
+                        filenoSelectForTRTR(data.mapObj, folderData);
+                    }::subFolder##"><a href="#"><i
+                                class="fa ##=subFolder.icon || 'fa-file'## fa-fw"></i>##=subFolder.fileno +
+                            subFolder.label##</a></li>
+                    ##}
+                    });##
+                </ul>
+            </li>
+            ##});##
+        </ul>
+    </template>
+
+
+    <template id="brtr-searchData">
+        <style type="text/css">
+            #search .mm-title,
+            .mm-counter {
+                color: #f90 !important;
+            }
+        </style>
+        ##data.items.forEach(function(place) {##
+        <li>
+            <span><i class="fa ##=place.icon||'fa-file'## fa-fw"></i>##=place.fileno##-##=place.serial##
+                ##=place.searchLabel##</span>
+            <ul>
+                <li style="text-align:center;" data-bridge-event="##:function(e, edata) {
+                var callback = function(folderData, list) {
+                    var target = list.find(function(obj) {
+                        return obj._id == place._id;
+                    });
+                    google.maps.event.trigger(target.marker, 'click');
+                    mainMapObj.legacy = mainMapObj.toggleConfig['tglLegacy'] ? true : false;
+                };
+                mainMapObj.selected = {fileDataList: [place]};
+                mainMapObj.legacy = true;
+                markerLoadEvent(mainMapObj, callback);
+                /*
+                if (!mainMapObj.toggleConfig.tglIndexDB) {
+                    trtr_db.conn.reset()
+                            .reqList('reqList', {fileno: place.fileno})
+                            .request(function(result, textStatus) {
+                        mainMapObj.selected = {fileno: place.fileno, fileDataList: result.reqList};
+                        mainMapObj.legacy = true;
+                        markerLoadEvent(mainMapObj, callback);
+                    });
+                } else {
+                    mainMapObj.selected = {fileno: place.fileno};
+                    markerLoadEvent(mainMapObj, callback);
+                }
+                */
+            }::place##"><span style="color:#2488D8;font-weight:bold;">マップ表示</span></li>
+                ##Object.keys(place).forEach(function(key) {##
+                <li><span>##=key##</span><em class="Counter">##=place[key]##</em></li>
+                ##});##
+            </ul>
+        </li>
+        ##});##
+    </template>
+
+
+    <template id="brtr-config">
+        <ul>
+            <li class="mm-divider">관련 APP</li>
+            <!--
+    <li>
+        <em class="Counter"></em>
+        <span><i class="fa fa-link fa-fw"></i> <a href="/find_FSV.html">새로운 구역 등록: 호별중 찾은 구역</a></span>
+    </li>
+    -->
+            <li>
+                <em class="Counter"></em>
+                <span><i class="fa fa-link fa-fw"></i> <a href="/find_FS201706.html">새로운 구역 등록: ゼンリンFS201706</a></span>
+            </li>
+            <li class="mm-divider">MAP 관련</li>
+            ##
+            var mapObj = data.mapObj;
+            var map = mapObj.map;
+            var log = mapObj.log;
+
+            var trafficLayer = new google.maps.TrafficLayer();
+            var kmlLayer = new google.maps.KmlLayer({
+            url: 'http://157.7.133.77:8182/cong.kml',
+            preserveViewport: true,
+            zIndex: 2
+            });
+
+            //中心表示用マーカー
+            var centerCross = new google.maps.Marker({
+            clickable: true,
+            draggable: false,
+            icon: {
+            url: 'img/cross_marker.gif',
+            size: new google.maps.Size(79, 79),
+            scaledSize: new google.maps.Size(31, 31),
+            anchor: new google.maps.Point(16, 16)
+            },
+            //map: map,
+            opacity: 0.8,
+            //position: defaultLocation,
+            zIndex: 7
+            });
+
+            google.maps.event.addListener(centerCross, 'click', function () {
+            var pos = map.getCenter();
+            zoomAbs(map, pos.lat(), pos.lng(), 21);
+            });
+
+            //各操作終了時イベント
+            google.maps.event.addListener(map, 'idle', function () {
+            var pos = map.getCenter();
+            centerCross.setPosition(pos);
+            });
+
+            //現在地表示用マーカーheading
+            var presentArrow = new google.maps.Marker({
+            clickable: false,
+            draggable: false,
+            icon: {
+            path: google.maps.SymbolPath.FORWARD_OPEN_ARROW,
+            fillColor: "#04f",
+            fillOpacity: 1,
+            scale: 2,
+            anchor: {
+            x: 0,
+            y: 10
+            },
+            rotation: 0,
+            strokeColor: "#fff",
+            strokeOpacity: 1,
+            strokeWeight: 0
+            },
+            //map: map,
+            opacity: 0.8,
+            //position: defaultLocation,
+            zIndex: 6
+            });
+
+            //現在地表示用マーカー
+            var presentMarker = new google.maps.Marker({
+            clickable: false,
+            draggable: false,
+            icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            fillColor: "#04f",
+            fillOpacity: 1,
+            scale: 10,
+            strokeColor: "#fff",
+            strokeOpacity: 1,
+            strokeWeight: 2
+            },
+            //map: map,
+            opacity: 0.8,
+            //position: defaultLocation,
+            zIndex: 5
+            });
+
+            //現在地表示用マーカー
+            var presentMarker2 = new google.maps.Marker({
+            clickable: false,
+            draggable: false,
+            icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            fillColor: "#66d",
+            fillOpacity: 0.5,
+            scale: 18,
+            size: 10,
+            strokeColor: "#fff",
+            strokeOpacity: 1,
+            strokeWeight: 0
+            },
+            //map: map,
+            opacity: 0.8,
+            //position: defaultLocation,
+            zIndex: 4
+            });
+
+            var presentCircle = new google.maps.Circle({
+            //center: defaultLocation,
+            clickable: false,
+            fillColor: "#66d",
+            fillOpacity: 0.1,
+            //map: map,
+            radius: 25,
+            strokeColor: "#88d",
+            strokeOpacity: 0.2,
+            strokeWeight: 1,
+            zIndex: 3
+            });
+
+            var gpsMarkers = [presentMarker, presentArrow];
+            //var gpsMarkers = [presentMarker, presentMarker2, presentCircle, presentArrow];
+            var setGpsMarker = function(funcName, value) {
+            for (var i=0, size=gpsMarkers.length; i < size; i++) { if(gpsMarkers[i][funcName])
+                gpsMarkers[i][funcName](value); } } var geoLocationOK=function(position) { setGpsMarker('setMap', map);
+                presentLocation=new google.maps.LatLng(position.coords.latitude, position.coords.longitude);
+                setGpsMarker('setPosition', presentLocation); presentCircle.setCenter(presentLocation);
+                //map.setCenter(presentLocation); // var now=new Date(); // log( '@' + presentLocation.toString() + '['
+                + ("0"+now.getHours()).slice(-2) + ':' + ("0"+now.getMinutes()).slice(-2) + ':' +
+                ("0"+now.getSeconds()).slice(-2) + ']' + position.coords.heading ); mapObj.gpsPosition=presentLocation;
+                map.setZoom(17); log('GPS ENABLED'); } var geoLocationMsg=[ null, 'GeoLocation Error> PERMISSION_DENIED'
+                , 'GeoLocation Error> POSITION_UNAVAILABLE' , 'GeoLocation Error> TIMEOUT' , ]; var
+                geoLocationNG=function(e) { log(geoLocationMsg[e.code]); } mapObj.centerCross=centerCross;
+                mapObj.presentArrow=presentArrow; mapObj.presentMarker=presentMarker;
+                mapObj.presentMarker2=presentMarker2; var toggleEvent=function(e, key) {
+                mapObj.toggleConfig[key]=e.target.checked; localStorage.setItem('toggleConfig',
+                JSON.stringify(mapObj.toggleConfig)); }; var toggleConfigMeta={ tglLegacy: {label: '과거 기록' ,
+                icon: 'fa-history' , callback: function(e, key) { mapObj.legacy=mapObj.toggleConfig[key] ? true : false;
+                markerLoadEvent(mapObj); }}, tglOpaque: {label: '마커 투명' , icon: 'fa-spinner' , callback: function(e,
+                key) { var opacity=mapObj.opacity=mapObj.toggleConfig[key] ? 0.5 : 1; mapObj.markers.forEach(function
+                (m) { m.setOpacity(opacity); }); }}, tglKml: {label: '회중 구분' , icon: 'fa-area-chart' , callback:
+                function(e, key) { kmlLayer.setMap(mapObj.toggleConfig[key] ? map : null); }}, tglTraffic:
+                {label: '현재 교통' , icon: 'fa-bus' , callback: function(e, key) {
+                trafficLayer.setMap(mapObj.toggleConfig[key] ? map : null); }}, tglGeoloc: {label: 'GPS' ,
+                icon: 'fa-map-marker' , callback: function(e, key) { var isOn=mapObj.toggleConfig[key] ? map : null; if
+                (navigator.geolocation && isOn) { log('SEARCHING FOR GPS..');
+                mapObj.watchId=navigator.geolocation.watchPosition(geoLocationOK, geoLocationNG, mapObj.optGeoLoc); }
+                else { if (navigator.geolocation) navigator.geolocation.clearWatch(mapObj.watchId); mapObj.watchId=null;
+                setGpsMarker('setMap', null); delete mapObj.gpsPosition; log('GPS DISABLED'); } }}, tglCenter:
+                {label: '중심 표시' , icon: 'fa-crosshairs' , callback: function(e, key) {
+                centerCross.setMap(mapObj.toggleConfig[key] ? map : null); }} }
+                Array.prototype.forEach.call(Object.keys(toggleConfigMeta), function(key) { var
+                selected=toggleConfigMeta[key]; if (mapObj.toggleConfig[key]) selected.callback(null, key); ## <li><a><i
+                        class="fa ##=selected.icon## fa-fw"></i>&nbsp;##=selected.label##</a>
+                &lt;input id="##=key##" type="checkbox" class="Toggle" ##=mapObj.toggleConfig[key] ? 'checked' : ''##
+                data-bridge-event="##:[toggleEvent,selected.callback]::key##" /&gt;
+                </li>
+                ##});##
+                ##
+                var infoWindowSelect = function(e, edata, tmplElem) {
+                mapObj.toggleConfig['infoWindow'] = edata;
+                localStorage.setItem('toggleConfig', JSON.stringify(mapObj.toggleConfig));
+                tmplScope.infoText.innerText = e.target.innerText;
+                var api = $("#config").data( "mmenu" );
+                api.closeAllPanels();
+                }
+                var infoSetting = {infoWindow: 'Info Windows', infoPanel: 'Under Panel'};
+                ##
+                <li>
+                    <em class="Counter"
+                        data-bridge-scope-key="##:'infoText'##">##=infoSetting[mapObj.toggleConfig['infoWindow']]##</em>
+                    <span><i class="fa fa-comment-o fa-fw"></i>&nbsp;정보 표시 선택</span>
+                    <div id="locations" class="Panel">
+                        <ul>
+                            <li><span data-bridge-event="##:infoWindowSelect::'infoWindow'##">맵 윈도우</span></li>
+                            <li><span data-bridge-event="##:infoWindowSelect::'infoPanel'##">하단 패널</span></li>
+                        </ul>
+                    </div>
+                </li>
+                <li class="mm-divider">APP 관련</li>
+                <!--
+    <li><a class="" data-bridge-event="##:function(e, data) {
+        openEditor();
+    }##"><i class="fa fa-pencil fa-fw"></i>구역 추가</a></li>
+    -->
+                <li>
+                    <em class="Counter" data-bridge-scope-key="##:'viewportText'##">x ##=localStorage['viewport_scale']
+                        || 1##</em>
+                    <span><i class="fa fa-desktop fa-fw"></i> 화면크기 변경</span>
+                    ##%tmpl.brtr.Viewport({callback: function(value) {
+                    tmplScope.viewportText.innerText = 'x ' + value;
+                    var api = $("#config").data( "mmenu" );
+                    api.closeAllPanels();
+                    }})##
+                </li>
+                <li><a><i class="fa fa-download fa-fw"></i>&nbsp;IndexDB 사용</a>
+                    ##
+                    var toggleIndexDB = function(e, key) {
+                    var isOn = mapObj.toggleConfig[key] ? '' : 'none';
+                    lastDateIndexDB.style.display = isOn;
+                    rebuildIndexDB.style.display = isOn;
+                    };
+                    ##
+                    ###
+                    toggleIndexDB(null, 'tglIndexDB');
+                    ##
+                    &lt;input id="tglIndexDB" type="checkbox" class="Toggle" ##=mapObj.toggleConfig['tglIndexDB'] ?
+                    'checked' : ''## data-bridge-event="##:[toggleEvent, toggleIndexDB]::'tglIndexDB'##" /&gt;
+                </li>
+                <li data-bridge-var="##:lastDateIndexDB##"><a class="" data-bridge-event="##:function(e, data) {
+        dataUpdate();
+    }##"><i class="fa fa-refresh fa-fw"></i><span id="lastUpdateDate"></span></a></li>
+                <li data-bridge-var="##:rebuildIndexDB##"><a class="" data-bridge-event="##:function(e, data) {
+        if (confirm('全体情報の取得に時間がかかります。実行しますか？')) {
+            trtr_db.rebuild(log);
+        }
+    }##"><i class="fa fa-download fa-fw"></i> IndexDB 초기화</a></li>
+
+                <li><a class="" data-bridge-event="##:function(e, data) {
+        localStorage.clear();
+        trtr_setting_stroage.rebuild(log, function() {
+            location.reload();
+        });
+    }##"><i class="fa fa-undo fa-fw"></i> app 초기화</a></li>
+
+                <li><a class="" data-bridge-event="##:function(e, data) {
+        commonConn.reqExecMethod('reqExecLogout', 'logout').request(function(data) {
+            localStorage.removeItem('loginChecker');
+            //location.reload();
+            location.href = '/app'
+        });
+    }##"><i class="fa fa-sign-out fa-fw"></i> 로그아웃</a></li>
+
+        </ul>
+    </template>
+
+    <template id="brtr-Viewport">
+        ##
+        var min = (data.min || 50) - 1;
+        var max = data.max || 150;
+        var step = data.step || 5;
+        var callback = data.callback;
+        var setScale = function(value) {
+        var viewport = document.querySelector('meta[name="viewport"]');
+        viewport.content = 'width=device-width, initial-scale=' + value + ', maximum-scale=' + value + ',
+        user-scalable=no';
+        }
+        ##
+        <ul>
+            ##
+            var sv = 0;
+            var selected = false;
+            var value = localStorage['viewport_scale'] || 1;
+            setScale(value);
+            for (var i=max; i > min; i=i-step) {
+            sv = i / 100;
+            selected = value == sv;
+            ##
+            <li data-bridge-event="##:function(e, edata) {
+        var value = edata;
+        localStorage['viewport_scale'] = value;
+        setScale(value);
+        if (callback) callback(value);
+      }::sv##"><span>x ##=sv##</span></li>
+            ##}##
+        </ul>
+    </template>
+
+
+    <template id="brtr-Viewport1">
+        ##
+        var setScale = function(value) {
+        var viewport = document.querySelector('meta[name="viewport"]');
+        viewport.content = 'width=device-width, initial-scale=' + value + ', maximum-scale=' + value + ',
+        user-scalable=no';
+        }
+        ##
+        <select data-bridge-event="##:{change: function(e) {
+        var value = e.target.value;
+        localStorage['viewport_scale'] = e.target.value;
+        setScale(value);
+      }}##" id="viewport-scale" class="brui-Viewport ##=data.class##">
+            ##
+            var sv = 0;
+            var selected = false;
+            var value = localStorage['viewport_scale'] || 1;
+            setScale(value);
+            for (var i=150; i > 49; i=i-5) {
+            sv = i / 100;
+            selected = value == sv;
+            ##
+            &lt;option value="##=sv##" ##=selected ? 'selected="selected"' : ""##&gt;x ##=sv##&lt;/option&gt;
+            ##}##
+        </select>
+    </template>
+
+    <template id="brtr-tableList">
+        ##
+        var places = data.places;
+        var mapObj = data.mapObj;
+        var map = mapObj.map;
+        var directionsService = mapObj.directionsService = mapObj.directionsService || new
+        google.maps.DirectionsService;
+        var directionsDisplay = mapObj.directionsDisplay = mapObj.directionsDisplay || new
+        google.maps.DirectionsRenderer;
+        var wayptsStart = localStorage.getItem('wayptsStart');
+        wayptsStart = places.find(function(obj) {
+        return obj.serial == wayptsStart;
+        }) || (wayptsStart == 'GPS' ? {serial: 'GPS', positon: mapObj.gpsPosition} : undefined);
+
+        var wayptsEnd = localStorage.getItem('wayptsEnd');
+        wayptsEnd = places.find(function(obj) {
+        return obj.serial == wayptsEnd;
+        }) || (wayptsEnd == 'GPS' ? {serial: 'GPS', positon: mapObj.gpsPosition} : undefined);
+
+        var placeCheckStatus = JSON.parse(localStorage.getItem('placeCheckStatus') || '{}');
+        places.forEach(function(p) {
+        var hide = placeCheckStatus[p.serial];
+        if (hide != undefined) {
+        p.hide = hide;
+        p.hide ? p.marker.setMap(null) : p.marker.setMap(map);
+        }
+        });
+        ##
+        <style id="style-brtr-tableList">
+            .brtr-tableList .check-area {
+                line-height: 40px;
+            }
+
+            .brtr-tableList .controller-area .dropdown-menu {
+                min-width: 236px;
+                padding: 6px;
+                line-height: 40px;
+            }
+        </style>
+        <div class="brtr-tableList" id="list_table">
+            <div class="controller-area">
+                <div class="btn-toolbar" role="toolbar">
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-default" data-bridge-event="##:function(e) {
+                        if (!wayptsStart || !wayptsEnd) {
+                            alert('start, end를 선택 하세요.');
+                            return;
+                        }
+                        
+                        var origin = wayptsStart.positon ? wayptsStart.positon : new google.maps.LatLng(wayptsStart.lat, wayptsStart.lng);
+                        var destination = wayptsEnd.positon ? wayptsEnd.positon : new google.maps.LatLng(wayptsEnd.lat, wayptsEnd.lng);
+                        
+                        directionsDisplay.setMap(map);
+                        var wayptsPlace = [];
+                        var waypts = [];
+                        var wayptsPlaceSorted = data.wayptsPlaceSorted = [];
+                        places.forEach(function(p) {
+                            if (!!p.hide) return;
+                            wayptsPlace.push(p);
+                            waypts.push({
+                              location: new google.maps.LatLng(p.lat, p.lng),
+                              stopover: true
+                            });
+                        });
+                        directionsService.route({
+                            origin: origin,
+                            destination: destination,
+                            waypoints: waypts,
+                            optimizeWaypoints: true,
+                            travelMode: 'DRIVING'
+                        }, function(response, status) {
+                            if (status === 'OK') {
+                                directionsDisplay.setDirections(response);
+                                var route = response.routes[0];
+                                var waypoint_order = route.waypoint_order;
+                                waypoint_order.forEach(function(idx) {
+                                    wayptsPlaceSorted.push(wayptsPlace[idx]);
+                                });
+                                tmplScope.reflash();
+                            } else {
+                                window.alert('Directions request failed due to ' + status);
+                            }
+                        });
+                    }##">추천경로</button>
+                        <button type="button" class="btn btn-default" data-bridge-event="##:function(e) {
+                        directionsDisplay.setMap(null);
+                        delete data.wayptsPlaceSorted;
+                        tmplScope.reflash();
+                    }##">경로제거</button>
+
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-default dropdown-toggle" data-bridge-event="##:function(e) {
+                            e.target.parentElement.classList.toggle('open');
+                        }##">
+                                start: ##=(wayptsStart || {}).serial##
+                                <span class="caret"></span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-right">
+                                ##
+                                (places).forEach(function(p) {
+                                if (p.hide) return;
+                                ##
+                                <button type="button" class="btn btn-##=p != wayptsStart ? 'default' : 'primary'##"
+                                    data-bridge-event="##:function(e) {
+                                localStorage.setItem('wayptsStart', p.serial);
+                                tmplScope.reflash();
+                            }##">##=p.serial##</button>
+                                ##});##
+                                ##if (mapObj.gpsPosition) {##
+                                <button type="button"
+                                    class="btn btn-##=mapObj.gpsPosition != (wayptsStart || {}).positon ? 'default' : 'primary'##"
+                                    data-bridge-event="##:function(e) {
+                                localStorage.setItem('wayptsStart', 'GPS');
+                                tmplScope.reflash();
+                            }##">GPS</button>
+                                ##}##
+                            </div>
+                        </div>
+
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-default dropdown-toggle" data-bridge-event="##:function(e) {
+                            e.target.parentElement.classList.toggle('open');
+                        }##">
+                                end: ##=(wayptsEnd || {}).serial##
+                                <span class="caret"></span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-right">
+                                ##
+                                (places).forEach(function(p) {
+                                if (p.hide) return;
+                                ##
+                                <button type="button" class="btn btn-##=p != wayptsEnd ? 'default' : 'primary'##"
+                                    data-bridge-event="##:function(e) {
+                                localStorage.setItem('wayptsEnd', p.serial);
+                                tmplScope.reflash();
+                            }##">##=p.serial##</button>
+                                ##});##
+                                ##if (mapObj.gpsPosition) {##
+                                <button type="button"
+                                    class="btn btn-##=mapObj.gpsPosition != (wayptsEnd || {}).positon ? 'default' : 'primary'##"
+                                    data-bridge-event="##:function(e) {
+                                localStorage.setItem('wayptsEnd', 'GPS');
+                                tmplScope.reflash();
+                            }##">GPS</button>
+                                ##}##
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <br />
+            <div class="check-area">
+                ##(places).forEach(function(p) {##
+                <button type="button" class="btn btn-##=p.hide ? 'default' : 'primary'##" data-bridge-event="##:function(e) {
+                p.hide = !p.hide;
+                placeCheckStatus[p.serial] = p.hide;
+                localStorage.setItem('placeCheckStatus', JSON.stringify(placeCheckStatus));
+                //p.hide ? p.marker.setMap(null) : p.marker.setMap(map);
+                tmplScope.reflash();
+            }##">##=p.serial##</button>
+                ##});##
+            </div>
+            <br />
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-default" data-bridge-event="##:function(e) {
+                data.selectAllFlag = !data.selectAllFlag;
+                places.forEach(function(p) {
+                    p.hide = data.selectAllFlag;
+                    p.hide ? p.marker.setMap(null) : p.marker.setMap(map);
+                    placeCheckStatus[p.serial] = p.hide;
+                });
+                localStorage.setItem('placeCheckStatus', JSON.stringify(placeCheckStatus));
+                tmplScope.reflash();
+            }##">전체선택</button>
+            </div>
+
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th class="center">#</th>
+                        <th>
+                            <div class="fleft">주소·비고</div>
+                            <div class="fright">이름</div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- ##
+                (data.wayptsPlaceSorted || places).forEach(function(p) {
+                    if (p.hide) return;
+                ## -->
+                    <tr>
+                        <td class="middle" onclick="openVisit('##=p._id##', '##=p.fileno + ' - ' + p.serial##');">
+                            <div class="center clear narrow_vertical"
+                                style="font-weight:bold;color:##='#' + icons[p.class][0]##;background-color:##='#' + icons[p.class][1]##"
+                                title="##=p.class##">
+                                ##=p.class##
+                            </div>
+                            <div class="center" style="font-weight:bold;background-color:##='#' + icons[p.class][0]##"
+                                title="##=p.class##">
+                                ##=(p.serial - 0) ? (p.serial) : ('&nbsp;')##
+                            </div>
+                        </td>
+                        <td data-bridge-event="##:function(e, edata, tmplElem) {
+                        new google.maps.event.trigger( p.marker, 'click' );
+                        zoomAbs(mainMapObj.map, parseFloat(p.lat), parseFloat(p.lng), 19);
+                    }##">
+                            ##
+                            address1 = p.cityward + ' ' + p.town + ' ' + (p.chome - 0);
+                            address1 += (p.banchi) ? ('-' + (p.banchi - 0)) : '';
+                            address1 += (p.gou) ? ('-' + p.gou) : '';
+                            ##
+                            <div class="fleft">##=address1 + ' ' + p.address2##</div>
+                            <div class="name fright right">##=(p.name) ? p.name : '(이름이 없음)'##</div>
+                            <div class="desc clear">##=p.description##</div>
+                            <div class="notice clear">##=p.notice##</div>
+                        </td>
+                    </tr>
+                    <!-- ##});## -->
+                </tbody>
+            </table>
+        </div>
+    </template>
+
+    <template id="brbs-reqEditModal">
+        ##
+        var formData = data.formData;
+        var fieldData = data.fieldData;
+        var $form = bridge.tmpl('brbs-Form')({formData: formData, fieldData: fieldData});
+        var formObj = bridge.form.editor($form.element, fieldData);
+        $form.data.formObj = formObj;
+        ##
+        <!-- Modal -->
+        <div id="editorModal">
+            <style type="text/css">
+                #editorModal .modal-content,
+                #editorModal .modal-dialog {
+                    height: 96%;
+                }
+
+                #editorModal .modal-body {
+                    overflow-y: auto;
+                    max-height: calc(100% - 48px);
+                    margin-top: 1px;
+                }
+
+                #editorModal .modal-footer {
+                    padding: 8px;
+                }
+            </style>
+            <div class="modal-backdrop fade in"></div>
+            <div class="modal fade in" id="editorFormModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel"
+                style="display: block;">
+                <div class="modal-dialog" role="document">
+                    <div class="modal-content">
+                        <div class="modal-body">
+                            ##%$form##
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-default btn-sm" data-bridge-event="##:function(e, edata, tmplElem) {
+                tmplElem.remove();
+              }##">Close</button>
+                            <button type="button" class="btn btn-primary btn-sm" data-bridge-event="##:function(e, edata, tmplElem) {
+                var self = tmplElem;
+                if (formObj.validate()) {
+                  var value = formObj.values;
+                  var diff = formObj.diffValues();
+                  var sendData = {
+                    trtr_id: value._id,
+                    changed: diff,
+                    finished: false,
+                    deleted: false
+                  };
+                  
+                  trtrRequestConn.reset().reqSave('reqSave', sendData).request(function(data) {
+                    if (data.error) {
+                      alert(data.error);
+                    } else {
+                      alert('更新内容を登録しました。\n区域担当が確認後に反映します。');
+                    }
+                    self.remove();
+                  });
+                }
+              }##">Save</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="brbs-visitForm">
+        ##
+        var label = data.label;
+        var trtrVisitList = data.trtrVisitList;
+        var fieldData = data.fieldData;
+        var trtr_id = data.trtr_id;
+        var Form = bridge.tmpl('brbs-Form');
+        var $form = null;
+
+        var loginChecker = JSON.parse(localStorage.getItem('loginChecker'));
+
+        var formCreateEvent = function(e, edata, tmplElem) {
+        var _id = edata.visitData._id;
+        var form = tmplElem.querySelector('form')
+        if (form) form.remove();
+        $form = Form({formData: edata.visitData, fieldData: fieldData}).element;
+        $form.classList.add('well', 'well-sm');
+        e.target.parentElement.appendChild($form);
+
+        if (_id) {
+        var deleteButton = bridge.tmpl('button')({label:'Delete', event: function(e, edata) {
+        if (confirm('削除してもよろしいでしょか。')) {
+        trtrVisitConn.reset().reqDelete('reqDelete', _id).request(function(rdata) {
+        if (rdata.error) {
+        alert(rdata.error);
+        return;
+        }
+        document.getElementById('visitModal').remove();
+        if (openVisit) openVisit(trtr_id, label);
+        });
+        }
+        }});
+        $form.insertBefore(deleteButton, $form.firstChild);
+        }
+        }
+
+        var week_sign = ['日', '月', '火', '水', '木', '金', '土'];
+        var list = new Array();
+        //list.push({content: '新しい記録を追加', badge:'追加', badgeEvent: formCreateEvent, visitData: {trtr_id: trtr_id}});
+        if (trtrVisitList) trtrVisitList.forEach(function(selected) {
+        console.log(selected);
+        var content = '<h4 class="list-group-item-heading">' + week_sign[selected.visit_week_day] + ' ' +
+            selected.visit_date + ' : ' + selected.visit_result + ' ' + (selected.visit_agesex || '')+ ' ' +
+            selected.visit_visiter + '</h4>
+        <p class="list-group-item-text">' + selected.visit_memo + '</p>';
+        list.push({content: content,
+        //badge: selected._update.first_update_user == loginChecker._id ? '編集' : null,
+        badgeEvent: formCreateEvent,
+        visitData: selected});
+        });
+        ##
+        <!-- Modal -->
+        <div id="visitModal">
+            <style type="text/css">
+                #visitModal .modal-dialog {
+                    height: 96%;
+                }
+
+                #visitModal .modal-content {
+                    height: 100%;
+                }
+
+                #visitModal .modal-body {
+                    overflow-y: auto;
+                    height: calc(100% - 54px);
+                }
+
+                #visitModal form {
+                    margin-top: 15px;
+                }
+            </style>
+            <div class="modal-backdrop fade in"></div>
+            <div class="modal fade in" id="visitModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel"
+                style="display: block;">
+                <div class="modal-dialog" role="document">
+                    <div class="modal-content">
+                        <div class="modal-body">
+                            ##=trtr_id## / ##=label##
+                            ##%bridge.tmpl('bs-ListGroup')({items: list})##
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-default btn-sm" data-bridge-event="##:function(e, data, tmplElem) {
+                tmplElem.remove();
+              }##">Close</button>
+                            <!--
+              <button type="button" class="btn btn-primary btn-sm" data-bridge-event="##:function(e, edata, tmplElem) {
+                var self = tmplElem;
+                if (!$form) return;
+                
+                var formObj = bridge.form.editor($form, fieldData);
+                if (formObj.validate()) {
+                  var value = formObj.values;
+                  value.trtr_id = data.trtr_id;
+                  trtrVisitConn.reset().reqSave('reqSave', value).request(function(rdata) {
+                    if (rdata.error) {
+                      alert(rdata.error);
+                    } else {
+                      //alert('訪問履歴を登録しました。');
+                    }
+                    self.remove();
+                    if (openVisit) openVisit(data.trtr_id, label);
+                  }); 
+                }
+              }##">Save</button>
+              -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="brtr-extendMenu">
+        <style id="style-brtr-extendMenu">
+            .visit-statistics-dialog .modal-content {
+                height: calc(100% - 20px);
+            }
+
+            .visit-statistics-dialog .data-area {
+                height: calc(100% - 34px);
+            }
+
+            .visit-statistics-dialog .modal,
+            .visit-statistics-dialog .modal-dialog {
+                height: 100%;
+            }
+
+            .visit-statistics-dialog .modal-header,
+            .visit-statistics-dialog .modal-footer {
+                padding: 10px;
+            }
+
+            .visit-statistics-dialog .modal-body {
+                height: calc(100% - 120px);
+                overflow: auto;
+                padding: 0px;
+                margin: 10px;
+                text-align: center;
+            }
+
+            @media (min-width: 768px) {
+                .visit-statistics-dialog .modal-dialog {
+                    width: auto;
+                    margin: 10px;
+                }
+            }
+        </style>
+        ##
+        var mapObj = data.mapObj;
+
+        var loadGraph = function(dialogDiv, matchCond) {
+        while (dialogDiv.firstElementChild) dialogDiv.removeChild(dialogDiv.firstElementChild);
+        var searchCond = [
+        {$group: {
+        _id : {visit_date: {$substr: ["$visit_date", 11, 5]}, visit_result: "$visit_result", visit_week_day:
+        "$visit_week_day"},
+        count: { $sum : 1} }}
+        , { $sort : { _id : 1 } }];
+
+        if (matchCond) searchCond = [matchCond].concat(searchCond);
+
+        trtrVisitConn.reqAggregate('result', searchCond).request(function(data) {
+        var parms = {};
+        (data.result || []).forEach(function(obj) {
+        var parm = parms[obj._id.visit_date];
+        if (!parm) {
+        parm = {key: obj._id.visit_date};
+        parms[obj._id.visit_date] = parm;
+        }
+        parm[obj._id.visit_result + obj._id.visit_week_day] = obj.count;
+        });
+        var datas = [];
+        Object.keys(parms).forEach(function(key) {
+        datas.push(parms[key]);
+        });
+
+        var graph = tmpl.brd3d.Graph01({
+        datas: datas,
+        margin: {top: 80, right: 30, bottom: 40, left: 30},
+        keys: ['○1', '○2', '○3', '○4', '○5', '○6', '○0', '×1', '×2', '×3', '×4', '×5', '×6', '×0'],
+        gHeight: Math.max(0, window.innerHeight - 190), gWidth: Math.max(2000, window.innerWidth - 50),
+        //gColor: ["#e3008c", "#a6a6a6"]
+        //gColor:[
+        // "#F06292", "#EC407A", "#E91E63", "#D81B60", "#C2185B", "#AD1457", "#880E4F",
+        // "#90A4AE", "#78909C", "#607D8B", "#546E7A", "#455A64", "#37474F", "#263238",
+        //]
+        gColor:[
+        "#880E4F", "#AD1457", "#C2185B", "#D81B60", "#E91E63", "#EC407A", "#F06292",
+        "#263238", "#37474F", "#455A64", "#546E7A", "#607D8B", "#78909C", "#90A4AE"
+        ]
+        });
+        dialogDiv.appendChild(graph.element);
+        });
+        }
+
+        var dialogOpen = function(matchCond) {
+        var dialog = tmpl.bs.Modal({class: 'visit-statistics-dialog'});
+        var dialogDiv = document.createElement('div');
+        dialogDiv.classList.add('data-area');
+        document.body.appendChild(dialog.element);
+
+        dialog.reflash({
+        title: '訪問記録 <span class="graphColor" style="background-color: #e3008c;">○</span>'
+        + '&nbsp;<span class="graphColor" style="background-color: #a6a6a6;">×</span>',
+        content: [
+        tmpl.bs.ButtonGroups({
+        items: [
+        {label: '統計', event: function(e) {
+        while (dialogDiv.firstElementChild) dialogDiv.removeChild(dialogDiv.firstElementChild);
+        dialogDiv.appendChild(tmpl.brtr.StatisticsReport({matchCond: matchCond}).element);
+        }},
+        {label: '時間帯', event: function(e) {
+        loadGraph(dialogDiv, matchCond);
+        }}
+        ]}),
+        dialogDiv
+        ]
+        });
+        }
+        ##
+        <div class="btn-group btn-group-sm" role="group">
+            <button type="button" class="btn btn-default" data-bridge-event="##:function() {
+        dialogOpen();
+      }##">全体統計</button>
+            <button type="button" class="btn btn-default" data-bridge-event="##:function() {
+        var idList = (mapObj.list || []).map(function(place) {
+            return place._id;
+        });
+        dialogOpen({ $match: { trtr_id: {$in: idList} } });
+      }##">MAP統計</button>
+        </div>
+    </template>
+
+    <template id="brtr-Statistics-Report">
+        <style id="style-brtr-Statistics-Report">
+            .brtr-Statistics-Report {
+                overflow: auto;
+                height: 100%;
+            }
+
+            .brtr-Statistics-Report td,
+            .visit-statistics-dialog th {
+                text-align: center;
+            }
+
+            .brtr-Statistics-Report td.numO,
+            .brtr-Statistics-Report tr:not(:first-child) th.numO {
+                background-color: #FDFDFD;
+            }
+
+            .brtr-Statistics-Report td.numX,
+            .brtr-Statistics-Report tr:not(:first-child) th.numX {
+                background-color: #f9f9f9;
+            }
+
+            .brtr-Statistics-Report td.numP,
+            .brtr-Statistics-Report tr:not(:first-child) th.numP {
+                background-color: #eaeaea;
+            }
+
+            .brtr-Statistics-Report td.totalO {
+                background-color: #eff6fc;
+            }
+
+            .brtr-Statistics-Report td.totalX {
+                background-color: #deecf9;
+            }
+
+            .brtr-Statistics-Report td.totalP {
+                background-color: #b3d6f2;
+            }
+        </style>
+        ##
+        var matchCond = data.matchCond;
+        var monthlyTable = tmpl.bs.Table({typeClass: 'table-bordered'});
+        var timeWeekTable = tmpl.bs.Table({typeClass: 'table-bordered'});
+
+        if (!matchCond) trtrConn
+        .reqCount('total', {})
+        .reqCount('alive', {fileno: {$regex: '^[0-9]{2}$|^RS[0-9]{2}$'}, serial: {$gt: '0', $lt: '80'}})
+        .reqCount('aliveRS', {fileno: {$regex: '^[0-9]{2}$|^RS[0-9]{2}$'}, serial: {$gt: '0', $lt: '80'}, class:
+        {$regex: '店'}})
+        //.reqDistinct('fileno', 'fileno', {fileno: {$regex: '^[0-9]{2}$|^RS[0-9]{2}$'}, serial: {$gt: '0', $lt: '80'}})
+        .request(function(result) {
+        tmplScope.element.querySelector('.serialTotal').innerHTML = result.total;
+        tmplScope.element.querySelector('.serialAlive').innerHTML = result.alive + ' (店:' + result.aliveRS + ')';
+        });
+
+        trtrVisitConn
+        .reqList('min', [matchCond ? matchCond.$match : {}, {sort: {visit_date: 1}, limit: 1}])
+        .reqList('max', [matchCond ? matchCond.$match : {}, {sort: {visit_date: -1}, limit: 1}]);
+
+        if (!matchCond) trtrVisitConn.reqAggregate('count', [{$group: {_id: "$trtr_id"} },
+        {$group: {_id: 1, count: {$sum: 1 }}}] );
+        trtrVisitConn.request(function(result) {
+        if (!matchCond) tmplScope.element.querySelector('.serialVisit').innerHTML = result.count[0].count;
+        tmplScope.element.querySelector('.rangeTitle').innerHTML = result.min[0].visit_date + ' ～ ' +
+        result.max[0].visit_date;
+        });
+
+        var searchCond1 = [
+        {$group: {
+        _id : {visit_date: {$substr: ["$visit_date", 0, 7]}, visit_result: "$visit_result"},
+        count: { $sum : 1} }}
+        , { $sort : { _id : 1 } }];
+        if (matchCond) searchCond1 = [matchCond].concat(searchCond1);
+        trtrVisitConn.reqAggregate('data', searchCond1).request(function(result) {
+        if (!result.data) return;
+
+        var resultData = result.data, header = [' '], headerOX = [' '], rowCount = ['総計'], tr = null;
+        var tbody = Array.apply(null, {length: 12}).map(function(v,i){return [i + 1]});
+
+        resultData.forEach(function (v, i) {
+        var year = v._id.visit_date.slice(0, 4);
+        var month = parseInt(v._id.visit_date.slice(5, 7));
+        if (header.indexOf(year) < 0) { header.push(year); headerOX.push('○', '×' , '%' ); } var colIndex=1 +
+            ((header.indexOf(year) - 1) * 3) + (v._id.visit_result=='×' ? 1 : 0); rowCount[colIndex] ?
+            rowCount[colIndex].label +=v.count : rowCount[colIndex]={label: v.count, class: colIndex % 2==0 ? 'totalX'
+            : 'totalO' }; tbody[month - 1][colIndex]={label: v.count, class: v._id.visit_result=='×' ? 'numX' : 'numO'
+            }; }); tbody.push(rowCount); var headerLangth=header.length * 3; tbody.forEach(function(line, ii) {
+            line[headerLangth - 2]={label: 0, class: 'totalO' }; line[headerLangth - 1]={label: 0, class: 'totalX' };
+            for (var i=1, length=line.length-2; i < length; i++) { if (line[i]) line[(headerLangth) - (i % 3==1 ? 2 :
+            1)].label +=line[i].label; if (i % 3==0) { var o=line[i-2] ? line[i-2].label : 0; var x=line[i-1] ?
+            line[i-1].label : 0; var p=Math.round((o / (o + x)) * 100); line[i]={label: p ? p + '%' : '' , class:
+            ii==tbody.length-1 ? 'totalP' : p ? 'numP' : '' }; } }; line[headerLangth]={label:
+            Math.round((((line[headerLangth - 2].label / (line[headerLangth - 1].label + line[headerLangth - 2].label))
+            || 0) * 100)) + '%' , class: 'totalP' }; }); header.push('総計'); headerOX.push('○', '×' , '%' );
+            monthlyTable.reflash({ thead: [ header.map(function(v, i) {return {label: v, colspan: i==0 ? 1 : 3}}),
+            headerOX.map(function(v) {return {label: v}}) ], tbody: tbody }); }); var searchCond2=[ {$group: { _id :
+            {visit_date: {$substr: ["$visit_date", 11, 2]}, visit_result: "$visit_result" ,
+            visit_week_day: "$visit_week_day" }, count: { $sum : 1} }} , { $sort : { _id : 1 } }]; if (matchCond)
+            searchCond2=[matchCond].concat(searchCond2); trtrVisitConn.reqAggregate('data',
+            searchCond2).request(function(result) { var tbody=[], rowCount=['総計'], tr=null; if (!result.data) return;
+            for (var i=0, resultData=result.data, length=resultData.length; i < length; i++) { if (i==0 ||
+            resultData[i]._id.visit_date !=resultData[i-1]._id.visit_date) { tr=[resultData[i]._id.visit_date + '時' ];
+            tbody.push(tr); } var index=1 + (resultData[i]._id.visit_week_day * 3) +
+            (resultData[i]._id.visit_result=='×' ? 1 : 0); tr[index]={label: resultData[i].count}; if (!rowCount[index])
+            rowCount[index]={label: 0, class: index % 2==0 ? 'totalX' : 'totalO' };
+            rowCount[index].label=(rowCount[index].label) + resultData[i].count; //if(index==13) console.log(index,
+            tbody.length, rowCount[index].label, resultData[i]); } tbody.push(rowCount); for (var ii=0,
+            ilength=tbody.length; ii < ilength; ii++) { var line=tbody[ii]; var countO=0, countX=0; for (var i=1,
+            length=line.length+1; i < length; i++) { if (i==0) return; line[i] && (i % 3==1 ? countO +=line[i].label :
+            countX +=line[i].label); if (i % 3==0) { var o=line[i-2] ? line[i-2].label : 0; var x=line[i-1] ?
+            line[i-1].label : 0; var p=Math.round((o / (o + x) || 0) * 100); line[i]={label: p !=NaN ? p + '%' : '' ,
+            class: ii==tbody.length-1 ? 'totalP' : p !=NaN ? 'numP' : '' }; } }; line[22]={label: countO || '' ,
+            class: 'totalO' }; line[23]={label: countX || '' , class: 'totalX' }; line[24]={label: Math.round(countO /
+            (countO + countX) * 100) + '%' , class: 'totalP' }; } //var times=Array.apply(null, {length:
+            23}).map(function(v,i){return i + 0}); timeWeekTable.reflash({ thead: [ [' ', ' 日', '月' , '火' , '水' , '木'
+            , '金' , '土' , '総計' ].map(function(v, i) {return {label: v, colspan: i==0 ? 1 : 3}}), [' ', ' ○', '×' , '%'
+            , '○' , '×' , '%' , '○' , '×' , '%' , '○' , '×' , '%' , '○' , '×' , '%' , '○' , '×' , '%' , '○' , '×' , '%'
+            , '○' , '×' , '%' ].map(function(v) {return {label: v}}) ], tbody: tbody }); }); ## ## /* var
+            matchCond=data.matchCond; var monthlyTable=tmpl.bs.Table({typeClass: 'table-bordered' }); var
+            timeWeekTable=tmpl.bs.Table({typeClass: 'table-bordered' }); if (!matchCond) trtrConn .reqCount('total', {})
+            .reqCount('alive', {fileno: {$regex: '^[0-9]{2}$|^RS[0-9]{2}$' }, serial: {$gt: '0' , $lt: '80' }})
+            //.reqDistinct('fileno', 'fileno' , {fileno: {$regex: '^[0-9]{2}$|^RS[0-9]{2}$' }, serial: {$gt: '0' ,
+            $lt: '80' }}) .request(function(result) {
+            tmplScope.element.querySelector('.serialTotal').innerHTML=result.total;
+            tmplScope.element.querySelector('.serialAlive').innerHTML=result.alive; }); trtrVisitConn .reqList('min',
+            [matchCond ? matchCond.$match : {}, {sort: {visit_date: 1}, limit: 1}]) .reqList('max', [matchCond ?
+            matchCond.$match : {}, {sort: {visit_date: -1}, limit: 1}]); if (!matchCond)
+            trtrVisitConn.reqAggregate('count', [{$group: {_id: "$trtr_id" } }, {$group: {_id: 1, count: {$sum: 1 }}}]
+            ); trtrVisitConn.request(function(result) { if (!matchCond)
+            tmplScope.element.querySelector('.serialVisit').innerHTML=result.count[0].count;
+            tmplScope.element.querySelector('.rangeTitle').innerHTML=result.min[0].visit_date + ' ～ ' +
+            result.max[0].visit_date; }); var searchCond1=[ {$group: { _id : {visit_date: {$substr: ["$visit_date", 0,
+            7]}, visit_result: "$visit_result" }, count: { $sum : 1} }} , { $sort : { _id : 1 } }]; if (matchCond)
+            searchCond1=[matchCond].concat(searchCond1); trtrVisitConn.reqAggregate('data',
+            searchCond1).request(function(result) { if (!result.data) return; var resultData=result.data,
+            header=[' '], headerOX = [' '], rowCount = [' 総計'], tr=null; var tbody=Array.apply(null, {length:
+            12}).map(function(v,i){return [i + 1]}); resultData.forEach(function (v, i) { var
+            year=v._id.visit_date.slice(0, 4); var month=parseInt(v._id.visit_date.slice(5, 7)); if
+            (header.indexOf(year) < 0) { header.push(year); headerOX.push('○', '×' ); } var colIndex=1 +
+            ((header.indexOf(year) - 1) * 2) + (v._id.visit_result=='×' ? 1 : 0); rowCount[colIndex] ?
+            rowCount[colIndex].label=(rowCount[colIndex].label) + v.count : rowCount[colIndex]={label: v.count, class:
+            colIndex % 2==0 ? 'totalX' : 'totalO' }; tbody[month - 1][colIndex]={label: v.count}; });
+            tbody.push(rowCount); tbody.forEach(function(line, i) { line[header.length * 2 - 1]={label: 0,
+            class: 'totalO' }; line[header.length * 2]={label: 0, class: 'totalX' }; for (var i=1, length=line.length-2;
+            i < length; i++) { if (line[i]) line[(header.length * 2) - (i % 2==0 ? 0 : 1)].label +=line[i].label; }; });
+            header.push('総計'); headerOX.push('○', '×' ); monthlyTable.reflash({ thead: [ header.map(function(v, i)
+            {return {label: v, colspan: i==0 ? 1 : 2}}), headerOX.map(function(v) {return {label: v}}) ], tbody: tbody
+            }); }); var searchCond2=[ {$group: { _id : {visit_date: {$substr: ["$visit_date", 11, 2]},
+            visit_result: "$visit_result" , visit_week_day: "$visit_week_day" }, count: { $sum : 1} }} , { $sort : { _id
+            : 1 } }]; if (matchCond) searchCond2=[matchCond].concat(searchCond2); trtrVisitConn.reqAggregate('data',
+            searchCond2).request(function(result) { var tbody=[], rowCount=['総計'], tr=null; if (result.data) { for (var
+            i=0, data=result.data, length=data.length; i < length; i++) { if (i==0 || data[i]._id.visit_date
+            !=data[i-1]._id.visit_date) { tr=[data[i]._id.visit_date + '時' ]; tbody.push(tr); } var index=1 +
+            (data[i]._id.visit_week_day * 2) + (data[i]._id.visit_result=='×' ? 1 : 0); tr[index]={label:
+            data[i].count}; if (!rowCount[index]) rowCount[index]={label: 0, class: index % 2==0 ? 'totalX' : 'totalO'
+            }; rowCount[index].label=(rowCount[index].label) + data[i].count; } tbody.push(rowCount); for (var i=0,
+            length=tbody.length; i < length; i++) { var lineData=tbody[i]; var countO=0, countX=0;
+            lineData.forEach(function(v, i) { if (i==0) return; i % 2==1 ? countO=countO + v.label : countX=countX +
+            v.label; }); lineData[15]={label: countO || '' , class: 'totalO' }; lineData[16]={label: countX || '' ,
+            class: 'totalX' }; } } //var times=Array.apply(null, {length: 23}).map(function(v,i){return i + 0});
+            timeWeekTable.reflash({ thead: [ [' ', ' 日', '月' , '火' , '水' , '木' , '金' , '土' , '総計' ].map(function(v, i)
+            {return {label: v, colspan: i==0 ? 1 : 2}}), [' ', ' ○', '×' , '○' , '×' , '○' , '×' , '○' , '×' , '○' , '×'
+            , '○' , '×' , '○' , '×' , '○' , '×' ].map(function(v) {return {label: v}}) ], tbody: tbody }); }); */ ##
+            <div class="brtr-Statistics-Report">
+            ##if (!matchCond) {##区域総計: <span class="serialTotal"></span>, 訪問中: <span class="serialAlive"></span>,
+            訪問記録あり区域: <span class="serialVisit"></span>##}##
+            <br />
+            <h5 class="rangeTitle"></h5>
+            <h4>年月</h4>
+            ##%monthlyTable##
+            <h4>週・時間帯</h4>
+            ##%timeWeekTable##
+            </div>
+    </template>
+
+    <script>
+        var isEdge = function () {
+            var myNav = navigator.userAgent.toLowerCase();
+            return (myNav.indexOf('edge') != -1) ? true : false;
+        }
+
+        if (bridge.tmplTool) {
+            var HTMLImports = HTMLImports;
+            bridge.tmplTool.addTmpls(
+                HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+                    : (document._currentScript || document.currentScript).ownerDocument.body);
+            console.log('trtr.frontend.components.html');
+        }
+    </script>
+    <script>
+        function isChrome() {
+            var myNav = navigator.userAgent.toLowerCase();
+            return (myNav.indexOf('chrome') != -1) ? true : false;
+        }
+
+        if (window.location.port) {
+            var script = document.createElement('script');
+            script.src = "lib/bridge/js/util/bridge.loader.js";
+            script.async = '';
+            script.onload = function () {
+                bridge.loader.load(['socket.io/socket.io.js'], function () {
+                    bridge.liveReload.start();
+                });
+            }
+            document.head.appendChild(script);
+        }
+    </script>
+</body>

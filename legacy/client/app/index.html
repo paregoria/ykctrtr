@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <!-- Color the status bar on mobile devices -->
+  <meta name="theme-color" content="#ff7700" />
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="description" content="">
+  <meta name="viewport" id="viewport" content="width=device-width, initial-scale=1.0">
+  <!--<meta name="viewport" id="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">-->
+  <title>Service App</title>
+  <!-- Disable tap highlight on IE -->
+  <meta name="msapplication-tap-highlight" content="no">
+  <!-- Web Application Manifest -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Add to homescreen for Chrome on Android -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="Service App">
+  <link rel="icon" sizes="192x192" href="favicon.png">
+  <!-- Add to homescreen for Safari on iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="SERVICE APP">
+  <meta name="application-name" content="SERVICE APP">
+  <link rel="apple-touch-icon" href="favicon.png">
+
+  <!-- Material Design icons -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="../lib/mdl/material.min.css">
+  <link href="../lib/dialog-polyfill/dialog-polyfill.min.css" rel="stylesheet" />
+  <script src="../lib/dialog-polyfill/dialog-polyfill.min.js"></script>
+  <script defer src="../lib/mdl/material.min.js"></script>
+  <style type="text/css">
+    html {
+      touch-action: none;
+    }
+  </style>
+</head>
+
+<body>
+  <script src="../lib/bridge/js/bridge.template.js"></script>
+  <script src="../lib/bridge/js/util/bridge.form.editor.js"></script>
+  <script src="../lib/bridge/js/data/bridge.data.webStroage.js"></script>
+  <script src="../lib/bridge/js/connector/bridge.connector.js"></script>
+  <script src="/app/md5.js"></script>
+  <script src="/app/color-hash.js"></script>
+  <script src="/app/sa.app.common.js"></script>
+  <script>
+    document.documentElement.addEventListener('touchstart', function (event) {
+      if (event.touches.length > 1) {
+        event.preventDefault();
+      }
+    }, false);
+
+    var getMobileOperatingSystem = function () {
+      var userAgent = navigator.userAgent || navigator.vendor || window.opera;
+      if (/android/i.test(userAgent)) {
+        return "Android";
+      }
+      if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) {
+        return "iOS";
+      }
+      return "unknown";
+    }
+
+    var OS = getMobileOperatingSystem();
+    if (OS == 'Android' && window.navigator.userAgent.indexOf('KAKAOTALK') > -1) {
+      location.href = 'intent://' + location.href.replace(/(^https?:\/\/)/, '') + '#Intent;scheme=' + location.protocol.replace(':', '') + ';package=com.android.chrome;end';
+    }
+
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "../lib/bridge/js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['../socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+        });
+      }
+      document.head.appendChild(script);
+    }
+
+    bridge.tmplTool.addTmplByUrl(
+      [
+        '../lib/bridge/template/Material-Design-Lite/bridge.mdl.components.html',
+        'sa.app.components.html'
+      ], function () {
+        document.body.appendChild(tmpl.sa.AppRun({}).element);
+      });
+  </script>
+</body>
+
+</html>
+
+
+</html>

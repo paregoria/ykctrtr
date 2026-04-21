@@ -1,0 +1,720 @@
+<body>
+<template id="brtr-printArea">
+  <div id ="fileno_##=data.fileno##">
+    ##
+    var sort = data.sort;
+    var mapObj = {
+      toggleConfig: {
+        printMap: data.printMap,
+        printTable: data.printTable
+      },
+      markers: new Array(),
+      legacy: false,
+      opacity: 1,
+      optGeoLoc: {
+          enableHightAccuracy: true,
+          maximumAge: 1000,
+          timeout: 120000
+      },
+      log: null,
+      countArea: null,
+      printType: data.printType
+    };
+    mapObj.toggleConfig['printType_' + (data.printType || 'default')] = true;
+
+    var kmlLayer = new google.maps.KmlLayer({
+      url: 'https://ykctrtr.herokuapp.com/cong.kml',
+      preserveViewport: true,
+      zIndex: 2
+    });
+    var toggleEvent = function(e, key) {
+      mapObj.toggleConfig[key] = e.target.checked;
+    };
+
+    var keepItems, keepEdata = null;
+    var toggleConfigMeta = {
+      printMap: {label: '地図', icon: '', callback: function(e, key) {
+        var mapArea = tmplScope.element.querySelector('.map-canvas');
+        mapArea.style.display = e.target.checked ? '' : 'none';
+        google.maps.event.trigger(mapObj.map, 'resize');
+      }},
+      printTable: {label: '一覧表', icon: '', callback: function(e, key) {
+        var fileListArea = tmplScope.element.querySelector('.fileList');
+        fileListArea.style.display = e.target.checked ? '' : 'none';
+      }},
+      tglLegacy: {label: '과거 기록', icon: 'fa-history', callback: function(e, key) {
+        mapObj.legacy = mapObj.toggleConfig[key] ? true : false;
+        markerLoadEvent(mapObj);
+      }},
+      tglOpaque: {label: '마커 투명', icon: 'fa-spinner', callback: function(e, key) {
+        var opacity = mapObj.opacity = mapObj.toggleConfig[key] ? 0.5 : 1;
+        mapObj.markers.forEach(function (m) {
+            m.setOpacity(opacity);
+        });
+      }},
+      tglKml: {label: '회중 구분', icon: 'fa-area-chart', callback: function(e, key) {
+          kmlLayer.setMap(e.target.checked ? mapObj.map : null);
+      }},
+      printType_default: {label: '通常印刷', name: tmplScope._id + '-printType', type: 'radio', icon: 'fa-area-chart', callback: function(e, key) {
+        ['defalut', 'business'].forEach(function(type) {
+          mapObj.toggleConfig['printeType_' + type] = false;
+        });
+        mapObj.toggleConfig.printType_default = true;
+        tmpl.brtr.fileList({items: keepItems, fileData: keepEdata, printType: 'default'}, fileListArea);
+      }},
+      printType_business: {label: 'ビジネス印刷', name: tmplScope._id + '-printType', type: 'radio', icon: 'fa-area-chart', callback: function(e, key) {
+        ['defalut', 'business'].forEach(function(type) {
+          mapObj.toggleConfig['printeType_' + type] = false;
+        });
+        mapObj.toggleConfig.printType_busines = true;
+        tmpl.brtr.fileList({items: keepItems, fileData: keepEdata, printType: 'business'}, fileListArea);
+      }}
+    }##
+    <div>
+      ##Array.prototype.forEach.call(Object.keys(toggleConfigMeta), function(key) {
+          var selected = toggleConfigMeta[key];
+      ##
+      <label class="controls">&lt;input type="##=selected.type || 'checkbox'##" id="##=key##" ##=selected.name ? 'name="' + selected.name + '"' : null## class="controls" ##=mapObj.toggleConfig[key] ? 'checked' : ''## data-bridge-event="##:toggleEvent::key:::selected.callback::key##"&gt;##=selected.label##</label>
+      ##});##
+      <!--<a class="controls" id="mapimagelink" href="">[저장]</a>-->
+    </div>
+
+    <div class="map-canvas" data-bridge-load="##:function(target, edata, tmplEle) {
+      var countArea = tmplEle.querySelector('.status .count');
+      var logEle = tmplEle.querySelector('.status .log');
+      var log = function(text) {
+          logEle.innerHTML = text;
+      }
+      mapObj.log = log;
+      mapObj.countArea = countArea;
+      mapObj.selected = edata;
+      if (data.fileDataList.length > 0 && data.fileno != data.fileDataList[0].fileno) mapObj.markerLabelKey = 'lineno';
+
+      var mapArea = target.querySelector('.map');
+      
+      createMap(mapArea, mapObj, log);
+      markerLoadEvent(mapObj, function(edata, items) {
+          keepItems = items;
+          keepEdata = edata;
+          //var fileListArea = tmplEle.querySelector('.fileList');
+          tmpl.brtr.fileList({items: items, fileData: edata, printType: mapObj.printType}, fileListArea);
+          fileListArea.style.display = mapObj.toggleConfig.printTable ? '' : 'none';
+      }, sort);
+
+      setTimeout(function() {
+        google.maps.event.trigger(mapObj.map, 'resize');
+      });
+
+      target.style.display = mapObj.toggleConfig.printMap ? '' : 'none';
+    }##">
+      <div class="map"></div>
+      <div style="position: relative;">
+        <div class="file label">구역 번호 ##=data.fileno + ' ' + (data.label || '')##</div>
+      </div>
+    </div>
+    <div class="status">
+      <span class="log"></span>
+      <span class="count"></span>
+    </div>
+    <div class="fileList" data-bridge-var="##:fileListArea##"></div>
+  </div>
+</template>
+
+<template id="brtr-fileList">
+  ##
+  var printType = data.printType || (data.fileData.printType || 'default')
+  data.lineSize = 10;
+  var date = new Date();
+  data.year = date.getFullYear();
+  data.month = date.getMonth() + 1;
+  data.day = date.getDate();
+  var dateFormat = bridge.date.dateStr.format;
+  
+  for(var i=0, size=data.items.length; i < size; i++) {
+    var selected = data.items[i];
+    selected.lastmetResult = '';
+    selected.lastvisitResult = '';
+    if (selected.lastmet) {
+      selected.lastmetResult = selected.lastmet[0] != 2 ? selected.lastmet[0] || '' : '';
+      selected.lastmetDate = dateFormat('yy/MM/dd', new Date(Date.parse(selected.lastmet.replace(/[○×]/gi, ''))));
+    }
+    if (selected.lastvisit) {
+      selected.lastvisitResult = selected.lastvisit[0] != 2 ? selected.lastvisit[0] || '' : '';
+      selected.lastvisitDate = dateFormat('yy/MM/dd', new Date(Date.parse(selected.lastvisit.replace(/[○×]/gi, ''))));
+    }
+  }
+  var fileList = null;
+  try {
+    fileList = tmpl.brtr['fileList' + printType](data)
+  } catch (e){
+    alert('printType Error.');
+  }
+  ##
+  ##%fileList##
+</template>
+
+<template id="brtr-fileList-default">
+  ##var lineSize = data.lineSize;##
+  <div>
+    <br/>
+    <table>
+      <thead class="header">
+        <th class="filelist_index"></th>
+        <th class="filelist_address">주소・비고</th>
+        <th class="filelist_name">이름</th>
+        <th class="filelist_tel"></th>
+        <th class="filelist_lastvisit rigth_line text_right">날짜→</th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_marker text_center">초</th>
+      </thead>
+      <tbody>
+  <!-- ##for(var i=0, size=data.items.length; i < size; i++) { var selected = data.items[i]; var idx = i + 1; ## -->
+        <tr>
+          <td rowspan="7" class="rigth_line bottom_line serial">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="2" colspan="2" class="white-space-nowrap address">
+            ##=data.fileData.fileno != selected.fileno ? selected.fileno + '-' + selected.serial : null##
+            ##=selected.cityward + " " + selected.town + "[" + selected.phonetic_town + "]" + " "
+              + [selected.chome, selected.banchi, selected.gou].filter(Boolean).join('-')##</td>
+          <td rowspan="2" colspan="2" class="text_right white-space-nowrap tel">##=selected.tel##</td>
+          <td rowspan="3" class="input_date_upper small_font7">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="3" class="input_date_upper small_font7">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="3" class="input_date_upper small_font7">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="3" class="input_date_upper small_font7">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="3" class="input_date_upper small_font7">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="3" class="input_date_upper small_font7">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="7" class="input_marker uid">##=selected.uid##</td>
+        </tr>
+        <tr></tr>
+        <tr>
+          <td rowspan="2" class="address2" style="##=selected.address2 && selected.address2.length > 19 ? 'font-size: 8pt;' : ''##">##=selected.address2##</td>
+          <td rowspan="2" colspan="3" class="name">##=selected.name##</td>
+        </tr>
+        <tr>
+          <td rowspan="3" class="input_date_under"></td>
+          <td rowspan="3" class="input_date_under"></td>
+          <td rowspan="3" class="input_date_under"></td>
+          <td rowspan="3" class="input_date_under"></td>
+          <td rowspan="3" class="input_date_under"></td>
+          <td rowspan="3" class="input_date_under"></td>
+        </tr>
+        <tr>
+          <td rowspan="2" colspan="4" class="bottom_line desc">
+            ##=selected.notice ? '■■' + selected.notice + '■■' : null## 
+            ##=selected.description##
+          </td>
+        </tr>
+        <tr></tr>
+        <tr class="thin">
+          <td colspan="3" class="bottom_line small_font7">
+            ##Object.keys(selected.lastAgesex || {}).forEach(function(key) {##
+              <span class="lastAgesex">##=key## ##=bridge.date.dateStr.format('yy-MM-dd hh:mm', new Date(selected.lastAgesex[key]))##</span>
+            ##});##
+          </td>
+          <td colspan="1" class="bottom_line text_right lastvisit small_font7">
+            ##=selected.lastmetResult + ' ' + (selected.lastmetDate || '')##&nbsp;
+            ##=selected.lastvisitResult + ' ' + (selected.lastvisitDate || '')##&nbsp;
+          </td>
+          <td colspan="1" class="bottom_line left_line small_font7 text_right">代 男・女</td>
+          <td colspan="1" class="bottom_line left_line small_font7 text_right">代 男・女</td>
+          <td colspan="1" class="bottom_line left_line small_font7 text_right">代 男・女</td>
+          <td colspan="1" class="bottom_line left_line small_font7 text_right">代 男・女</td>
+          <td colspan="1" class="bottom_line left_line small_font7 text_right">代 男・女</td>
+          <td colspan="1" class="bottom_line left_line small_font7 text_right">代 男・女</td>
+        </tr>
+  <!-- ##if (idx % lineSize == 0 && idx != size) {## -->
+      </tbody>
+      <tfoot class="footer">
+        <tr>
+          <td colspan="3">구역번호: <b>##=data.fileData.fileno##</b> ##=data.fileData.label##</td>
+          <td colspan="2">##=Math.ceil(idx / lineSize)## / ##=Math.ceil(size / lineSize)##면</td>
+          <td colspan="3" style="font-size: 7pt; vertical-align: bottom;">https://ykctrtr.herokuapp.com</td>
+          <td colspan="4" class="text_right">구역갱신: ##=data.year##年 ##=data.month##月 ##=data.day##日</td>
+        </tr>
+      </tfoot>
+    </table>
+    <br/>
+    <table>
+      <thead class="header">
+        <th class="filelist_index"></th>
+        <th class="filelist_address">주소・비고</th>
+        <th class="filelist_name">이름</th>
+        <th class="filelist_tel"></th>
+        <th class="filelist_lastvisit rigth_line text_right">날짜→</th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_marker text_center">초</th>
+      </thead>
+      <tbody>
+  <!-- ##}}## -->
+      </tbody>
+      <tfoot>
+        <tr class="footer">
+          <td colspan="3">구역번호: <b>##=data.fileData.fileno##</b> ##=data.fileData.label##</td>
+          <td colspan="2">##=Math.ceil(size / lineSize)## / ##=Math.ceil(size / lineSize)##면</td>
+          <td colspan="3" style="font-size: 7pt; vertical-align: bottom;">https://ykctrtr.herokuapp.com</td>
+          <td colspan="4" class="text_right">구역갱신: ##=data.year##年 ##=data.month##月 ##=data.day##日</td>
+        </tr>
+      </tfoot>
+    </table>
+    <br/>
+  </div>
+</template>
+
+<template id="brtr-fileList-business">
+    ##var lineSize = data.lineSize;##
+  <div>
+    <br/>
+    <table>
+      <thead class="header">
+        <th class="filelist_index"></th>
+        <th class="filelist_address">주소・비고</th>
+        <th class="filelist_name">이름</th>
+        <th class="filelist_tel"></th>
+        <th class="filelist_lastvisit rigth_line text_right">날짜→</th>
+        <th class="input_date rigth_line double_left"></th>
+        <th class="input_date "></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line double_left"></th>
+        <th class="input_date "></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_marker text_center">초</th>
+      </thead>
+      <tbody>
+  <!-- ##for(var i=0, size=data.items.length; i < size; i++) { var selected = data.items[i]; var idx = i + 1; ## -->
+        <tr>
+          <td rowspan="7" class="rigth_line bottom_line serial">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="2" colspan="2" class="white-space-nowrap address">
+            ##=data.fileData.fileno != selected.fileno ? selected.fileno + '-' + selected.serial : null##
+            ##=selected.cityward + " " + selected.town + "[" + selected.phonetic_town + "]" + " "
+              + [selected.chome, selected.banchi, selected.gou].filter(Boolean).join('-')##</td>
+          <td rowspan="2" colspan="2" class="text_right white-space-nowrap tel">##=selected.tel##</td>
+          <td rowspan="3" class="input_date_upper double_left small_font7">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="3" colspan="2" class="input_date_upper small_font7"></td>
+          <td rowspan="3" class="input_date_upper double_left small_font7">##=data.fileData.fileno != selected.fileno ? selected.lineno : selected.serial##</td>
+          <td rowspan="3" colspan="2" class="input_date_upper small_font7"></td>
+          <td rowspan="7" class="input_marker uid">##=selected.uid##</td>
+        </tr>
+        <tr></tr>
+        <tr>
+          <td rowspan="2" class="address2" style="##=selected.address2 && selected.address2.length > 19 ? 'font-size: 8pt;' : ''##">##=selected.address2##</td>
+          <td rowspan="2" colspan="3" class="name">##=selected.name##</td>
+        </tr>
+        <tr>
+          <td rowspan="3" class="input_date_under double_left"></td>
+          <td rowspan="3" colspan="2" class="input_date_upper_clear"></td>
+          <td rowspan="3" class="input_date_under double_left"></td>
+          <td rowspan="3" colspan="2" class="input_date_upper_clear"></td>
+        </tr>
+        <tr>
+          <td rowspan="2" colspan="4" class="bottom_line desc">
+            ##=selected.notice ? '■■' + selected.notice + '■■' : null## 
+            ##=selected.description##
+          </td>
+        </tr>
+        <tr></tr>
+        <tr class="thin">
+          <td colspan="3" class="bottom_line small_font7">
+            ##Object.keys(selected.lastAgesex || {}).forEach(function(key) {##
+              <span class="lastAgesex">##=key## ##=bridge.date.dateStr.format('yy-MM-dd hh:mm', new Date(selected.lastAgesex[key]))##</span>
+            ##});##
+          </td>
+          <td colspan="1" class="bottom_line text_right lastvisit small_font7">
+            ##=selected.lastmetResult + ' ' + (selected.lastmetDate || '')##&nbsp;
+            ##=selected.lastvisitResult + ' ' + (selected.lastvisitDate || '')##&nbsp;
+          </td>
+          <td colspan="1" class="bottom_line double_left small_font7 text_right">代 男・女</td>
+          <td colspan="2" class="bottom_line left_line small_font7 text_right"></td>
+          <td colspan="1" class="bottom_line double_left small_font7 text_right">代 男・女</td>
+          <td colspan="2" class="bottom_line left_line small_font7 text_right"></td>
+        </tr>
+  <!-- ##if (idx % lineSize == 0 && idx != size) {## -->
+      </tbody>
+      <tfoot class="footer">
+        <tr>
+          <td colspan="3">구역번호: <b>##=data.fileData.fileno##</b> ##=data.fileData.label##</td>
+          <td colspan="2">##=Math.ceil(idx / lineSize)## / ##=Math.ceil(size / lineSize)##면</td>
+          <td colspan="3" style="font-size: 7pt; vertical-align: bottom;">https://ykctrtr.herokuapp.com</td>
+          <td colspan="4" class="text_right">구역갱신: ##=data.year##年 ##=data.month##月 ##=data.day##日</td>
+        </tr>
+      </tfoot>
+    </table>
+    <br/>
+    <table>
+      <thead class="header">
+        <th class="filelist_index"></th>
+        <th class="filelist_address">주소・비고</th>
+        <th class="filelist_name">이름</th>
+        <th class="filelist_tel"></th>
+        <th class="filelist_lastvisit rigth_line text_right">날짜→</th>
+        <th class="input_date rigth_line double_left"></th>
+        <th class="input_date "></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_date rigth_line double_left"></th>
+        <th class="input_date "></th>
+        <th class="input_date rigth_line"></th>
+        <th class="input_marker text_center">초</th>
+      </thead>
+      <tbody>
+  <!-- ##}}## -->
+      </tbody>
+      <tfoot>
+        <tr class="footer">
+          <td colspan="3">구역번호: <b>##=data.fileData.fileno##</b> ##=data.fileData.label##</td>
+          <td colspan="2">##=Math.ceil(size / lineSize)## / ##=Math.ceil(size / lineSize)##면</td>
+          <td colspan="3" style="font-size: 7pt; vertical-align: bottom;">https://ykctrtr.herokuapp.com</td>
+          <td colspan="4" class="text_right">구역갱신: ##=data.year##年 ##=data.month##月 ##=data.day##日</td>
+        </tr>
+      </tfoot>
+    </table>
+    <br/>
+  </div>
+</template>
+
+<template id="brtr-controalArea">
+  ##
+  var sharedObj = data.sharedObj;
+  var Map = bridge.tmpl('brtr-printArea');
+  var print_area = data.print_area;
+  var print_width = localStorage.getItem('print_width') || 1123;
+  var print_map_height = localStorage.getItem('print_map_height') || 794;
+  var colorCode = {
+    '貸出': '#FFB900', // Yellow
+    '返却完了': '#D83B01', // Orange
+    '使用完了': '#FF8C00', // Dark Magenta
+    'データ入力完了': '#5C005C', // Dark Magenta
+    '印刷待ち': '#0078d7', // Teal
+    '印刷完了': '#004B1C', // Dark Green
+    '空の状態': '#c8c8c8', // Dark Gray
+  };
+  
+  var indexConn = new bridge.Connector({dataName : 'trtr_index'});
+  indexConn.reset().reqList('indexs', {}).request(function(result) {
+    var indeSelectArea = tmpl.brtr.IndexSelectArea({sharedObj: sharedObj, indexDatas: result.indexs, indexConn: indexConn});
+    var filenoSelect = document.querySelector('#filenoSelect');
+    filenoSelect.appendChild(indeSelectArea.element);
+  });
+  
+  var reflashMap = function() {
+    var selectedFileno = sharedObj.selectedFileno;
+    selectedFileno.forEach(function(edata) {
+      document.getElementById('fileno_' + edata.fileno).remove();
+      trtrConn.reqList('items', {fileno: edata.fileno}).request(function(result) {
+        print_area.appendChild(Map(
+          Object.assign({
+            fileDataList: result.items,
+            printMap: printOption.printMap,
+            printTable: printOption.printTable
+          }, edata)).element);
+      });
+    });
+  }
+  ##
+  <div id="control-area">
+    <style type="text/css">
+      #print_area {
+          width: ##=print_width##px;
+      }
+      .map-canvas {
+          height: ##=print_map_height##px;
+          width: ##=print_width##px;
+      }
+      .map-canvas .map {
+          height: ##=print_map_height##px;
+          width: ##=print_width##px;
+          z-index: 1;
+          page-break-after: always;
+          display:inline-block;
+      }
+      .fileList table {
+          page-break-after: always;
+      }
+    </style>
+    
+    <button type="button" data-bridge-event="##:function(e, edata, tmplElem) {
+      var filenoSelect = tmplElem.querySelector('#filenoSelect').style;
+      filenoSelect.display = filenoSelect.display ? '' : 'none';
+    }##">구역 선택</button>
+    <!--
+    <button type="button" data-bridge-event="##:function(e, data) {
+        if (confirm('全体情報�����取得に時間がかかります。実行しますか？')) {
+          localStorage.clear();
+          var rebuild_log = document.getElementById('rebuild_log');
+          var log = function(text) {
+            rebuild_log.innerHTML = text;
+          }
+          trtr_db.rebuild(log);
+        }
+      }##">데이터 다운로드</button>
+    -->
+    <span id="rebuild_log"></span>
+    width: <input type="text" id="print_width" size="6" value="##=print_width##">
+    map height: <input type="text" id="print_map_height" size="6" value="##=print_map_height##">
+    <button type="button" data-bridge-event="##:function(e, edata, tmplElem) {
+      localStorage.setItem('print_width', document.getElementById('print_width').value);
+      localStorage.setItem('print_map_height', document.getElementById('print_map_height').value);
+      tmplScope.render(tmplScope.data);
+    }##">レイアウト適用</button>
+    <!--
+    /
+    <label><input type="radio" name="dataSource" value="server" data-bridge-event="##:function(e, edata) {
+      printOption.dataSource = e.target.value;
+    }##" checked>Srever</label>
+    <label><input type="radio" name="dataSource" value="indexeddb" data-bridge-event="##:function(e, edata) {
+      printOption.dataSource = e.target.value;
+    }##">IndexedDB</label>
+    -->
+    /
+    <label><input type="checkbox" data-bridge-event="##:function(e, edata) {
+      printOption.printMap = e.target.checked;
+    }##" checked>地図</label>
+    <label><input type="checkbox" data-bridge-event="##:function(e, edata) {
+      printOption.printTable = e.target.checked;
+    }##" checked>一覧表</label>
+    /
+    <button type="button" data-bridge-event="##:function(e, edata, tmplElem) {
+      var nearest = function(myLatlng, markers) {
+        // http://stackoverflow.com/questions/12257605/find-nearest-pins-on-google-map
+        var markersByDistance = [];
+        for ( var i = 0; i < markers.length; i++ ) {
+          var marker = markers[i];
+          var dx = myLatlng.lng - marker.lng;
+          var dy = myLatlng.lat - marker.lat;
+          var distance = Math.sqrt( dx * dx + dy * dy );
+          markersByDistance[i] = marker;
+          markersByDistance[i].distance = distance;
+        }
+        markersByDistance.sort(function(a, b) { 
+          return a.distance > b.distance ? 1 : -1;
+        });
+        return markersByDistance[0];
+      }
+
+      var selectedFilenoArray = sharedObj.selectedFileno;
+      var count = selectedFilenoArray.size;
+      selectedFilenoArray.forEach(function(edata) {
+        var searchFileno = edata.fileno;
+        trtrConn.reqList('items', {fileno: searchFileno}).request(function(result) {
+          var targetDatas = result.items.filter(function(data) {
+            return data.fileno === searchFileno && (data.serial === '' || (data.serial !== '0' && parseInt(data.serial) < 80));
+          });
+          if (targetDatas.length == 0) return;
+          var tableDatas = [];
+          targetDatas.forEach(function(trtrData) {
+            tableDatas.push({_id: trtrData._id, uid: trtrData.uid, class: trtrData.class, lat: parseFloat(trtrData.lat), lng: parseFloat(trtrData.lng), address2: trtrData.address2, serial: trtrData.serial});
+          });
+          
+          tableDatas.sort(function(a, b) {
+            return a.lat != b.lat ? b.lat - a.lat 
+                                  : a.lng != b.lng ? b.lng - a.lng : a.address2.localeCompare(b.address2);
+          });
+
+          var latLng = [];
+          tableDatas.forEach(function(data, idx) {
+            data.afterSerial = ('00' + (idx + 1)).slice(-2);
+            if (!data.class) {
+              alert('UID:' + data.uid + 'のclassが設定されていませんされていません。');
+            }
+            latLng.push({lat: data.lat, lng: data.lng, marker: data.marker, data: data, class: data.class, afterSerial: data.afterSerial});
+          });
+
+          var target = latLng.shift();
+          var sortedLatLng = [target];
+          while(latLng.length > 0) {
+            target = nearest(target, latLng);
+            sortedLatLng.push(target);
+            latLng.splice(latLng.indexOf(target), 1);
+          }
+
+          tableDatas = [];
+          sortedLatLng.forEach(function(obj, idx) {
+            var afterSerial = ('00' + (idx + 1)).slice(-2);
+            obj.data.afterSerial = afterSerial;
+            tableDatas.push(obj.data);
+          });
+
+          var conn = new bridge.Connector({dataName : 'trtr'});
+          tableDatas.forEach(function(data) {
+            conn.reqUpdate(data._id, data._id, {serial: data.afterSerial});
+          });
+          conn.request(function(result) {
+            count--;
+            if (count == 0) {
+              alert('serial更新完了');
+              reflashMap();
+            }
+          });
+        });
+      });
+    }##">serial更新</button>
+    <button type="button" data-bridge-event="##:function(e, edata, tmplElem) {
+      var selectedFileno = sharedObj.selectedFileno;
+      if (selectedFileno.size == 0) return;
+      var filenos = Array.from(selectedFileno.values()).map(function(obj) {
+        return obj.fileno;
+      }).join(', ');
+      if (confirm('No.' + filenos + ' の最終訪問日を更新しますか？')) {
+        var conn = commonConn.reset();
+        selectedFileno.forEach(function(obj) {
+          conn.reqExecMethod('updateLastVisitByFileno', 'updateLastVisitByFileno', obj.fileno);
+        });
+        conn.request(function(result) {
+          if (result.error) {
+            alert(result.error);
+          }
+          alert('訪問日更新完了');
+          reflashMap();
+        });
+      }
+    }##">訪問日更新</button>
+    <br/>
+
+    <div id="filenoSelect" style="display:none;">
+      <div data-bridge-scope-key="##:'filenoView'##"></div>
+      <div>
+      ##Object.keys(colorCode).forEach(function(key) {##
+          <label style="background-color: ##=colorCode[key]##; color: white;">##=key##</label>
+      ##});##
+      </div>
+      ##data.items.forEach(function(obj) {##
+      <div class="filenoSelectArea">
+        <div class="title">##=obj.label##</div>
+        <div class="content">
+          ##if (obj.subFolders) obj.subFolders.forEach(function(sub) {
+          if (sub.fileno) {
+            var status = data.status[sub.fileno] || {};##
+          <label style="background-color: ##=colorCode[status.status]##; ##=status.status ? 'color: white;' : ''##" title="##=status.date## ##=status.status## ##=status.person## ##=status.memo##">
+            <input type="checkbox" name="fileno" value="##=sub.fileno##" data-bridge-event="##:function(e, edata) {
+              var selectedFileno = sharedObj.selectedFileno;
+              selectedFileno[e.target.checked ? 'add' : 'delete'](edata);
+              if (e.target.checked) {
+                if (printOption.dataSource == 'server') {
+                  trtrConn.reqList('items', {fileno: edata.fileno}).request(function(result) {
+                    print_area.appendChild(Map(
+                      Object.assign({
+                        fileDataList: result.items,
+                        printMap: printOption.printMap,
+                        printTable: printOption.printTable
+                      }, edata)).element);
+                    });
+                } else {
+                  print_area.appendChild(Map(
+                    Object.assign({
+                      printMap: printOption.printMap,
+                      printTable: printOption.printTable
+                    }, edata)).element);
+                }
+              } else {
+                document.getElementById('fileno_' + edata.fileno).remove();
+              }
+              tmplScope.filenoView.innerHTML = Array.from(selectedFileno.values()).map(function(obj) {
+                return obj.fileno;
+              }).join(', ');
+            }::sub##">##=sub.fileno## ##=sub.label##
+            ##if (status.memo) {##
+            <i class="fa fa-commenting right" data-bridge-event="##:function(){
+              alert(status.date + ' ' + status.status + ' ' + status.person + '\n\n' + status.memo + '\n');
+            }##"></i>
+            ##}##
+          </label>
+          ##} else {##
+          <div class="subtitle">##=sub.fileno## ##=sub.label##</div>
+          ##}});##
+        </div>
+      </div>
+      ##});##
+    </div>
+  </div>
+</template>
+
+<template id="brtr-IndexSelectArea">
+  ##
+  var indexDatas = data.indexDatas;
+  var indexConn = data.indexConn;
+  var sharedObj = data.sharedObj;
+  var indexArea = null;
+  var Map = tmpl.brtr.printArea;
+  ##
+  <div class="brtr-IndexSelectArea filenoSelectArea">
+    <div class="title">Index</div>
+    <div class="content" data-bridge-load="##:function(target) {indexArea = target;}##">
+      ##if (indexDatas) indexDatas.forEach(function(index) {##
+      <label>
+        <input type="checkbox" name="index" value="##=index._id##" data-bridge-event="##:function(e, edata) {
+          var selectedFileno = sharedObj.selectedFileno;
+//selectedFileno[e.target.checked ? 'add' : 'delete'](index);
+          if (e.target.checked) {
+            var keys = index.trtr_ids;
+            if (printOption.dataSource == 'server') {
+                trtrConn.reqList('items', {_id: {$in: keys}}).request(function(result) {
+                  print_area.appendChild(Map({
+                    fileno: index._id,
+                    label: index.title,
+                    fileDataList: result.items,
+                    printMap: printOption.printMap,
+                    printTable: printOption.printTable,
+                    sort: function(a, b) {
+                      var aa = Math.max(keys.indexOf(a._id), keys.indexOf(a.uid));
+                      var bb = Math.max(keys.indexOf(b._id), keys.indexOf(b.uid));
+                      return aa - bb;
+                  }}).element);
+                });
+              } else {
+                trtr_db.search(function(item) {
+                  return keys.indexOf(item._id) > -1;
+                }, function(itemArray) {
+                  print_area.appendChild(Map({
+                    fileno: index._id,
+                    label: index.title,
+                    fileDataList: itemArray,
+                    printMap: printOption.printMap,
+                    printTable: printOption.printTable,
+                    sort: function(a, b) {
+                      var aa = Math.max(keys.indexOf(a._id), keys.indexOf(a.uid));
+                      var bb = Math.max(keys.indexOf(b._id), keys.indexOf(b.uid));
+                      return aa - bb;
+                  }}).element);
+                });
+              }
+          } else {
+            document.getElementById('fileno_' + index._id).remove();
+          }
+        }::index##">##=index._id + '</br>' + index.title##
+      </label>
+      ##});##
+    </div>
+  </div>
+  
+</template>
+
+<script>
+var printOption = {
+  dataSource: 'server',
+  printMap: true,
+  printTable: true
+};
+
+var isEdge = function() {
+  var myNav = navigator.userAgent.toLowerCase();
+  return (myNav.indexOf('edge') != -1) ? true : false;
+}
+
+if (bridge.tmplTool) {
+  var HTMLImports = HTMLImports;
+  bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+                  : (document._currentScript || document.currentScript).ownerDocument.body);
+  console.log('trtr.print.components.html');
+}
+
+</script>
+
+</body>

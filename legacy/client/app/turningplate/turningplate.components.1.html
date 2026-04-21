@@ -1,0 +1,961 @@
+<body>
+
+<template id="tp-Main">
+  <style id="style-tp-Main">
+    .tp-Main {
+      /*background-color: #3b3b3b;*/
+      height: 100%;
+    }
+    .tp-Main .mdl-snackbar {
+      background-color: #f44336;
+    }
+  </style>
+  ##
+  const reundItemsSelected = [];
+
+  const selectorColor = ['red', 'yellow', 'green', 'blue', 'indigo', 'purple'];
+  const setting = {
+    selectNums: 2,
+    turringPanel: {
+      size: 400,
+      innerCircle: 80,
+      sizeMargin: 50,
+      selectMoveXY: 40,
+      moveXY: 20,
+      textEndMargin: 20,
+      textSize: '24px',
+
+      minSpeed: 80,
+      maxSpeed: 120,
+
+      selectedFillColor: '#D1D5DB',
+    },
+    stopWatch: {
+      timeLimit: 30,
+    }
+  };
+  const getRandom = (min, max) => {
+    return Math.floor(Math.random() * (max - min) + min);
+  }
+  const checkSelect = (arcs, target, s, i, arcLength) => {
+    if (target.classList.contains('stroke-current') || target.skip) {
+      i++;
+      if (!target.nowSelected) {
+        target.classList.remove('stroke-current', 'stroke-4', 'text-' + selectorColor[s] + '-900');
+      }
+      target = arcs[i % arcLength];
+      return checkSelect(arcs, target, s, i, arcLength);
+    } else {
+      target.classList.add('stroke-current', 'stroke-4', 'text-' + selectorColor[s] + '-900');
+      return target;
+    }
+  }
+  let tplate = tmpl.tp.TurringPanel({
+    setting: setting,
+    size: 400,
+    startFunc: (arcs, angle) => {
+      console.log('selectNums', setting.selectNums);
+      const arcLength = arcs.length;
+      const selectedItes = [];
+      reundItemsSelected.push(selectedItes);
+
+      arcs.forEach((arc) => {
+        arc.nowSelected = false;
+        arc.classList.remove(...arc.classList);
+      });
+
+      for (let s=0, length=setting.selectNums; s < length; s++) {
+        const moveCount = getRandom(arcLength * 2, arcLength * 3);
+        const speed = getRandom(setting.turringPanel.minSpeed, setting.turringPanel.maxSpeed);
+        const slowSpeedCount = getRandom(10, 12);
+        console.log('moveCount', moveCount, speed);
+
+        let target = null;
+        let time = speed;
+        const startSeed = getRandom(0, arcLength);
+        for (let i=startSeed; i < moveCount; i++) {
+          time = time + (i < moveCount - slowSpeedCount ? speed : speed + ((slowSpeedCount -moveCount + i) * 30));
+          const isLast = i == moveCount -1 ;
+          setTimeout(() => {
+            if (target && !target.nowSelected) {
+              target.classList.remove('stroke-current', 'stroke-4', 'text-' + selectorColor[s] + '-900');
+            }
+            target = arcs[i % arcLength];
+            //[target, i] = checkSelect(arcs, arcs[i % arcLength], s, i, arcLength);
+            target.classList.add('stroke-current', 'stroke-4', 'text-' + selectorColor[s] + '-900');
+            if (isLast) {
+              target = checkSelect(arcs, target, s, i, arcLength);
+              target.nowSelected = true;
+              target.skip = true;
+              setTimeout(() => {
+                target.setAttribute('fill', setting.turringPanel.selectedFillColor);
+                const size = setting.turringPanel.size;
+                const sizeMargin = setting.turringPanel.sizeMargin;
+                const startAngle = target.startAngle;
+                const selectMoveXY = setting.turringPanel.selectMoveXY;
+                const textEndMargin = setting.turringPanel.textEndMargin;
+
+                target.setAttribute('d', toPieChartItemPath(size, size, selectMoveXY, setting.turringPanel.innerCircle, size - sizeMargin, startAngle, startAngle + angle));
+                target.text.setAttribute("x", size * 2 - textEndMargin);
+                selectedItes.push(target.text.textContent);
+                console.log(reundItemsSelected)
+                matchedPanel.reflash({});
+              }, 1000);
+            }
+          }, time);
+        }
+      }
+
+      // const randomElement = arcs[Math.floor(Math.random() * arcs.length)];
+      // console.log(arcs.length, randomElement);
+    }
+  });
+  let matchedPanel = tmpl.tp.MatchedPanel({
+    reundItemsSelected: reundItemsSelected,
+    trEvent: (data, rowi) => {
+      console.log(data, rowi);
+    }
+  });
+  let sidePanel = tmpl.tp.SidePanel({
+    setting: setting,
+    applyItems: (items) => {
+      tplate.reflash({items: items});
+    },
+    resetTable: () => {
+      reundItemsSelected.length = 0;
+      matchedPanel.reflash();
+    }
+  })
+
+  let stopWatch = tmpl.tp.StopWatch({setting: setting});
+  let stopWatchDialog = tmpl.tp.Dialog({
+    //label : 'STOP WATCH',
+    content: stopWatch,
+    doButtonLabel: 'Reset',
+    doEvent: (e) => {
+      stopWatch.stop();
+      stopWatch.reflash();
+    }
+  });
+  let stopWatchOpenButton = tmpl.tp.Button({label: 'Stop Watch', event: () => {
+    //let stopWatch = tmpl.tp.StopWatch({setting: setting});
+    stopWatch.reflash();
+    document.body.appendChild(stopWatchDialog.element);
+  }});
+  ##
+<!-- This example requires Tailwind CSS v2.0+ -->
+<div>
+  <nav class="bg-gray-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center">
+          <div class="flex-shrink-0">
+            <!--<img class="h-8 w-8" src="https://tailwindui.com/img/logos/workflow-mark-indigo-500.svg" alt="Workflow">-->
+          </div>
+          <div class=" md:block">
+            <div class="ml-10 flex items-baseline space-x-4">
+              ##%stopWatchOpenButton##
+              <!-- Current: "bg-gray-900 text-white", Default: "text-gray-300 hover:bg-gray-700 hover:text-white" -->
+              <!--
+              <a href="#" class="bg-gray-900 text-white px-3 py-2 rounded-md text-sm font-medium">Dashboard</a>
+
+              <a href="#" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Team</a>
+
+              <a href="#" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Projects</a>
+
+              <a href="#" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Calendar</a>
+
+              <a href="#" class="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">Reports</a>
+              -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </nav>
+
+  <header class="bg-white shadow">
+    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+      <h1 class="text-3xl font-bold text-gray-900">
+        <input type="textarea" name=""/>
+      </h1>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid grid-cols-2 gap-4 p-10">
+      ##%tplate##
+      ##%matchedPanel##
+    </div>
+    ##%sidePanel##
+  </main>
+</div>
+</template>
+
+  // fill="##=color[index % colorLength][Math.floor(index / colorLength)]##"
+  // class="fill-current text-##=colors[index % colorLength]##-##=colorDeep[Math.floor(index / colorLength)]##"
+
+<template id="tp-TurringPanel">
+  <style id="style-tp-TurringPanel">
+    .tp-TurringPanel .turring {
+      stroke: #c31414;
+      stroke-width: 4px;
+      /*stroke-dasharray: 2,2;*/
+      stroke-linejoin: round;
+    }
+    .tp-TurringPanel .selected {
+      stroke: #4B5563;
+      stroke-width: 9px;
+      stroke-dasharray: 2,2;
+      stroke-linejoin: round;
+    }
+    .tp-TurringPanel .stroke-4 {
+      stroke-width: 4px;
+    }
+  </style>
+  ##
+  const setting = data.setting;
+  let size = setting.turringPanel.size || 400;
+  let sizeMargin = setting.turringPanel.sizeMargin || 50;
+  let moveXY = setting.turringPanel.moveXY || 20;
+  let textEndMargin = setting.turringPanel.textEndMargin || 20;
+  let textSize = setting.turringPanel.textSize || '14px';
+
+  let items = data.items || [];
+  let itemsLength = items.length;
+  let angle = 360 / itemsLength;
+  let innerCircle = setting.turringPanel.innerCircle || 80;
+  let startFunc = data.startFunc || function() {};
+
+  const color = [
+    //['#E5E7EB', '#D1D5DB', '#9CA3AF', '#6B7280', '#4B5563', '#374151', '#1F2937'], // coolGray
+    ['#FECACA', '#FCA5A5', '#F87171', '#EF4444', '#DC2626', '#B91C1C', '#991B1B'], // red
+    ['#FDE68A', '#FCD34D', '#FBBF24', '#F59E0B', '#D97706', '#B45309', '#92400E'], // amber
+    ['#A7F3D0', '#6EE7B7', '#34D399', '#10B981', '#059669', '#047857', '#065F46'], // emerald
+    ['#BFDBFE', '#93C5FD', '#60A5FA', '#3B82F6', '#2563EB', '#1D4ED8', '#1E40AF'], // blue
+    ['#C7D2FE', '#A5B4FC', '#818CF8', '#6366F1', '#4F46E5', '#4338CA', '#3730A3'], // indigo
+    ['#DDD6FE', '#C4B5FD', '#A78BFA', '#8B5CF6', '#7C3AED', '#6D28D9', '#5B21B6'], // violet
+    ['#FBCFE8', '#F9A8D4', '#F472B6', '#EC4899', '#DB2777', '#BE185D', '#9D174D'], // pink
+  ];
+  const colors = ['red', 'yellow', 'green', 'blue', 'indigo', 'purple', 'pink'];
+  const colorDeep = [200, 300, 400, 500, 600, 700, 800];
+  let colorLength = color.length;
+  let arcs = [];
+  let texts = [];
+
+  const clickPath = (e) => {
+    let arc = e.target;
+    if (arc.skip) {
+      arc.setAttribute('d', toPieChartItemPath(size, size, moveXY, innerCircle, arc.radiusOut, arc.startAngle, arc.endAngle));
+      arc.setAttribute('fill', arc.fillColor);
+      arc.text.setAttribute('x', arc.text.pointX);
+      arc.nowSelected = false;
+      arc.skip = false;
+    } else {
+      arc.setAttribute('d', toPieChartItemPath(size, size, setting.turringPanel.selectMoveXY, innerCircle, arc.radiusOut, arc.startAngle, arc.endAngle));
+      arc.setAttribute('fill', setting.turringPanel.selectedFillColor);
+      arc.text.setAttribute('x', size * 2 - textEndMargin);
+      arc.nowSelected = true;
+      arc.skip = true;
+    }
+
+  }
+  ##
+  <svg class="tp-TurringPanel" width="##=size*2##px" height="##=size*2##px">
+    <circle cx="##=size##" cy="##=size##" r="##=innerCircle##" class="fill-current text-gray-300 cursor-pointer" data-bridge-event="##:() => startFunc(arcs, angle)##" />
+    <text x="##=size##" y="##=size##" text-anchor="middle" dominant-baseline="central" font-size="2em" class="cursor-pointer" data-bridge-event="##:() => startFunc(arcs, angle)##">START</text>
+    ##items.forEach((item, index) => {
+      let startAngle = angle * index;
+      let fillColor = color[index % colorLength][Math.floor(index / colorLength)];
+    ##
+    <path id="arc-##=index##" fill="##=fillColor##" data-bridge-var="##:arc##" data-bridge-event="##:clickPath##"></path>
+    ##
+      setTimeout(() => {
+        arc.fillColor = fillColor;
+        arc.angle = angle;
+        arc.startAngle = startAngle;
+        arc.endAngle = startAngle + angle;
+        arc.radiusOut =  size - sizeMargin;
+
+        arcs.push(arc);
+        arc.setAttribute('d', toPieChartItemPath(size, size, moveXY, innerCircle, size - sizeMargin, startAngle, startAngle + angle));
+      }, 0)
+    });
+    items.forEach((item, index) => {
+      let startAngle = angle * index;
+      let pointX = size * 2 - sizeMargin - textEndMargin + moveXY;
+      //console.log(startAngle, angle, (angle / 2) + (angle * 14 / 360), angle * 14 / 360)
+    ##
+    <text id="text-##=index##" x="##=pointX##" y="##=size##" font-size="##=textSize##" text-anchor="end" transform="rotate(##=startAngle + (angle / 2) + 1.5## ##=size## ##=size ##)" data-bridge-var="##:text##">##=item##</text>
+    ##
+      setTimeout(() => {
+        arcs[index].text = text;
+        texts.push(text);
+        text.pointX = pointX;
+      }, 0)
+    })##
+    <text id="text-total" x="##=sizeMargin##" y="##=size * 2 - 5##" >TOTAL: ##=items.length##</text>
+  </svg>
+</template>
+
+
+<template id="tp-MatchedPanel">
+  ##
+  const trEvent = data.trEvent;
+  let reundItemsSelected = data.reundItemsSelected || [];
+  let rowLength = reundItemsSelected.length;
+  console.log(reundItemsSelected);
+  ##
+  <div class="tp-MatchedPanel p-10">
+    <label for="about" class="block text-lg font-medium text-gray-700 mb-5">
+      MATCHED
+    </label>
+     &lt;table class="table-auto border-collapse  text-4xl w-full"&gt;
+      &lt;tbody&gt;
+        ##reundItemsSelected.forEach((row, rowi) => {
+          let bg = rowLength == rowi + 1 ? 'bg-blue-200' : '';
+        ##
+        &lt;tr data-bridge-event="##:() => trEvent(row, rowi)##"&gt;
+          &lt;td class="border-b-2 border-blue-800 px-4 py-2 ##=bg##"&gt;##=rowi + 1##</td>
+          ##row.forEach((item) => {##
+          &lt;td class="border-b-2 border-blue-800 px-4 py-2 ##=bg##"&gt;・</td>
+          &lt;td class="border-b-2 border-blue-800 px-4 py-2 ##=bg##"&gt;##=item##</td>
+          ##})##
+        </tr>
+        ##})##
+      </tbody>
+    </table>
+  </div>
+</template>
+
+
+<template id="tp-SidePanel">
+  ##
+  const setting = data.setting;
+  let applyItems = data.applyItems;
+  let resetTable = data.resetTable;
+  let itemStr = localStorage.getItem('app.tp.itemStr');
+  ##
+  <!-- This example requires Tailwind CSS v2.0+ -->
+  <div class="fixed  overflow-hidden" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+    <div class="absolute inset-0 overflow-hidden">
+      <!--
+        Background overlay, show/hide based on slide-over state.
+
+        Entering: "ease-in-out duration-500"
+          From: "opacity-0"
+          To: "opacity-100"
+        Leaving: "ease-in-out duration-500"
+          From: "opacity-100"
+          To: "opacity-0"
+      -->
+      <div class="absolute inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" data-bridge-var="##:backgroundOverlay##"></div>
+
+      <div class="fixed inset-y-0 right-0 pl-0 max-w-full flex">
+        <!--
+          Slide-over panel, show/hide based on slide-over state.
+
+          Entering: "transform transition ease-in-out duration-500 sm:duration-700"
+            From: "translate-x-full"
+            To: "translate-x-0"
+          Leaving: "transform transition ease-in-out duration-500 sm:duration-700"
+            From: "translate-x-0"
+            To: "translate-x-full"
+        -->
+        <div class="relative w-screen max-w-md" data-bridge-var="##:slideOver##">
+          <!--
+            Close button, show/hide based on slide-over state.
+
+            Entering: "ease-in-out duration-500"
+              From: "opacity-0"
+              To: "opacity-100"
+            Leaving: "ease-in-out duration-500"
+              From: "opacity-100"
+              To: "opacity-0"
+          -->
+          <div class="absolute top-0 left-0 -ml-8 pt-4 pr-2 flex sm:-ml-10 sm:pr-4">
+            <button class="rounded-md text-gray-300 hover:text-white focus:outline-none focus:ring-2 focus:ring-white" data-bridge-event="##:({aaa, bbb}) => {
+              if (slideOver.classList.contains('translate-x-full')) {
+                slideOver.classList.add('max-w-md', 'w-screen');
+                slideOver.classList.replace('translate-x-full', 'translate-x-0');
+                backgroundOverlay.classList.replace('opacity-0', 'opacity-100');
+
+              } else {
+                slideOver.classList.add('transform', 'transition', 'ease-in-out', 'duration-500', 'sm:duration-700');
+                slideOver.classList.add('translate-x-full');
+                setTimeout(() => {
+                  slideOver.classList.remove('max-w-md', 'w-screen');
+                  slideOver.classList.add('max-w-0');
+                }, 1000)
+
+                backgroundOverlay.classList.add('ease-in-out', 'duration-500');
+                backgroundOverlay.classList.remove('opacity-100');
+                backgroundOverlay.classList.add('opacity-0');
+              }
+
+            }##">
+              <span class="sr-only">Close panel</span>
+              <!-- Heroicon name: outline/x -->
+              <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="h-full flex flex-col py-6 bg-white shadow-xl overflow-y-scroll">
+            <div class="px-4 sm:px-6">
+              <h2 class="text-lg font-medium text-gray-900" id="slide-over-title">
+                Turring Panel Items
+              </h2>
+            </div>
+            <div class="mt-6 relative flex-1 px-4 sm:px-6">
+              <!-- Replace with your content -->
+              <div class="absolute inset-0 px-4 sm:px-6">
+                <fieldset class="mb-4">
+                  ##%tmpl.tp.Button({label: 'Apply', color: 'blue', event: () => {
+                    items = textarea.value.split('\n').filter(t => t.trim() != "");
+                    applyItems(items);
+                    localStorage.setItem('app.tp.itemStr', textarea.value);
+                  }})##
+                  ##%tmpl.tp.Button({label: 'Reset Tabel', color: '', event: resetTable})##
+                </fieldset>
+                <textarea class="h-3/4 w-full border-2 border-dashed border-gray-200" data-bridge-var="##:textarea##">##=itemStr##</textarea>
+                <div class="h-1/4 w-full">
+                  <fieldset class="mt-4">
+                    <legend class="text-base font-medium text-gray-900 mt-4">Select Numbers</legend>
+                    ##%tmpl.tp.RadioGroup({name: 'selectNums', value: setting.selectNums, items: [1, 2, 3, 4, 5, 6], event: (e) => {
+                      setting.selectNums = parseInt(e.target.value);
+                    }})##
+                  </fieldset>
+                  <fieldset class="mt-4">
+                    <legend class="text-base font-medium text-gray-900 mt-4">Stop Watch Set Time(sec)</legend>
+                    ##%tmpl.tp.RadioGroup({name: 'timeLimit', value: setting.stopWatch.timeLimit, items: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120], event: (e) => {
+                      setting.stopWatch.timeLimit = parseInt(e.target.value);
+                    }})##
+                  </fieldset>
+                </div>
+              </div>
+              <!-- /End replace -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+
+<template id="tp-Button">
+  ##
+  let color = data.color;
+  let label = data.label;
+  let event = data.event;
+  ##
+  ##if (color) {##
+  <button type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-##=color##-600 text-base font-medium text-white hover:bg-##=color##-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-##=color##-500 sm:ml-3 sm:w-auto sm:text-sm" data-bridge-event="##:event##">
+    ##=label##
+  </button>
+  ##} else {##
+  <button type="button" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" data-bridge-event="##:event##">
+    ##=label##
+  </button>
+  ##}##
+</template>
+
+<template id="tp-Radio">
+  ##
+  let name = data.name;
+  let type = data.type || 'radio';
+  let label = data.label;
+  let value = data.value;
+  let event = data.event;
+  let checked = data.checked ? 'checked' : '';
+  ##
+  <div class="flex items-center">
+    &lt;input id="##=tmplScope._id##" name="##=name##" type="##=type##" value="##=value##" class="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300"  ##=checked## data-bridge-event="##:event##"&gt;
+    <label for="##=tmplScope._id##" class="ml-3 block text-sm font-medium text-gray-700">##=label##</label>
+  </div>
+</template>
+
+<template id="tp-RadioGroup">
+  ##
+  let name = data.name || '';
+  let type = data.type || 'radio';
+  let value = data.value;
+  let items = data.items || [];
+  let event = data.event;
+
+  ##
+  <div class="grid grid-cols-6 gap-2 place-items-center">
+    ##items.forEach((item, index) => {
+      const label = item.labe || item;
+      const itemValue = item.value || item;
+      const checked = itemValue == value;
+    ##
+      ##%tmpl.tp.Radio({name: name, label: item.labe || item, value: itemValue, event: event, checked: checked})##
+    ##})##
+  </div>
+</template>
+
+
+<template id="tp-StopWatch">
+  <style id="style-tp-StopWatch">
+    .tp-StopWatch.base-timer {
+      position: relative;
+      width: 600px;
+      height: 600px;
+    }
+
+    .tp-StopWatch .base-timer__svg {
+      transform: scaleX(-1);
+    }
+
+    .tp-StopWatch .base-timer__circle {
+      fill: none;
+      stroke: none;
+    }
+
+    .tp-StopWatch .base-timer__path-elapsed {
+      stroke-width: 7px;
+      stroke: grey;
+    }
+
+    .tp-StopWatch .base-timer__path-remaining {
+      stroke-width: 7px;
+      stroke-linecap: round;
+      transform: rotate(90deg);
+      transform-origin: center;
+      transition: 1s linear all;
+      fill-rule: nonzero;
+      stroke: currentColor;
+    }
+
+    .tp-StopWatch .base-timer__path-remaining.green {
+      color: rgb(65, 184, 131);
+    }
+
+    .tp-StopWatch .base-timer__path-remaining.orange {
+      color: orange;
+    }
+
+    .tp-StopWatch .base-timer__path-remaining.red {
+      color: red;
+    }
+
+    .tp-StopWatch .base-timer__label {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      top: -2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 80px;
+    }
+  </style>
+  ##
+  const setting = data.setting;
+  // Credit: Mateusz Rybczonec
+  const FULL_DASH_ARRAY = 283;
+  const WARNING_THRESHOLD = 10;
+  const ALERT_THRESHOLD = 5;
+  const TIME_LIMIT = setting.stopWatch.timeLimit || 20;
+
+  const COLOR_CODES = {
+    info: {
+      color: "green"
+    },
+    warning: {
+      color: "orange",
+      threshold: WARNING_THRESHOLD
+    },
+    alert: {
+      color: "red",
+      threshold: ALERT_THRESHOLD
+    }
+  };
+
+  let timePassed = 0;
+  let timeLeft = TIME_LIMIT;
+  let timerInterval = null;
+  let remainingPathColor = COLOR_CODES.info.color;
+
+  function onTimesUp() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      timePassed = timePassed += 1;
+      timeLeft = TIME_LIMIT - timePassed;
+      document.getElementById("base-timer-label").innerHTML = formatTime(
+        timeLeft
+      );
+      setCircleDasharray();
+      setRemainingPathColor(timeLeft);
+
+      if (timeLeft === 0) {
+        onTimesUp();
+      }
+    }, 1000);
+  }
+
+  function formatTime(time) {
+    const minutes = Math.floor(time / 60);
+    let seconds = time % 60;
+
+    if (seconds < 10) {
+      seconds = `0${seconds}`;
+    }
+
+    return `${minutes}:${seconds}`;
+  }
+
+  function setRemainingPathColor(timeLeft) {
+    const { alert, warning, info } = COLOR_CODES;
+    if (timeLeft <= alert.threshold) {
+      document
+        .getElementById("base-timer-path-remaining")
+        .classList.remove(warning.color);
+      document
+        .getElementById("base-timer-path-remaining")
+        .classList.add(alert.color);
+    } else if (timeLeft <= warning.threshold) {
+      document
+        .getElementById("base-timer-path-remaining")
+        .classList.remove(info.color);
+      document
+        .getElementById("base-timer-path-remaining")
+        .classList.add(warning.color);
+    }
+  }
+
+  function calculateTimeFraction() {
+    const rawTimeFraction = timeLeft / TIME_LIMIT;
+    return rawTimeFraction - (1 / TIME_LIMIT) * (1 - rawTimeFraction);
+  }
+
+  function setCircleDasharray() {
+    const circleDasharray = `${(
+      calculateTimeFraction() * FULL_DASH_ARRAY
+    ).toFixed(0)} 283`;
+    document
+      .getElementById("base-timer-path-remaining")
+      .setAttribute("stroke-dasharray", circleDasharray);
+  }
+
+  tmplScope.start = () => {
+    startTimer();
+  }
+  tmplScope.stop = () => {
+    onTimesUp();
+  }
+  tmplScope.reset = () => {
+    onTimesUp();
+    tmplScope.refalsh();
+  }
+
+  const startStopEvent = () => {
+    if (timerInterval == null) {
+      tmplScope.start();
+    } else {
+      tmplScope.stop();
+    }
+  }
+  ##
+  <div class="tp-StopWatch base-timer cursor-pointer" data-bridge-event="##:startStopEvent##">
+    <svg class="base-timer__svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <g class="base-timer__circle">
+        <circle class="base-timer__path-elapsed" cx="50" cy="50" r="45"></circle>
+        <path
+          id="base-timer-path-remaining"
+          stroke-dasharray="283"
+          class="base-timer__path-remaining ##=remainingPathColor##"
+          d="
+            M 50, 50
+            m -45, 0
+            a 45,45 0 1,0 90,0
+            a 45,45 0 1,0 -90,0
+          "
+        ></path>
+      </g>
+    </svg>
+    <span id="base-timer-label" class="base-timer__label">##=formatTime(timeLeft)##</span>
+  </div>
+</template>
+
+<template id="tp-Dialog">
+  ##
+  const label = data.label;
+  const content = data.content;
+  const doButtonLabel = data.doButtonLabel;
+  const doEvent = data.doEvent;
+
+  ##
+  <!-- This example requires Tailwind CSS v2.0+ -->
+  <div class="fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+      <!--
+        Background overlay, show/hide based on modal state.
+
+        Entering: "ease-out duration-300"
+          From: "opacity-0"
+          To: "opacity-100"
+        Leaving: "ease-in duration-200"
+          From: "opacity-100"
+          To: "opacity-0"
+      -->
+      <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+
+      <!-- This element is to trick the browser into centering the modal contents. -->
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+      <!--
+        Modal panel, show/hide based on modal state.
+
+        Entering: "ease-out duration-300"
+          From: "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+          To: "opacity-100 translate-y-0 sm:scale-100"
+        Leaving: "ease-in duration-200"
+          From: "opacity-100 translate-y-0 sm:scale-100"
+          To: "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+      -->
+      <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+          <div class="sm:flex sm:items-start">
+            <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-green-100 sm:mx-0 sm:h-10 sm:w-10">
+              <!-- Heroicon name: outline/exclamation -->
+              <!--
+              <svg class="h-6 w-6 text-red-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              -->
+              <svg class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+              <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                ##=label##
+              </h3>
+              <div class="mt-2">
+                ##%content##
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse flex justify-between">
+          <button type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm" data-bridge-event="##:doEvent##">
+            ##=doButtonLabel##
+          </button>
+          <button type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm" data-bridge-event="##:() => tmplScope.element.remove()##">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+</body>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<template id="tp-StopWatch1">
+  <style id="style-tp-StopWatch1">
+    .tp-StopWatch.base-timer {
+      position: relative;
+      width: 300px;
+      height: 300px;
+    }
+
+    .tp-StopWatch .base-timer__svg {
+      transform: scaleX(-1);
+    }
+
+    .tp-StopWatch .base-timer__circle {
+      fill: none;
+      stroke: none;
+    }
+
+    .tp-StopWatch .base-timer__path-elapsed {
+      stroke-width: 7px;
+      stroke: grey;
+    }
+
+    .tp-StopWatch .base-timer__path-remaining {
+      stroke-width: 7px;
+      stroke-linecap: round;
+      transform: rotate(90deg);
+      transform-origin: center;
+      transition: 1s linear all;
+      fill-rule: nonzero;
+      stroke: currentColor;
+    }
+
+    .tp-StopWatch .base-timer__path-remaining.green {
+      color: rgb(65, 184, 131);
+    }
+
+    .tp-StopWatch .base-timer__path-remaining.orange {
+      color: orange;
+    }
+
+    .tp-StopWatch .base-timer__path-remaining.red {
+      color: red;
+    }
+
+    .tp-StopWatch .base-timer__label {
+      position: absolute;
+      width: 300px;
+      height: 300px;
+      top: -2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 80px;
+    }
+  </style>
+  ##
+  const setting = data.setting;
+  // Credit: Mateusz Rybczonec
+  const FULL_DASH_ARRAY = 283;
+  const WARNING_THRESHOLD = 10;
+  const ALERT_THRESHOLD = 5;
+  const TIME_LIMIT = setting.stopWatch.timeLimit || 20;
+
+  const COLOR_CODES = {
+    info: {
+      color: "green"
+    },
+    warning: {
+      color: "orange",
+      threshold: WARNING_THRESHOLD
+    },
+    alert: {
+      color: "red",
+      threshold: ALERT_THRESHOLD
+    }
+  };
+
+  let timePassed = 0;
+  let timeLeft = TIME_LIMIT;
+  let timerInterval = null;
+  let remainingPathColor = COLOR_CODES.info.color;
+
+  function onTimesUp() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      timePassed = timePassed += 1;
+      timeLeft = TIME_LIMIT - timePassed;
+      document.getElementById("base-timer-label").innerHTML = formatTime(
+        timeLeft
+      );
+      setCircleDasharray();
+      setRemainingPathColor(timeLeft);
+
+      if (timeLeft === 0) {
+        onTimesUp();
+      }
+    }, 1000);
+  }
+
+  function formatTime(time) {
+    const minutes = Math.floor(time / 60);
+    let seconds = time % 60;
+
+    if (seconds < 10) {
+      seconds = `0${seconds}`;
+    }
+
+    return `${minutes}:${seconds}`;
+  }
+
+  function setRemainingPathColor(timeLeft) {
+    const { alert, warning, info } = COLOR_CODES;
+    if (timeLeft <= alert.threshold) {
+      document
+        .getElementById("base-timer-path-remaining")
+        .classList.remove(warning.color);
+      document
+        .getElementById("base-timer-path-remaining")
+        .classList.add(alert.color);
+    } else if (timeLeft <= warning.threshold) {
+      document
+        .getElementById("base-timer-path-remaining")
+        .classList.remove(info.color);
+      document
+        .getElementById("base-timer-path-remaining")
+        .classList.add(warning.color);
+    }
+  }
+
+  function calculateTimeFraction() {
+    const rawTimeFraction = timeLeft / TIME_LIMIT;
+    return rawTimeFraction - (1 / TIME_LIMIT) * (1 - rawTimeFraction);
+  }
+
+  function setCircleDasharray() {
+    const circleDasharray = `${(
+      calculateTimeFraction() * FULL_DASH_ARRAY
+    ).toFixed(0)} 283`;
+    document
+      .getElementById("base-timer-path-remaining")
+      .setAttribute("stroke-dasharray", circleDasharray);
+  }
+
+  tmplScope.start = () => {
+    startTimer();
+  }
+  tmplScope.stop = () => {
+    onTimesUp();
+  }
+  tmplScope.reset = () => {
+    onTimesUp();
+    tmplScope.refalsh();
+  }
+
+  const startStopEvent = () => {
+    if (timerInterval == null) {
+      tmplScope.start();
+    } else {
+      tmplScope.stop();
+    }
+  }
+  ##
+  <div class="tp-StopWatch base-timer cursor-pointer" data-bridge-event="##:startStopEvent##">
+    <svg class="base-timer__svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <g class="base-timer__circle">
+        <circle class="base-timer__path-elapsed" cx="50" cy="50" r="45"></circle>
+        <path
+          id="base-timer-path-remaining"
+          stroke-dasharray="283"
+          class="base-timer__path-remaining ##=remainingPathColor##"
+          d="
+            M 50, 50
+            m -45, 0
+            a 45,45 0 1,0 90,0
+            a 45,45 0 1,0 -90,0
+          "
+        ></path>
+      </g>
+    </svg>
+    <span id="base-timer-label" class="base-timer__label">##=formatTime(timeLeft)##</span>
+  </div>
+</template>

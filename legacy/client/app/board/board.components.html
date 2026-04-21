@@ -1,0 +1,838 @@
+<body>
+
+<template id="board-Main">
+  <style id="style-board-Main">
+    .board-Main {
+      background-color: #3b3b3b;
+      height: 100%;
+    }
+    .board-Main .mdl-snackbar {
+      background-color: #f44336;
+    }
+  </style>
+  ##
+  var readAbleCategorys = (trtrModel.board_categorys || []).filter(o => o.min_auth_read ? auth('board', null, o.min_auth_read) : true);
+  var writeAbleCategorys = (trtrModel.board_categorys || []).filter(o => o.min_auth_write ? auth('board', null, o.min_auth_write) : true);
+  let layoutScope = tmpl.board.Controller({readAbleCategorys: readAbleCategorys, writeAbleCategorys: writeAbleCategorys});
+
+  window.comp = {
+    snackbar: tmpl.mdl.Snackbar({}),
+  }
+  ##
+  <div class="board-Main">
+    ##%layoutScope##
+    ##%comp.snackbar##
+  </div>
+</template>
+
+<template id="board-Controller">
+  ##
+  let pageSize = data.pageSize || 10;
+  let commentPageSize = data.commentPageSize || 10;
+  let connBoard = conn.board;
+  let readAbleCategorys = data.readAbleCategorys;
+  let writeAbleCategorys = data.writeAbleCategorys;
+  let categorys = data.categorys;
+
+  let socketObj = {
+    socket: null,
+    connect(callback) {
+      let self = this;
+      let doConnected = () => {
+        self.socket = io('//' + window.document.location.host + '/board');
+        self.socket.on('msg', (transfer = {}) => {
+          if (!transfer) return;
+          if (transfer.error) {
+            callback.error ? callback.error(transfer.error) : alert(transfer.error);
+          } else {
+            if (typeof transfer == 'object') {
+              Object.keys(transfer).forEach(key => callback[key] ? callback[key](transfer[key], transfer) : console.log('not exist: ' + key));
+            } else {
+              if (callback) callback(transfer);
+            }
+          }
+        });
+        //if (callback) callback(self);
+      }
+      setTimeout(() => {
+        if (self.socket) {
+          self.socket.connect();
+        } else if (!document.querySelector('script[src="/socket.io/socket.io.js"]')) {
+          let script = document.createElement('script');
+          script.src = "/socket.io/socket.io.js";
+          script.async = '';
+          script.onload = doConnected;
+          document.head.appendChild(script);
+        } else {
+          doConnected();
+        }
+      }, 500);
+    },
+    disconnect(callback) {
+      this.socket.disconnect();
+    },
+    join(board_id, callback) {
+      this.socket.emit('join', board_id);
+      if (callback) callback();
+    },
+    leave(board_id, callback) {
+      this.socket.emit('leave', board_id);
+      if (callback) callback();
+    },
+    comment(board_id, comment, callback) {
+      this.socket.emit('comment', board_id, comment);
+      if (callback) callback();
+    },
+  };
+  socketObj.connect({
+    commentAdd: (value, obj) => {
+      commentScope.item(value);
+    },
+    commentDelete: (value, obj) => {
+      commentScope.remove(value);
+    }
+  });
+
+  let reflashList = (pageIndex, callback) => {
+    connBoard
+      .reset()
+      .reqCount('count', {category: {'$in': categoryScope.categorys()}, board_id: {$exists: false}})
+      .reqList('list',
+        {category: {'$in': categoryScope.categorys()}, board_id: {$exists: false}},
+        {
+          sort: {'_update.last_update_date': -1},
+          skip: (pageSize * ( pageIndex - 1 )),
+          limit: pageSize
+        }).request(result => {
+      pageControl.reflash({totalCount: result.count, pageIndex: pageIndex});
+      listScope.items(result.list);
+      if (callback) callback(result);
+    });
+  }
+
+  let categoryScope = tmpl.board.Category({categorys: readAbleCategorys, callback: (selected) => {
+    reflashList(1);
+  }});
+  reflashList(1, (result) => {
+    let list = tmpl.board.List({
+      selectCallback:  (e, edata, element, scope) => {
+        viewerScope.clear();
+        viewerScope.item(edata.item);
+        layoutScope.mainArea([viewerLayout.element]);
+        commentScope.reflash({board_id: edata.item._id});
+        reflashCommentList(edata.item._id, 1);
+      }
+    });
+    list.items(result.list);
+    layoutScope.content(list);
+  });
+
+  let pageControl = tmpl.sacom.PageControl({pageSize: pageSize, pageIndex: 1, totalCount: 0, pageMoveEvent: reflashList});
+  let listScope = tmpl.board.List({
+    selectCallback: (e, edata, element, scope) => {
+      viewerScope.clear();
+      viewerScope.item(edata.item);
+      layoutScope.mainArea([viewerLayout.element]);
+      commentScope.reflash({board_id: edata.item._id});
+      reflashCommentList(edata.item._id, 1);
+    }
+  });
+
+  let editorScope = tmpl.board.Editor({
+    writeAbleCategorys: writeAbleCategorys,
+    cancelCallback: () => {
+      layoutScope.mainArea([viewerLayout.element]);
+    },
+    saveCallback: (e, edata, element, scope) => {
+      let formObj = editorScope.formObj();
+      if (formObj.validate()) {
+        let values = formObj.values;
+        if (values.googleDriveLink || values.googleDriveLink === '') values.googleDriveLink = [].concat(values.googleDriveLink);
+        connBoard.reset().reqSave('save', values).request(result => {
+          viewerScope.clear();
+          reflashList(1, result => {
+            let _id = values._id || result.save._id;
+            let target = result.list.find(o => o._id == _id);
+            viewerScope.item(target);
+            layoutScope.mainArea([viewerScope.element, commentScope.element]);
+          });
+        });
+      }
+    }
+  });
+
+  let viewerScope = tmpl.board.Viewer({
+    clearCallback: (item) => {
+      socketObj.leave(item._id);
+    },
+    itemCallback: (item) => {
+      setTimeout(() => {
+        socketObj.join(item._id);
+      }, 100);
+    },
+    editCallback: (item, card) => {
+      editorScope.item(item);
+      layoutScope.mainArea([editorScope.element]);
+    },
+    deleteCallback: (item, card) => {
+      if (confirm(item.subject + ' を削除してもよろしいでしょか？')) {
+        connBoard.reset().reqDelete('delete', item._id).request(result => {
+          card.remove();
+          reflashList(1);
+        });
+      }
+    },
+  });
+
+  let reflashCommentList = (board_id, pageIndex, callback) => {
+    connBoard
+      .reset()
+      .reqCount('count', {board_id: board_id})
+      .reqList('list',
+        {board_id: board_id},
+        {
+          sort: {'_update.first_update_date': -1},
+          skip: (commentPageSize * ( pageIndex - 1 )),
+          limit: commentPageSize
+        }).request(result => {
+      commentScope.items(result.list);
+      if (callback) callback(result.list);
+    });
+  }
+
+  let commentScope = tmpl.board.Comment({
+    commentDeleteCallback: (item) => {
+      if (!confirm('コメントを削除しますか？')) return;
+      connBoard.reset().reqDelete('delete', item._id).request(result => {
+        //commentScope.clear();
+        //reflashCommentList(item.board_id, 1);
+        if (result.error) {
+          alert(result.error);
+          return;
+        }
+        socketObj.comment(item.board_id, {commentDelete: item._id});
+      });
+    },
+    commentAddCallback: (e, edata, element, scope) => {
+      let formObj = scope.formObj();
+      if (formObj.validate()) {
+        let values = formObj.values;
+        connBoard.reset()
+                 .reqSave('save', values)
+                 //.reqExecMethod('comment', 'boardEmit', {board_id: values.board_id, emit: {comment: values.comment}})
+                 .request(result => {
+          //commentScope.clear();
+          socketObj.comment(values.board_id, {commentAdd: result.save});
+          formObj.get('comment').target.value = '';
+          //reflashCommentList(edata.board_id, 1);
+        });
+      }
+    },
+  });
+
+  let viewerLayout = tmpl.brui.SplitterLayout({
+    direction: 'vertical',
+    items: [
+      {content: viewerScope, span: 3},
+      {content: commentScope, span: 1}
+    ]
+  });
+
+  let layoutScope = tmpl.board.Layout({
+    categoryScope: categoryScope,
+    pageControl: pageControl,
+    listScope: listScope,
+    editorScope: editorScope,
+    viewerScope: null,
+    commentScope: commentScope,
+
+    isAddAble: writeAbleCategorys.length > 0,
+    addCallback: (e, edata, element, scope) => {
+      editorScope.reset();
+      layoutScope.mainArea([editorScope.element]);
+    },
+  });
+  ##
+  ##%layoutScope##
+</template>
+
+<template id="board-Layout">
+  <style id="style-board-Layout">
+    .board-Layout {
+      color: white;
+      background-color: #3b3b3b;
+      top: 0px;
+      bottom: 0px;
+      left: 0px;
+      right: 0px;
+      position: fixed;
+    }
+    .board-Layout .brui-Splitter-item {
+      overflow: auto;
+    }
+    .board-Layout .mdl-layout__drawer {
+      border: 1px solid #5f5f5f;
+      background-color: #3b3b3b;
+    }
+    .board-Layout .mdl-layout__header {
+      background-color: #ffffff30;
+    }
+
+    /*
+    @media (min-width: 480px) {
+      .board-Layout .grid-side {
+        height: 100%;
+      }
+      .board-Layout .grid-content {
+        height: 100%;
+      }
+    }
+    */
+    .board-Layout .sacom-PageControl {
+      text-align: center;
+      padding: 0;
+      background-color: #a0522d;
+      color: white;
+    }
+
+    .board-Layout .exit-button {
+      margin: 0px 10px;
+      background-color: rgba(158,158,158,.6);
+    }
+    .board-Layout .add-button {
+      color: white;
+      margin: 0px 10px;
+    }
+    .board-Layout .mdl-layout__header-row {
+      padding: 0 0px 0 60px;
+    }
+    .board-Layout .mdl-layout__drawer .mdl-layout-title {
+      color: white;
+    }
+    .board-Layout .mdl-layout__drawer .brui-Splitter-Layout {
+      height: calc(100% - 56px)
+    }
+    @media screen and (min-width: 1025px) {
+      .mdl-layout--fixed-drawer>.mdl-layout__header .mdl-layout__header-row {
+          padding-left: 40px;
+      }
+    }
+  </style>
+  ##
+  let categoryScope = data.categoryScope;
+  let listScope = data.listScope;
+  let pageControl = data.pageControl;
+  let viewerScope = data.viewerScope;
+  let editorScope = data.editorScope;
+  let commentScope = data.commentScope;
+
+  let isAddAble = data.isAddAble;
+  let addCallback = data.addCallback;
+  let exitCallback = data.exitCallback || function() {location.href = '/app';};
+
+  let exitButton = tmpl.mdl.Button({icon: 'exit_to_app', class: 'exit-button', options: ['fab', 'mini-fab'], event: exitCallback});
+  let addButton = tmpl.mdl.Button({icon: 'add', class: 'add-button', options: ['fab', 'mini-fab', 'colored'], event: addCallback});
+
+  let side = tmpl.brui.SplitterLayout({
+    direction: 'vertical',
+    items: [
+      {content: categoryScope, span: 1},
+      {content: [pageControl, listScope], span: 4}
+    ]
+  });
+
+  tmplScope.mainArea = (arrys) => {
+    let mainArea = state.mainAreaElement;
+    while(mainArea.firstElementChild) mainArea.firstElementChild.remove();
+    arrys.forEach(element => element ? mainArea.appendChild(element) : null);
+    componentHandler.upgradeDom();
+  }
+
+  let layout = tmpl.mdl.Layout({
+    options: ['fixed-drawer', 'fixed-header'],
+    header: {
+      title: 'Board',
+      navigation: [
+        isAddAble ? addButton : null,
+        exitButton
+      ],
+    },
+    drawer: {
+      title: 'List',
+      navigation: side
+    },
+    content: viewerScope
+  });
+
+  tmplScope.content = layout.content;
+
+  let state = tmplScope.state = tmplScope.state || {
+    mainAreaElement: layout.element.querySelector('.page-content')
+  };
+
+  ##
+  <div class="board-Layout">
+    ##%layout##
+  </div>
+</template>
+
+<template id="board-Category">
+  <style id="style-board-Category">
+    .board-Category {
+      margin: 4px;
+      overflow: auto;
+    }
+    .board-Category .mdl-chip {
+      width: calc(100% - 16px);
+      border-radius: 3px;
+    }
+    .board-Category .mdl-chip .mdl-chip__text {
+      width: calc(100% - 30px);
+    }
+  </style>
+  ##
+  const selectedIcon = 'offline_pin';
+  let callback = data.callback;
+  let categorys = data.categorys;
+
+  let selectedTargets = categorys.filter(o => o.selected).map(o => o.category);
+  tmplScope.categorys = () => {
+    return selectedTargets;
+  }
+
+  let base = {options: ['deletable'], action: {icon: ''}, event: (e, edata, element, scope) => {
+    if (selectedTargets.includes(edata.category)) {
+      scope.data.action.icon = '';
+      selectedTargets.splice(selectedTargets.indexOf(edata.category), 1);
+    } else {
+      scope.data.action.icon = selectedIcon;
+      selectedTargets.push(edata.category);
+    }
+    if (callback) callback(selectedTargets);
+    scope.reflash({});
+  }};
+  ##
+  <div class="board-Category">
+    ##%categorys.map(o => tmpl.mdl.Chip(Object.assign({}, base, o, { action: {icon: o.selected ? selectedIcon : ''}})))##
+  </div>
+</template>
+
+<template id="board-List">
+  <style id="style-board-List">
+    .board-List {
+      height: calc(100% - 34px);
+      overflow: auto;
+      background-color: #3b3b3b;
+    }
+    .board-List .mdl-list {
+      padding: 0px;
+      margin: 4px;
+    }
+    .board-List .mdl-list__item {
+      color: white;
+      background-color: #ffffff30;
+      margin: 2px 0px;
+      padding: 8px;
+      border-radius: 3px;
+      height: fit-content;
+    }
+    .board-List .mdl-list__item .mdl-list__item-sub-title {
+      text-align: right;
+      font-size: 10px;
+      color: #9c9c9c;
+    }
+  </style>
+  ##
+  let selectCallback = data.selectCallback;
+
+  tmplScope.items = (itemsData) => {
+    let items = itemsData.map(o => ({
+      item: o,
+      title: o.subject,
+      body: o._update.last_update_name + ' ' + o._update.last_update_date,
+      event: selectCallback
+    }));
+    list.reflash({items: items});
+  };
+
+  let list = tmpl.mdl.List({lineCount: 2, items: []});
+  ##
+  <div class="board-List">
+    ##%[
+      list,
+    ]##
+  </div>
+</template>
+
+<template id="board-Viewer">
+  <style id="style-board-Viewer">
+    .board-Viewer {
+      height: calc(100% - 0px);
+      position: relative;
+    }
+    .board-Viewer .mdl-card {
+      width: 100%;
+      min-height: 100px;
+      background-color: #ffffff99;
+      /*margin-bottom: 10px;*/
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
+    }
+    .board-Viewer .mdl-card__title {
+      padding: 8px;
+    }
+    .board-Viewer .mdl-card .mdl-card__actions button {
+      height: 24px;
+      line-height: 24px;
+      border: 1px solid;
+      margin-right: 4px;
+      margin-left: 4px;
+      /* background-color: #ffffff6b; */
+    }
+    .board-Viewer .mdl-card .mdl-card__supporting-text {
+      width: calc(100% - 8px);
+      height: calc(100% - 90px);
+      padding: 4px;
+      overflow: auto;
+    }
+    .board-Viewer .mdl-card .mdl-card__supporting-text .content {
+      clear: both;
+      margin: 8px;
+    }
+    .board-Viewer .mdl-card .mdl-card__supporting-text iframe {
+      margin-top: 20px;
+      height: inherit;
+      width: inherit;
+    }
+  </style>
+  ##
+  let editCallback = data.editCallback;
+  let deleteCallback = data.deleteCallback;
+  let closeCallback = data.closeCallback;
+
+  let clearCallback = data.clearCallback;
+  let itemCallback = data.itemCallback;
+
+  tmplScope.clear = () => {
+    if (clearCallback && tmplScope.getItem) clearCallback(tmplScope.getItem());
+    while(tmplScope.element.firstChild) {
+      tmplScope.element.firstChild.remove();
+    }
+  };
+
+  tmplScope.item = (itemData) => {
+    tmplScope.getItem = () => itemData;
+    let item = itemData;
+    let updatedInfo = tmpl.board.ViewerUpdate({update: item._update});
+    let content = tmpl.br.Div({class: 'content', content: item.content});
+    let googleDriveLink = [];
+    if (item.googleDriveLink) {
+      googleDriveLink = item.googleDriveLink.filter(link => link && link.trim()).map(link => tmpl.br.Tag(['iframe', {src: link.replace('/view?usp=sharing', '') + '/preview'}]));
+    }
+    let card = tmpl.mdl.Card({
+      shadow: 2,
+      title: {
+        content: item.subject,
+        options: ['border']
+      },
+      supportingText: [updatedInfo, content].concat(googleDriveLink),
+      actions: {
+        options: ['border'],
+        items: [
+          auth('board', item._update) ? {label: '修正', class: 'right', options: ['colored'], event: () => {
+            if (editCallback) editCallback(item, card);
+          }} : null,
+          auth('board', item._update) ? {label: '削除', class: 'left', options: ['accent'], event: () => {
+            if (deleteCallback) deleteCallback(item, card);
+          }} : null,
+          /*
+          {label: 'CLOSE', class: 'right', options: ['colored'], event: () => {
+            if (closeCallback) {
+              closeCallback(item, card);
+            } else {
+              card.remove();
+            }
+          }}
+          */
+        ]},
+      //menu: {items: [{icon: 'share'}]}
+    })
+    tmplScope.element.appendChild(card.element);
+    if (itemCallback) itemCallback(itemData);
+  }
+  ##
+  <div class="board-Viewer"></div>
+</template>
+
+<template id="board-Viewer-Update">
+  <style id="style-board-Viewer-Update">
+    .board-Viewer-Update {
+      float: right;
+      font-size: 10px;
+    }
+    .board-Viewer-Update table {
+      text-align: right;
+    }
+  </style>
+  ##
+  let update = data.update;
+  ##
+  <div class="board-Viewer-Update">
+    <table>
+      <tr>
+        <th>Created:</th>
+        <td>##=update.first_update_name##</td>
+        <td>##=update.first_update_date##</td>
+        <th>Updated:</th>
+        <td>##=update.last_update_name##</td>
+        <td>##=update.last_update_date##</td>
+      </tr>
+    </table>
+  </div>
+</template>
+
+<iframe src="https://docs.google.com/document/d/e/2PACX-1vQ0cu-1VXBeatmAhT2FlbQm9bBDxO0qtEYFZ1dYBwp7Xy_c_0_GLWQ8J9z5Z1ceTOA_k8pRGVFgbuq-/pub?embedded=true"></iframe>
+https://docs.google.com/document/d/1PZRJ3BLZYhh5WOCzZe_WJyP_GnXCWcd29X538CqTzWQ/view?usp=sharing
+
+<template id="board-Editor">
+  <style id="style-board-Editor">
+    .board-Editor .mdl-textfield {
+      width: calc(100%);
+    }
+    .board-Editor .field-area,
+    .board-Editor .button-area {
+      padding: 14px;
+    }
+    .board-Editor .mdl-textfield__label:after {
+      background-color: #9a9a9a;
+    }
+    .board-Editor .mdl-textfield__input {
+      border-bottom: 1px solid gray;
+    }
+    .board-Editor .mdl-textfield__label,
+    .board-Editor .mdl-textfield--floating-label.is-focused .mdl-textfield__label,
+    .board-Editor .mdl-textfield--floating-label.is-dirty .mdl-textfield__label,
+    .board-Editor .mdl-textfield--floating-label.has-placeholder .mdl-textfield__label {
+      color: #9a9a9a;
+    }
+    .board-Editor select.mdl-textfield {
+      background-color: transparent;
+      color: white;
+      padding: 6px 0;
+    }
+    .board-Editor select.mdl-textfield option {
+      background-color: #5d5d5d;
+    }
+    .board-Editor select.mdl-textfield option.empty {
+      color: #828282;
+    }
+  </style>
+  ##
+  let writeAbleCategorys = data.writeAbleCategorys;
+  let saveCallback = data.saveCallback;
+  let deleteCallback = data.deleteCallback;
+  let cancelCallback = data.cancelCallback;
+
+  let categorySelect = tmpl.satrtr.InputSelect({
+    placeholder: '- カテゴリーを選択してください -',
+    name: 'category',
+    options: writeAbleCategorys.map(o => ({label: o.label, value: o.category})),
+    // event: () => {}
+  });
+
+  let idField = tmpl.br.Input({type: 'hidden', name: '_id'});
+  let subjectField = tmpl.mdl.TextField({label: '件名', name: 'subject', options: ['floating-label']});
+  let contentField = tmpl.mdl.TextField({label: '本文', name: 'content', rows:5, options: ['floating-label']});
+  // let fileField = tmpl.mdl.TextField({label: 'ファイルアップロード', name: 'file', options: ['floating-label']});
+
+  let addLinkField = (value) => {
+    let googleDriveLinkField = tmpl.mdl.TextField({label: 'google drive 共有リンク', name: 'googleDriveLink', value: value,  options: ['floating-label']});
+    fieldArea.appendChild(googleDriveLinkField.element);
+    componentHandler.upgradeDom();
+  }
+  let googleDriveLinkAddButton = tmpl.mdl.Button({label: 'google drive 入力欄追加', icon: 'add', class: 'left', options: ['raised', ''], event: () => addLinkField()});
+
+  let saveButton = tmpl.mdl.Button({label: '登録', class: 'right', options: ['raised', 'colored'], event: saveCallback});
+  let cancelButton = tmpl.mdl.Button({label: 'CANCEL', class: 'left', options: ['raised', 'accent'], event: cancelCallback});
+  // let deleteButton = tmpl.mdl.Button({label: '削除', class: 'left', options: ['raised', 'accent'], event: deleteCallback});
+
+  let fields = [idField, categorySelect, subjectField, contentField, '<br><br>'];
+
+  tmplScope.reset = () => {
+    tmplScope.element.querySelectorAll('input[name=googleDriveLink]').forEach(o => o.parentElement.remove());
+    tmplScope.formObj().clearAll();
+  };
+  tmplScope.item = (itemData) => {
+    tmplScope.getItem = () => itemData;
+    tmplScope.reset();
+    fields.forEach(field => {
+      if (field.value) {
+        field.value(itemData[field.data.name]);
+      } else if (field.element && field.element.tagName == 'INPUT') {
+        field.element.value = itemData[field.data.name];
+      }
+    });
+    if (itemData.googleDriveLink) itemData.googleDriveLink.forEach(v => addLinkField(v));
+  };
+
+  tmplScope.formObj = () => {
+    return bridge.form.editor(tmplScope.element, {
+      category: {rule : {isNullAble : false}},
+      subject: {rule : {isNullAble : false}},
+      // content: {rule : {isNullAble : false}},
+    });
+  };
+  ##
+  <div class="board-Editor">
+    <div class="field-area" data-bridge-var="##:fieldArea##">##%fields##</div>
+    <div class="button-area">##%[cancelButton, googleDriveLinkAddButton, saveButton]##</div>
+  </div>
+</template>
+
+<template id="board-Comment">
+  <style id="style-board-Comment">
+    .board-Comment {
+      height: 100%;
+    }
+    .board-Comment .comment-list {
+      overflow: auto;
+      height: calc(100% - 68px);
+    }
+  </style>
+  ##
+  let board_id = data.board_id;
+
+  let commentAddCallback = data.commentAddCallback;
+  let commentDeleteCallback = data.commentDeleteCallback;
+  let commentEditor = tmpl.board.CommentEditor({board_id: board_id, parent_id: board_id, commentAddCallback: commentAddCallback});
+
+  tmplScope.clear = () => {
+    while(commentList.firstChild) commentList.firstChild.remove();
+  };
+
+  tmplScope.remove = (_id) => {
+    let target = commentList.querySelector('#comment-' + _id);
+    target.classList.add('animated', 'fadeOutUp');
+    target.addEventListener('animationend', () => target.remove());
+
+    //commentList.scrollTop = commentList.scrollHeight;
+  };
+
+  let scrollToRecent = tmplScope.scrollToRecent = () => {
+    commentList.scrollTop = commentList.scrollHeight;
+  }
+
+  tmplScope.item = (item) => {
+    commentList.appendChild(tmpl.board.CommentViewer(Object.assign({commentDeleteCallback: commentDeleteCallback}, item)).element);
+    scrollToRecent();
+  };
+
+  tmplScope.items = (items) => {
+    items.forEach(item => commentList.prependChild(tmpl.board.CommentViewer(Object.assign({commentDeleteCallback: commentDeleteCallback}, item)).element));
+    scrollToRecent();
+  };
+  ##
+  <div class="board-Comment">
+    <div class="comment-list" data-bridge-var="##:commentList##"></div>
+    ##%commentEditor##
+  </div>
+  ###
+  commentList.prependChild = function(el){
+    this.insertBefore(el, this.firstChild)
+  }
+  ##
+</template>
+
+<template id="board-Comment-Editor">
+  <style id="style-board-Comment-Editor">
+    .board-Comment-Editor {
+      background-color: #ffffff30;
+    }
+    .board-Comment-Editor .mdl-button .material-icons {
+      margin-right: 10px;
+    }
+    .board-Comment-Editor .mdl-textfield__label:after {
+      background-color: #9a9a9a;
+    }
+    .board-Comment-Editor .mdl-textfield__input {
+      border-bottom: 1px solid gray;
+    }
+    .board-Comment-Editor .mdl-textfield__label,
+    .board-Comment-Editor .mdl-textfield--floating-label.is-focused .mdl-textfield__label,
+    .board-Comment-Editor .mdl-textfield--floating-label.is-dirty .mdl-textfield__label,
+    .board-Comment-Editor .mdl-textfield--floating-label.has-placeholder .mdl-textfield__label {
+      color: #9a9a9a;
+    }
+    .board-Comment-Editor .comment-field {
+      width: calc(100% - 122px);
+      margin-left: 8px;
+    }
+  </style>
+  ##
+  let board_id = data.board_id;
+  let parent_id = data.parent_id;
+  let commentAddCallback = data.commentAddCallback;
+
+  let boardIdField = tmpl.br.Input({type: 'hidden', name: 'board_id', value: board_id});
+  let parentIdField = tmpl.br.Input({type: 'hidden', name: 'parent_id', value: parent_id});
+
+  let commentField = tmpl.mdl.TextField({label: 'コメント', name: 'comment', class: 'comment-field', options: ['floating-label']});
+  let commentAddButton = tmpl.mdl.Button({label: '登録', icon: 'add_circle_outline', class: 'add-button', options: ['raised', ''],
+    event: (e) => commentAddCallback(e, tmplScope.data, tmplScope.element, tmplScope)});
+
+  tmplScope.formObj = () => {
+    return bridge.form.editor(tmplScope.element, {
+      comment: {rule : {isNullAble : false}},
+    });
+  }
+  ##
+  <div class="board-Comment-Editor">##%[boardIdField, parentIdField, commentField, commentAddButton]##</div>
+</template>
+
+<template id="board-Comment-Viewer">
+  <style id="style-board-Comment-Viewer">
+    .board-Comment-Viewer {
+      background-color: #ffffff1a;
+      border-bottom: 1px solid #555;
+    }
+    .board-Comment-Viewer .mdl-button .material-icons {
+      margin-right: 10px;
+    }
+    .board-Comment-Viewer .comment {
+      padding: 4px;
+    }
+    .board-Comment-Viewer .update {
+      text-align: right;
+      font-size: 10px;
+      color: #9c9c9c;
+    }
+    .board-Comment-Viewer .delete-button {
+      height: 20px;
+      width: 20px;
+      min-width: 20px;
+      line-height: 20px;
+      color: #9c9c9c;
+      font-size: 14px;
+      margin-right: 4px;
+      margin-left: 4px;
+    }
+  </style>
+  ##
+  let _id = data._id;
+  let _update = data._update || {};
+  let comment = data.comment;
+  let commentDeleteCallback = data.commentDeleteCallback;
+  let deleteButton = auth('board', _update) ? tmpl.mdl.Button({icon: 'delete_forever', class: 'delete-button', options: ['icon'], event: () => {
+    if (commentDeleteCallback) commentDeleteCallback(data);
+  }}) : null;
+  ##
+  <div id="comment-##=_id##" class="board-Comment-Viewer animated fadeIn delay-0s">
+    <div class="comment">##=comment##</div>
+    <div class="update">##=_update.last_update_name + ' ' + _update.last_update_date## ##%deleteButton##</div>
+  </div>
+</template>
+
+</body>

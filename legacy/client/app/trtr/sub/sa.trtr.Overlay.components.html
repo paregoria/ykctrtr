@@ -1,0 +1,235 @@
+<body>
+
+<template id="satrtr-Overlay">
+  <style id="style-satrtr-Overlay">
+
+  </style>
+  ##
+  let overlayStatus = data.overlayStatus;
+  let mainMap = data.mainMap;
+
+  let drawOption1 = {
+    fillColor: '#9d9d9d',
+    fillOpacity: 0.2,
+    strokeColor: '#9d9d9d',
+    strokeOpacity: 0.8,
+    strokeWeight: 1,
+    zIndex: 1,
+  }
+  let drawOption2 = {
+  	draggable: true,
+    editable: true,
+    clickable: true
+  }
+
+  tmplScope.drawingManager = drawingManager = new google.maps.drawing.DrawingManager({
+    //drawingMode: google.maps.drawing.OverlayType.RECTANGLE,
+    drawingControl: true,
+    drawingControlOptions: {
+      position: google.maps.ControlPosition.BOTTOM_CENTER,
+      drawingModes: [
+        google.maps.drawing.OverlayType.CIRCLE,
+        google.maps.drawing.OverlayType.POLYGON,
+        google.maps.drawing.OverlayType.RECTANGLE,
+        //google.maps.drawing.OverlayType.MARKER,
+        //google.maps.drawing.OverlayType.POLYLINE
+      ]
+    },
+    circleOptions: Object.assign({}, drawOption2, drawOption1),
+    polygonOptions: Object.assign({}, drawOption2, drawOption1),
+    rectangleOptions: Object.assign({}, drawOption2, drawOption1)
+  });
+
+  google.maps.event.addListener(drawingManager, 'overlaycomplete', (event) => {
+    let overlay = event.overlay;
+    let type = event.type;
+
+    overlay.setDraggable(true);
+    drawingManager.setDrawingMode(null);
+    overlayStatus.overlayArray.push(overlay);
+    overlayClick(overlay, {type: type}, {});
+  });
+
+  let overlayClick = (overlay, overlayData, item) => {
+    overlay.addListener("click", (event) => {
+	    if (overlayData.type == 'circle') {
+	      overlayData.center = overlay.getCenter().toJSON();
+	      overlayData.radius = overlay.getRadius();
+	    } else if (overlayData.type == 'polygon') {
+	      overlayData.paths = overlay.getPath().getArray().map(o => o.toJSON());
+	    } else if (overlayData.type == 'rectangle') {
+	      overlayData.bounds = overlay.getBounds().toJSON();
+	    }
+	    if (data.clickCallback) data.clickCallback(overlayData);
+
+	    /*
+	    tmpl.satrtr.OverlayDialog({overlay: overlay, overlayData: overlayData, item: item, callback: (result) => {
+	      overlay.item = item;
+        overlay.setOptions(result.overlayData);
+        overlay.setEditable(false);
+        overlay.setDraggable(false);
+	      if (overlay.label) {
+          overlay.label.set('labelContent', createLabelText(item));
+          overlay.label.label.setContent();
+	      } else {
+	        createLabel(overlay, item);
+	      }
+	    }});
+	    */
+	  });
+  }
+
+  tmplScope.getOverlay = getOverlay = () => {
+    overlayStatus.overlayArray.forEach(a => a.setMap(null));
+    overlayStatus.overlayArray = [];
+    let nowDate = bridge.date.dateStr.format('yyyy-MM-dd', new Date());
+    conn.overlayObject.reset().reqList('list', overlayStatus.isTodayOverlayOnly ? {startDate: {$lte: nowDate}, endDate: {$gte: nowDate}} : {}).request(result => {
+      result.list.forEach(item => {
+        if (!item.overlayData) return;
+        createOverlay(item);
+      });
+    });
+  };
+
+  let createOverlay = (item) => {
+    let overlayData = item.overlayData;
+    let capitalizedType = overlayData.type.charAt(0).toUpperCase() + overlayData.type.slice(1);
+    let overlay = new google.maps[capitalizedType](Object.assign({
+      map: comp.mainMap.getMap(),
+    }, drawOption1, overlayData));
+    overlayStatus.overlayArray.push(overlay);
+    if (auth('trtr', item._update)) {
+      overlayClick(overlay, item.overlayData, item);
+    }
+    overlay.item = item;
+    createLabel(overlay, item);
+  }
+  let createLabelText = (item) => {
+    return (item.startDate == item.endDate ? item.startDate : (item.startDate + ' ～ ' + item.endDate)) + '<br/>' + item.userLabel + "<br/>" + item.memo;
+  }
+  let createLabel = (overlay, item) => {
+    let position = null;
+    if (overlay.getBounds) {
+      let bounds = overlay.getBounds().toJSON();
+      position = new google.maps.LatLng(bounds.north, bounds.west);
+    } else if (overlay.getPath) {
+      position = overlay.getPath().getAt(0);
+    }
+
+    let label = new MarkerWithLabel({
+      align: 'left',
+      labelClass: 'overlay-label',
+      labelContent: createLabelText(item),
+      //labelInBackground: true,
+      //labelStyle: 'background-color: ' + item.backgroundColor,
+      map: comp.mainMap.getMap(),
+      zIndex: 1,
+      position: position,
+      icon: 'http://maps.gstatic.com/mapfiles/transparent.png'
+    });
+    overlay.label = label;
+    overlay.bindTo('map', label);
+  }
+  ##
+</template>
+
+
+<template id="satrtr-Overlay-Filter">
+  <style id="style-satrtr-Overlay-Filter">
+  </style>
+  ##
+  let getOverlay = data.getOverlay;
+  let mainMap = data.mainMap;
+  let overlayStatus = data.overlayStatus;
+  let overlayDateFilterButton = tmpl.mdl.Button({icon: 'today', class: 'func_button', id: 'overlayDateFilterButton', options: ['fab'], event: (e, edata, tmplElem) => {
+    overlayStatus.isTodayOverlayOnly = !overlayStatus.isTodayOverlayOnly;
+    tmplElem.classList[overlayStatus.isTodayOverlayOnly ? 'add' : 'remove']('active');
+    getOverlay();
+    snack(overlayStatus.isTodayOverlayOnly ? '今日、使用されるエリアを表示' : 'すべてのエリアを表示');
+  }});
+  let overlayDateFilterButtonTip = tmpl.mdl.Tooltip({for: 'overlayDateFilterButton', content: '同日のみ', options: ['top']});
+
+  let overlayFilterButton = tmplScope.overlayFilterButton = tmpl.mdl.Button({icon: 'filter', class: 'func_button', id: 'overlayFilterButton', options: ['fab'], event: () => {
+    let listItems = overlayStatus.overlayArray.map(o => ({
+      title: (o.item.startDate == o.item.endDate ? o.item.startDate : (o.item.startDate + ' ～ ' + o.item.endDate)),
+      body: o.item.userLabel + "  ::  " + o.item.memo,
+      action: {icon: 'check_box_outline_blank', info: '', event: {
+        click: (e, edata, tmplElem) => {
+          if (e.target.innerText == 'check_box_outline_blank') {
+            searchOption.selectedOverlay.push(o);
+            e.target.innerText = 'check_box';
+          } else if (e.target.innerText == 'check_box') {
+            searchOption.selectedOverlay.splice(searchOption.selectedOverlay.indexOf(o), 1);
+            e.target.innerText = 'check_box_outline_blank';
+          }
+
+          let selectCount = searchOption.selectedOverlay.length;
+          if (selectCount > 0) {
+            overlayStatus.overlayArray.forEach(o => o.setMap(null));
+            searchOption.selectedOverlay.forEach(o => o.setMap(mainMap));
+            overlayFilterButton.reflash({icon: 'filter_' + selectCount});
+          } else {
+            overlayStatus.overlayArray.forEach(o => o.setMap(mainMap));
+            overlayFilterButton.reflash({icon: 'filter'});
+          }
+        },
+        load: (target) => {
+          if (searchOption.selectedOverlay.indexOf(o) > -1) target.firstElementChild.innerText = 'check_box';
+        }
+      }
+    }}));
+
+    let overlayList = tmpl.mdl.List({
+      class: '',
+      iconStyle: '',
+      lineCount: 2,
+      items: listItems
+    });
+
+    var dialog = tmpl.mdl.Dialog({
+      class: 'overlay-select-dialog app-dialog',
+      title: {
+        type: 'h4',
+        label: 'エリア選択',
+      },
+      content: overlayList,
+      actions: {
+        items: [
+        ]
+      },
+      close: function() {
+        dialog.remove();
+      }
+    });
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  ##
+  <div class="satrtr-Overlay-Filter">##%[overlayFilterButton, overlayDateFilterButton, overlayDateFilterButtonTip]##</div>
+</template>
+
+<template id="satrtr-Overlay-Fileno">
+  <style id="style-satrtr-Overlay-Fileno">
+  </style>
+  ##
+  let fileno = data.fileno;
+  let mainMap = data.mainMap;
+  let overlay = data.overlay;
+  let overlayStatus = data.overlayStatus;
+  let drawingManager = overlay.drawingManager;
+
+  let filenoButton = tmpl.mdl.Button({label: fileno, icon: '', class: 'func_button', id: 'overlayFilenoButton', options: ['fab'], event: () => {
+  }});
+  let filenoCloseButton = tmpl.mdl.Button({icon: 'close', class: 'func_button', id: 'overlayFilenoCloseButton', options: ['fab'], event: () => {
+    let bottomCenter = mainMap.controls[google.maps.ControlPosition.BOTTOM_CENTER];
+    bottomCenter.removeAt(0);
+    overlayStatus.overlayArray.forEach(a => a.setMap(null));
+    overlayStatus.overlayArray = [];
+    drawingManager.setMap(null);
+    overlayStatus.isOverlayOpen = false;
+  }});
+  ##
+  <div class="satrtr-Overlay-Fileno">##%[filenoButton, filenoCloseButton]##</div>
+</template>
+
+</body>

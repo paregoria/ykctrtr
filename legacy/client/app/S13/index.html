@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <title>S13ツール</title>
+  <meta charset="utf-8" />
+  <meta name="theme-color" content="#ff7700" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="application-name" content="TERRITORY APP SETTING" />
+  <meta name="msapplication-TileColor" content="#ff7700" />
+  <meta name="msapplication-square70x70logo" content="/img/tile_trtr_small.png" />
+  <meta name="msapplication-square150x150logo" content="/img/tile_trtr_medium.png" />
+  <meta name="msapplication-wide310x150logo" content="/img/tile_trtr_wide.png" />
+  <meta name="msapplication-square310x310logo" content="/img/tile_trtr_large.png" />
+  <meta name="viewport" id="viewport" content="width=device-width initial-scale=1 maximum-scale=1.0 user-scalable=no" />
+
+  <link rel="icon" sizes="192x192" href="favicon_trtr.png" />
+  <link rel="shortcut icon" href="/favicon_trtr.ico" type="image/vnd.microsoft.icon" />
+  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="favicon_trtr.png" />
+
+  <link
+    href="https://fonts.googleapis.com/css?family=Noto+Sans+JP:100,300,400|Noto+Sans+KR:100,300,400&amp;subset=japanese,korean"
+    rel="stylesheet">
+  <link href="../../lib/dialog-polyfill/dialog-polyfill.min.css" rel="stylesheet" />
+  <script src="../../lib/dialog-polyfill/dialog-polyfill.min.js"></script>
+
+  <!-- Material Design icons -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+
+  <link rel="stylesheet" href="../../lib/codemirror/codemirror.min.css" />
+  <script src="../../lib/codemirror/codemirror.min.js"></script>
+  <script src="../../lib/codemirror/mode/javascript/javascript.min.js"></script>
+
+  <link rel="stylesheet" href="../../lib/animate/animate.min.css">
+
+  <!--<script src="https://cdn.tailwindcss.com"></script>-->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,typography,aspect-ratio,line-clamp"></script>
+  <script>
+    /*
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            clifford: '#da373d',
+          }
+        }
+      },
+      plugins: [
+        require('@tailwindcss/forms'),
+        // ...
+      ],
+    }
+    */
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      textarea {
+        tab-size: 4;
+      }
+    }
+  </style>
+  <script type="text/javascript">
+    bridge = {
+      tmplTool: { debugError: true }
+    };
+  </script>
+  <style>
+    html,
+    body {
+      font-family: 'Noto Serif JP', 'Noto Sans KR', sans-serif;
+      font-weight: 400;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .page-content {
+      width: 100%;
+      height: 100%;
+    }
+
+    .marker-label {
+      opacity: 1;
+      pointer-events: none;
+      text-align: center;
+      /*width: 20px;*/
+      white-space: nowrap;
+
+      text-shadow: 1px 1px 1px dimgrey, -1px 1px 1px dimgrey, 1px -1px 1px dimgrey, -1px -1px 1px dimgrey;
+      color: white;
+      border-radius: 5px;
+      border: 1px solid #3c3c3c8f;
+      padding: 0 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <script src="/lib/bridge/js/bridge.template.js"></script>
+  <script src="/lib/bridge/js/util/bridge.date.js"></script>
+  <script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+  <script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+  <script src="/lib/bridge/js/data/bridge.data.webStroage.js"></script>
+  <script src="/app/material.forbridge.js"></script>
+  <script src="/app/color-hash.js"></script>
+  <script src="/app/sa.app.common.js"></script>
+
+  <script>
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "/lib/bridge/js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['/socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+        });
+      }
+      document.head.appendChild(script);
+    };
+
+    bridge.tmplTool.addTmplByUrl(
+      [
+        '/lib/bridge/template/bridge.ui.components.html',
+        '/lib/bridge/template/Material-Design-Lite/bridge.mdl.components.html',
+        'S13.components.html',
+        '../sa.app.common.components.html',
+        '../sa.app.Input.components.html',
+      ],
+      function () {
+        loginChecker(function () {
+          appCommonInit(() => {
+            document.body.appendChild(tmpl.S13.Main({}).element);
+          });
+        }, function () {
+          location.href = '../';
+        });
+      });
+
+    /*
+        var snack = function(message, timeout) {
+          comp.snackbar.showSnackbar({ message: message, timeout: timeout});
+        }
+    */
+    if (window.screen.orientation) {
+      window.screen.orientation.onchange = function () {
+        if (this.type.startsWith('landscape')) {
+          document.querySelector('.trset-Base').webkitRequestFullscreen();
+        }
+        else {
+          document.webkitExitFullscreen();
+        }
+      };
+    };
+  </script>
+</body>
+
+</html>

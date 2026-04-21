@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="initial-scale=1.0, user-scalable=no">
+  <!--<script src="repo/webcomponentsjs/0.7.12/webcomponents.js"></script>
+  <link rel="import" href="template/trtr.temlplate.components.html">-->
+
+  <script src="/lib/bridge/js/bridge.template.js"></script>
+  <script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+
+  <link rel="stylesheet" href="/repo/fabric/2.4.1/fabric.min.css" />
+  <link rel="stylesheet" href="/repo/fabric/2.4.1/fabric.components.min.css" />
+
+
+</head>
+
+<body>
+  <script type="text/javascript">
+    function isChrome() {
+      var myNav = navigator.userAgent.toLowerCase();
+      return (myNav.indexOf('chrome') != -1) ? true : false;
+    }
+
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "lib/bridge/js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+        });
+      }
+      document.head.appendChild(script);
+    }
+
+    bridge.tmplTool.addTmplByUrl(
+      [
+        '/template/trtr.temlplate.components.html',
+        '/lib/bridge/template/bridge.ui.components.html',
+        '/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.components.html',
+        '/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.extend.components.html',
+      ], function () {
+        var element = tmpl.brtm.base({}).element;
+        console.log(element);
+        document.body.appendChild(element);
+      });
+  </script>
+</body>
+
+</html>

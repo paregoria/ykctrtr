@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>TEST1</title>
+  <script crossorigin src="https://unpkg.com/react@16/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@16/umd/react-dom.production.min.js"></script>
+</head>
+<body>
+<script>
+/*
+  var count = 0;
+  ReactDOM.render(React.createElement(
+    'button',
+    {
+      count : count,
+      onClick: function(){ 
+        count++;
+        this.props.count = count;
+      }.bind(this)
+    },
+    `reflash ${this.props.count}`
+  ), document.body);
+  */
+  
+  var count = 0;
+  class Button extends React.Component {
+    constructor(props) {
+      super(props);
+      this.state = { count: props.count };
+      
+    }
+    componentDidMount() {
+      for (var i=0; i < 10000; i++) {
+        this.refs.target.click();
+      }
+    }
+    render() {
+      return React.createElement('button', {
+        ref: "target",
+        onClick: function(){ 
+          count++;
+          this.setState({
+            count: count
+          });
+        }.bind(this)
+      }, `reflash ${this.state.count}`);
+    }
+  }
+
+  var button = React.createElement(Button, {count: count}, null);
+  ReactDOM.render(
+    button, document.body
+  );
+
+
+</script>
+</body>
+</html>

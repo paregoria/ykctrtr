@@ -1,0 +1,1645 @@
+mongo ds041188.mongolab.com:41188/ykcform -u ykcform -p
+mongo ds023398.mlab.com:23398/heroku_v75gb8lx -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff
+mongo mongodb:27017/ykcform
+mongodb://mongodb:27017/ykcform?maxPoolSize=100
+mongo "mongodb+srv://cluster-v75gb8lx.aqhuu.mongodb.net/heroku_v75gb8lx" --username heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff
+
+
+Binary
+
+Import database
+mongorestore -h ds041188.mongolab.com:41188 -d ykcform -u <user> -p <password> <input db directory>
+Export database
+mongodump -h ds041188.mongolab.com:41188 -d ykcform -u <user> -p <password> -o <output directory>
+
+Import collection
+mongorestore -h ds041188.mongolab.com:41188 -d ykcform -u <user> -p <password> <input .bson file>
+Export collection
+mongodump -h ds041188.mongolab.com:41188 -d ykcform -c <collection> -u <user> -p <password> -o <output directory>
+
+
+JSON
+
+Import collection
+mongoimport -h ds041188.mongolab.com:41188 -d ykcform -c <collection> -u <user> -p t<password> --file <input file>
+Export collection
+mongoexport -h ds041188.mongolab.com:41188 -d ykcform -c <collection> -u <user> -p <password> -o <output file>
+
+
+CSV
+
+Import collection
+mongoimport -h ds041188.mongolab.com:41188 -d ykcform -c <collection> -u <user> -p <password> --file <input .csv file> --type csv --headerline
+Export collection
+mongoexport -h ds041188.mongolab.com:41188 -d ykcform -c <collection> -u <user> -p <password> -o <output .csv file> --csv -f <comma-separated list of field names>
+mongoexport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr -u <user> -p <password> -o trtr.csv --csv -f <comma-separated list of field names>
+
+mongodump -h ds041188.mongolab.com:41188 -d ykcform -c find_service -u ykcform -p -o bson
+
+mongoexport -h ds041188.mongolab.com:41188 -d ykcform -c find_service -u ykcform -p -o bson/find_service.csv --csv -f _id,findServiceAddress3,findServiceAddress4,findServiceAddress5
+
+mongoimport -h ds041188.mongolab.com:41188 -d ykcform -c find_service -u ykcform -p --file bson/find_service.csv --type csv --headerline --upsert --upsertFields _id,findServiceAddress3,findServiceAddress4,findServiceAddress5
+
+mongoexport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff -o nayose.csv --type=csv -f _id,uid,lastvisit,lastmet,lang,status,name
+mongoexport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr -u <user> -p <password> -o trtr.csv --csv -f <comma-separated list of field names>
+
+
+mongoexport -h ds041188.mongolab.com:41188 -d ykcform -c find_service -u ykcform -p 454545 -o bson/find_service20140917.json
+mongoimport -h ds041188.mongolab.com:41188 -d ykcform -c find_service -u ykcform -p --file bson/find_service20140917.csv
+
+mongoimport -h ds041188.mongolab.com:41188 -d ykcform -c trtr_visit -u ykcform -p 454545 --file aa
+
+mongorestore -h ds041188.mongolab.com:41188 -d ykcform -u ykcform -p  bson/ykcform/find_service.bson
+
+
+db.find_service_ad.find().forEach(function(doc) {db.find_service.update({_id:doc._id},{$set:{findServiceAddress3:doc.findServiceAddress3, findServiceAddress4:doc.findServiceAddress4, findServiceAddress5:doc.findServiceAddress5 }})})
+
+db.find_service.update({}, {$rename: {findServiceAddress1: "prefecture",　 findServiceAddress2: "cityward",　 findServiceAddress2: "town",
+findServiceAddress4: "chome", findServiceAddress5: "address2", findServiceName : "name", findServiceLat : "lat", findServiceLng : "lng"}})
+
+mongo ds041188.mongolab.com:41188/ykcform -u ykcform -p
+db.jpon2012.update({}, {$rename: {"﻿tel": "tel"}})
+
+
+mongoimport -h ds041188.mongolab.com:41188 -d ykcform -c jpon2012 -u ykcform -p --file bson/kanagawa2012x_korean-names.csv --type csv --headerline
+
+
+db.jpon2012.find().forEach(function(doc) {db.jpon2012.update({_id:doc._id},{$set:{_id:new ObjectID().toHexString() }})})
+
+db.jpon2012.find().forEach(function(doc) {db.jpon2012.update({_id:doc._id},{$set:{_id:new ObjectID().toHexString() }})})
+
+db.find_service.find().snapshot().forEach(function(doc){
+    var id=doc._id; doc._id = ObjectId(doc._id); db.find_service_objid.insert(doc);
+})
+
+db.find_service.find().snapshot().forEach(function(doc){
+    doc.findServiceVisitHistory = [{
+            result: doc.result,
+            comment: doc.findServiceComment,
+            last_update_name: doc.last_update_name,
+            last_update_date: doc.last_update_date,
+            last_update_user: doc.last_update_user,
+            first_update_name: doc.last_update_name,
+            first_update_date: doc.last_update_date,
+            first_update_user: doc.last_update_user
+    }];
+    db.find_service_visit.insert(doc);
+})
+
+mongodump -h ds041188.mongolab.com:41188 -d ykcform -u ykcform -p 454545 -o bson
+
+mongodump -h ds039684.mongolab.com:39684 -d ykcform-backup-restore -c find_service -u ykcform -p 454545 -o bson20151017
+mongorestore -h ds041188.mongolab.com:41188 -d ykcform -c find_service -u ykcform -p 454545 bson20151017/ykcform-backup-restore/find_service.bson
+
+
+
+mongorestore -h mongodb:27017 -d ykcform bson20151017/ykcform-backup-restore/find_service.bson
+
+
+mongodump -h ds041188.mongolab.com:41188 -d ykcform -c trtr -u ykcform -p 454545 -o bson/20160207
+mongorestore -h mongodb:27017 -d ykcform bson/20160207/ykcform/trtr.bson
+
+
+
+mongoimport -h mongodb:27017 -d ykcform -c trtr -u ykcform -p 454545 --file bson/trtr.json
+mongorestore -h mongodb:27017 -d ykcform  heroku_v75gb8lx
+
+mongodb://heroku_v75gb8lx:ge3kivvsk4ns9kbt7j7fu4mjff@ds023398.mlab.com:23398/heroku_v75gb8lx
+mongoimport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff --file export.json
+
+mongorestore -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff db_backup/20160311/ykcform/trtr.bson
+
+
+mongodump -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -u trtr -p trtr1914 -c trtr_setting -o db_backup/01
+
+
+mongoimport -h mongodb:27017 -d ykcform -c trtr --file afterExport.json
+mongoimport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff --file 20160324_afterExport.json
+
+
+db.trtr.distinct('congregation')
+
+
+mongodump -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff -o bson
+mongorestore -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff bson/
+
+mongodump -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff -o backup/20160329
+
+db.trtr.find().snapshot().forEach(function(doc){
+    if (doc.serial && doc.serial != '0') {
+        db.trtr.update({"_id" : doc._id}, {"serial": "" + ('0' + doc.serial).slice(-2)});
+    }
+});
+
+
+mongoimport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff --file tosuka.csv --type csv --headerline
+
+mongoimport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff --file nayose.csv --type csv --headerline
+
+
+
+********************
+var count = 1;
+db.trtr.find().snapshot().forEach(function(doc){
+    if (doc.serial && doc.serial != '0') {
+        doc.serial = ('0' + doc.serial).slice(-2);
+        db.trtr.update({"_id" : doc._id}, {"$set": {"serial": doc.serial}});
+    }
+    print(doc._id, doc.uid, doc.fileno, doc.serial, doc.uid, ('0000' + count++).slice(-4));
+    //db.trtr.update({"_id" : doc._id}, {"$set": {"uid" : ('0000' + count++).slice(-4)}});
+});
+***********************
+
+********************
+var count = 3818;
+db.trtr.find({"uid": ""}).snapshot().forEach(function(doc){
+    //print(doc._id, doc.uid, doc.fileno, doc.serial, doc.uid, ('0000' + count++).slice(-4));
+    db.trtr.update({"_id" : doc._id}, {"$set": {"uid" : ('0000' + count++).slice(-4)}});
+});
+***********************
+
+var count = 1;
+db.trtr.find({"uid": { $exists: false }}).forEach(function(doc){
+
+        print(doc._id, doc.uid, doc.serial);
+
+});
+
+
+db.trtr.find().snapshot().forEach(function(doc){
+    print(doc._id, doc.uid, doc.serial);
+});
+
+
+*******
+mongo ds023398.mlab.com:23398/heroku_v75gb8lx -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff
+
+*******
+
+
+db.trtr.find({lastvisit: {$ne: ""}}).snapshot().forEach(function(doc){
+print(doc._id, doc.lastvisit);
+})
+
+var lastvisit = db.trtr.find().sort({lastvisit:-1}).limit(1).forEach(function(old) {
+    print("lastvisit: ", old.lastvisit);
+    db.trtr_visit.aggregate([
+        {$match: {visit_date: {$gte: old.lastvisit}}},
+        {$group: {_id: "$trtr_id", "max_visit_date": {"$max": "$visit_date"}}}]).forEach(function(doc){
+            print(doc._id, doc.max_visit_date);
+    });
+});
+
+db.trtr_visit.aggregate([
+    //{$match: {visit_date: {$gte: "2015-02-10 14:30:00"}}},
+    {$group: {_id: "$trtr_id", "max_visit_date": {"$max": "$visit_date"}}}]).forEach(function(doc){
+        print(doc._id, doc.max_visit_date);
+        //db.trtr.update({"_id" : doc._id}, {"$set": {"lastvisit": doc.max_visit_date}});
+});
+
+
+db.trtr_visit.aggregate([
+{$group: {_id: "$trtr_id",
+"max_visit_date": {"$max": "$visit_date"},
+"docs": { "$push": {
+            "visit_result": "$visit_result",
+            "visit_date": "$visit_date"
+        }}
+        }}]).forEach(function(doc){
+    var result = null;
+    for (var i=0, size=doc.docs.length; i<size; i++) {
+        if (doc.docs[i].visit_date == doc.max_visit_date) {
+            result = doc.docs[i].visit_result;
+            break;
+        }
+    }
+
+    print(doc._id, result, doc.max_visit_date);
+    db.trtr.update({"_id" : doc._id}, {"$set": {"lastvisit": result + " " + doc.max_visit_date}});
+});
+
+db.trtr_visit.aggregate([
+{$match: {visit_result: "○"}},
+{$group: {_id: "$trtr_id",
+"max_visit_date": {"$max": "$visit_date"},
+"docs": { "$push": {
+            "visit_result": "$visit_result",
+            "visit_date": "$visit_date"
+        }}
+        }}]).forEach(function(doc){
+    var result = null;
+    for (var i=0, size=doc.docs.length; i<size; i++) {
+        if (doc.docs[i].visit_date == doc.max_visit_date) {
+            result = doc.docs[i].visit_result;
+            break;
+        }
+    }
+
+    //print(doc._id, result, doc.max_visit_date);
+    db.trtr.update({"_id" : doc._id}, {"$set": {"lastmet": result + " " + doc.max_visit_date}});
+});
+
+
+db.trtr_visit.find().sort({visit_date:-1}).limit(1)
+
+2016-01-06 00:00:00
+2016-03-26 14:10:04
+
+
+db.trtr_visit.find().snapshot().forEach(function(doc){
+    print(doc._id);
+
+    var result = db.trtr_visit.update({_id: doc._id},
+        {_id: doc._id,
+         trtr_id: doc.trtr_id,
+         visit_date: doc.visit_date,
+         visit_result: doc.visit_result,
+         visit_visiter: doc.visit_visiter,
+         visit_memo: doc.visit_memo,
+         _update: doc._update});
+    print(result);
+});
+
+
+db.trtr.find({"class" : "拒否"}).snapshot().forEach(function(doc){
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"serial": "801"}});
+    print(result);
+});
+
+db.trtr.find({"class" : "拒否:その他"}).snapshot().forEach(function(doc){
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"serial": "802"}});
+    print(result);
+});
+
+
+***************
+db.trtr.find(
+{"class" : {"$in": ["店���:夜", "店舗:昼", "探し:店舗"]}, "fileno" : {"$in" : ["40", "41", "42", "43", "44", "45" ]}}
+).snapshot().forEach(function(doc){
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"fileno": "RS" + doc.fileno.split("RS").join() }});
+    //print("RS" + doc.fileno, doc._id, doc.class);
+});
+***************
+
+個人
+公の奉仕
+北部の群れ
+南部の群れ
+外国語
+戸別
+拒否
+拒否:その他
+探し:ゼンリン
+探し:店���������
+探し:戸別
+探し:電話
+王国会館
+移動処理
+調査済
+返却済
+集合住宅
+集合場所
+
+
+店舗:夜
+店舗:昼
+
+
+
+{"class" : {"$in": ["店舗:夜", "店舗:昼"]}, "fileno" : {"$in" : ["1", "2", "5", "8", "9", "11", "12", "14", "17", "3", "4", "6", "7", "36", "29", "35", "39" ]}}
+
+
+
+db.trtr.find(
+{"class" : {"$in": ["店舗:夜", "店舗:昼", "探し:店舗"]}, "fileno" : {"$in" : ["14", "15", "417", "418", "419", "32" ]}}
+).snapshot().forEach(function(doc){
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"fileno": "RS" + doc.fileno.split("RS").join() }});
+});
+
+db.trtr.find({fileno: {$regex: '^[0-9]{2}$|^RS[0-9]{2}$'}, serial: {$gt: '0', $lt: '80'}}
+).snapshot().forEach(function(doc){
+    print(doc.fileno, doc._id, doc.class);
+});
+
+
+
+db.collection("trtr").find({fileno: {$regex: '^[0-9]{2}$|^RS[0-9]{2}$'}, serial: {$gt: '0', $lt: '80'}}
+).toArray(function (err, docs) {
+    callback(docs);
+});
+
+db.collection("trtr").find({"notice": {"$regex": "中国"}}
+).toArray(function (err, docs) {
+    //callback(docs);
+    docs.forEach(function(doc) {
+        db.collection("trtr_request").find()
+    });
+});
+
+db.collection("trtr_request").find({"changed.after.notice": "中国語", "_update.last_update_date": {"$gt": "2016-01-01 00:00:00"}}).toArray(function (err, docs) {
+    var trtr_ids = docs.map(function(doc) {
+        return doc.trtr_id;
+    });
+    db.collection("trtr").find({"_id": {"$in": trtr_ids}, "notice": {"$regex": "中国"}}).toArray(function (err, docs) {
+        callback(docs);
+    });
+});
+
+
+last_update_date": "2016-03-19 07:23:45"
+
+
+
+{
+	"_id": "I_20161221_01",
+	"title": "長期不在_川崎市_20161221",
+	"trtr_ids": [
+		"KWS5188172795",
+		"KWS5185872710",
+	]
+}
+
+
+"lastmet": "○ 2016-09-24 11:00:00"
+
+var docs = db.trtr.find({fileno: {$regex: '^[0-9]{2}$|^RS[0-9]{2}$'}, class: {$in: ["店舗:夜", "店舗:昼", "探し:店舗", "探し:ゼンリン"]}, serial: {$gt: '0', $lt: '80'}, tel: {$exists: true, $ne: ""}}
+).sort({'fileno':1}).toArray();
+var trtr_ids = docs.filter(function(doc, i) {
+    return !doc.lastmet || doc.lastmet < "○ 2016-02-01 00:00:00";
+}).map(function(doc) {
+    return doc._id;
+});
+print(trtr_ids);
+
+db.trtr_index.insert({
+    "_id": "I_20170217",
+    "title": "長期不在_店_電話区域_20170217",
+	"trtr_ids": trtr_ids
+});
+
+
+db.trtr_index.insert({"_id": "I_20170217"}, {
+    "title": "長期不在_店_電話区域_20170217",
+	"trtr_ids": trtr_ids
+});
+
+
+trtr_fileno_status
+statusList
+
+
+
+db.trtr_index.delete("I_20170413");
+
+var docs = db.trtr.find({serial: {$regex: '^[0-9]{3}$', $gte: '800'}, }
+).sort({'fileno':1}).toArray();
+var trtr_ids = docs.map(function(doc) {
+    return doc._id;
+});
+
+db.trtr_index.insert({
+    "_id": "I_20170413",
+    "title": "訪問拒否_20170413",
+	"trtr_ids": trtr_ids
+});
+
+
+
+
+
+db.trtr.find({"supplier": "ゼンリンFS201706"}).snapshot().forEach(function(doc){
+    print(doc._id);
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"supplier": "ゼンリンFS201706", "class":"探し:ゼンリン", "notice": "未確認201706" }});
+});
+
+db.trtr.find({"uid": {"$gte": "4085"}}).snapshot().forEach(function(doc){
+    print(doc._id, doc.uid);
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"supplier": "ゼンリンFS201706", "class":"探し:ゼンリン", "notice": "未確認201706" }});
+});
+
+
+
+381
+309
+FS201706
+["川崎市中原区", "川崎市宮前区", "����崎市麻生区", "横浜市青葉区", "横浜市神奈川区", "横浜市都筑区", "横浜市鶴見区", "横浜市西区", "横浜市保土ケ谷区", "横浜市緑区"]
+
+
+var citys = ["川崎市���原���", "川��市宮前区", "川崎市麻生区", "横浜市青葉区", "横浜市神奈川区", "���浜市都筑区", "横浜市鶴���区", "横浜市西区", "横浜市保土ケ谷区", "横浜市緑区"];
+var data = db.trtr.find({"fileno": "FS201706", "cityward": {"$in": citys}}).snapshot();
+data.forEach(function(doc){
+    print(doc._id, doc.uid, doc.fileno, doc.cityward);
+    var idx = citys.indexOf(doc.cityward) + 1;
+    var idxStr = ("00" + idx).slice(-2);
+    print(idxStr);
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"fileno": "FS201706-" + idxStr}});
+});
+print(data.size());
+
+
+var citys = ["川崎市川崎区", "川崎市高津区", "川崎市多摩区", "横浜市旭区", "横浜市南区"]
+var data = db.trtr.find({"fileno": "FS201706", "cityward": {"$in": citys}}).snapshot();
+data.forEach(function(doc){
+    print(doc._id, doc.uid, doc.fileno, doc.cityward);
+    var idx = citys.indexOf(doc.cityward) + 11;
+    var idxStr = ("00" + idx).slice(-2);
+    print(idxStr);
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"fileno": "FS201706-" + idxStr}});
+});
+print(data.size());
+
+
+,
+				{
+					"label": "川崎市川崎区",
+					"fileno": "FS201706-11"
+				},
+				{
+					"label": "川崎市高津区",
+					"fileno": "FS201706-12"
+				},
+				{
+					"label": "川崎市多摩区",
+					"fileno": "FS201706-13"
+				},
+				{
+					"label": "横浜市旭区",
+					"fileno": "FS201706-14"
+				},
+				{
+					"label": "横浜市南区",
+					"fileno": "FS201706-15"
+				}
+
+
+
+var citys = ["横浜市港北区", "横浜市戸塚区", "横浜市中区"]
+var data = db.trtr.find({"fileno": "FS201706", "cityward": {"$in": citys}}).snapshot();
+data.forEach(function(doc){
+    print(doc._id, doc.uid, doc.fileno, doc.cityward);
+    var idx = citys.indexOf(doc.cityward) + 16;
+    var idxStr = ("00" + idx).slice(-2);
+    print(idxStr);
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"fileno": "FS201706-" + idxStr}});
+});
+print(data.size());
+
+
+,
+				{
+					"label": "横浜市港北区",
+					"fileno": "FS201706-16"
+				},
+				{
+					"label": "横浜市戸���区",
+					"fileno": "FS201706-17"
+				},
+				{
+					"label": "横浜市中区",
+					"fileno": "FS201706-18"
+				},
+
+var data = db.trtr.find({"fileno": "FS201706-18"}).snapshot();
+data.forEach(function(doc){
+    print(doc._id, doc.uid, doc.fileno, doc.cityward);
+    //var result = db.trtr.update({_id: doc._id}, {"$set": {"fileno": "FS201706-18-01"}});
+});
+print(data.size());
+
+
+var data = db.trtr.find({"fileno": "FS201706-18-02"}).snapshot();
+data.forEach(function(doc){
+    print(doc._id, doc.uid, doc.fileno, doc.serial);
+    var result = db.trtr.update({_id: doc._id}, {"$set": {"fileno": "FS201706-18-02", "serial": ""}});
+});
+
+print(data.size());
+
+
+var data = db.trtr.find({"fileno": "FS201706-18-02"}).snapshot();
+print(data.size());
+
+
+db.trtr.distinct('fileno')
+
+
+var data = db.trtr.find({"fileno": "FS201706"}).snapshot();
+data.forEach(function(doc){
+    print(doc._id, doc.uid, doc.fileno, doc.serial);
+    //var result = db.trtr.update({_id: doc._id}, {"$set": {"fileno": "FS201706-07-02", "serial": ""}});
+});
+print(data.size());
+
+
+db.trtr_visit.find({visit_memo: {$regex: '代'}}).snapshot().forEach(function(doc){
+    print(doc._id, doc.trtr_id, doc.visit_memo);
+});
+
+
+db.trtr_visit.distinct( "visit_memo", { visit_memo: {$regex: '代'} } ).forEach(function(doc){
+    //print(doc._id, doc.trtr_id, doc.visit_memo);
+    print(doc);
+});
+
+db.trtr_visit.find({visit_memo: {$in: ["韓国人 40~50代女性", "30代女性に会えた。", "30~40代男性", "70年代の女性", "70代男", "49代男性", "30d代男性"]}}).snapshot().forEach(function(doc){
+    print(doc._id, doc.trtr_id, doc.visit_memo);
+});
+
+var data = db.trtr_visit.find({visit_memo: {$regex: '代'}}).snapshot();
+data.forEach(function(doc){
+    print(doc._id, doc.trtr_id, doc.visit_memo);
+    db.trtr_visit.update({_id: doc._id}, {"$set": {"visit_agesex": doc.visit_memo, "visit_memo": ""}});
+});
+print(data.size());
+
+db.trtr_visit.aggregate([
+    {$match: {trtr_id: "556d704a10cf4e11006e2190", visit_agesex: {$nin: [null, ""]}}},
+    {$group: {_id: "$visit_agesex", "visit_date": {$max:"$visit_date"}}}
+]);
+
+
+visit_agesex
+visit_status
+
+db.trtr_visit.aggregate([
+    {$match: {trtr_id: "KWS5132571021", "visit_status": {$regex: '代'}}},
+    {$group: {_id: "$visit_status", "visit_date": {$max:"$visit_date"}}}
+]);
+
+
+db.trtr_visit.aggregate([
+    {$match: {trtr_id: "KWS5132571021", "visit_status": {$regex: '代'}}},
+    {$group: {_id: "$visit_status",  visit_status_asd: {$first: {"$visit_status": {$regex: '代'}}} , "visit_date": {$max:"$visit_date"}}}
+]);
+
+
+
+var data = db.trtr_visit.find({trtr_id: "KWS5132571021"}).snapshot();
+data.forEach(function(doc){
+    print(doc._id, doc.visit_date, doc.visit_memo, doc.visit_agesex, doc.visit_status);
+});
+
+
+db.trtr_visit.aggregate([
+    {$match: {trtr_id: "KWS5132571021", "visit_status": {$regex: '代'}}},
+    {$project: {"status": { $elemMatch: {"$visit_status": "40代女性"} }, visit_date: 1 }},
+    //{$group: {_id: "$status", "visit_date": {$max:"$visit_date"}}}
+]);
+
+
+db.trtr_visit.aggregate([
+    {$match: {trtr_id: "KWS5132571021", "visit_status": {$regex: '代'}}},
+    {$project: {"status1": {
+
+      $filter: {
+         input: "$visit_status",
+         as: "status",
+         //cond: {$eq: [ "$$status", "代" ]}
+         cond: {$regexFind: ["$$status", "代"]}
+      }
+
+    }, visit_date: 1 }},
+    //{$group: {_id: "$status", "visit_date": {$max:"$visit_date"}}}
+]);
+
+var before = new Date()
+db.trtr_visit.aggregate([
+    {$unwind: "$visit_status"},
+    {$match: {trtr_id: "KWS5132571021", "visit_status": {$regex: '代(男性|女性)'}}},
+    //{$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+    {$project: {"visit_status": 1, visit_date: 1 }},
+    {$group: {_id: "$visit_status", "visit_date": {$max:"$visit_date"}}}
+]);
+var after = new Date()
+execution_mills = after - before
+
+
+var before = new Date()
+db.trtr_visit.aggregate([
+    {$match: {trtr_id: "KWS5132571021"}},
+    {$unwind: "$visit_status"},
+    {$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+    {$group: {_id: "$visit_status", "visit_date": {$max:"$visit_date"}}}
+]);
+var after = new Date()
+execution_mills = after - before
+
+
+
+db.trtr_visit.aggregate([
+    {$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+    {$unwind: "$visit_status"},
+    {$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+    // {$project: {"visit_status": 1, visit_date: 1 }},
+    {$group: {_id: {trtr_id: "$trtr_id", visit_status: "$visit_status"}, "visit_date": {$max:"$visit_date"}}}
+]);
+
+
+db.trtr_visit.aggregate([
+    {$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+    {$unwind: "$visit_status"},
+    {$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+    // {$project: {"visit_status": 1, visit_date: 1 }},
+    {$group: {_id: "$trtr_id", list: {$push: {visit_status: "$visit_status", visit_date: {$max:"$visit_date"}} }}}
+]).forEach(function(doc){
+    print(doc._id);
+    db.trtr.update({_id: doc._id}, {$set: {lastagesex: doc.list}, $unset: {lastAgesex: ""}})
+});
+
+db.trtr_visit.aggregate([
+    {$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+    {$unwind: "$visit_status"},
+    {$match: {"visit_status": {$regex: '代(男性|女性)'}}},
+    // {$project: {"visit_status": 1, visit_date: 1 }},
+    {$group: {_id: "$trtr_id", list: {$push: {visit_status: "$visit_status", visit_date: {$max:"$visit_date"}} }}}
+]).forEach(function(doc){
+    var list = doc.list.reduce(function(result, item) {
+      result[item.visit_status] = item.visit_date;
+      return result;
+    }, {});
+
+    print(doc._id, list);
+    db.trtr.update({_id: doc._id}, {$set: {lastagesex: list}, $unset: {lastAgesex: ""}})
+});
+
+
+mongo mongodb:27017/ykcform
+
+{"visit_status": {$regex: '代'}}
+
+
+
+
+
+
+
+
+db.trtr.find({phonetic_town: {$regex: '[アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロ���������ァィゥェォッャュョガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ]'}}, {phonetic_town:1});
+
+
+
+trtrConn.reqList('items', {phonetic_town: {$regex: '[アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンァィゥェォッャュョガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ]'}}).request(function(result) {
+    result.items.forEach(function(item) {
+        console.log(item._id, item.phonetic_town, kanaConverter.convertKanaToOneByte(item.phonetic_town));
+    });
+});
+
+
+trtrConn.reqList('items', {phonetic_town: {$regex: '[アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンァィゥェォッャュョガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ]'}}).request(function(result) {
+    var conn = trtrConn.reset();
+    result.items.forEach(function(item) {
+        console.log(item._id, item.phonetic_town);
+        conn = conn.reqUpdate(item._id, item._id, {phonetic_town: kanaConverter.convertKanaToOneByte(item.phonetic_town)});
+    });
+    conn.request(function(result) {
+        console.log(result);
+    });
+});
+
+
+
+FS201706-03
+FS201706-07
+FS201706-08
+
+
+- FS201706-05 25,26
+- FS201706-06 - 21
+- FS201706-10 - 28
+- FS201706-14 - 33
+- FS201706-15
+- FS201706-16 19,20,86
+
+
+empty
+34
+36
+38
+
+
+db.copyDatabase('kanaga14','zipcode')
+db.zipcode.remove()
+db.kanaga14.renameCollection('zipcode')
+
+
+
+mongoimport -h ds041188.mongolab.com:41188 -d ykcform -c trtr_visit -u ykcform -p 454545 --file aa
+mongoimport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr_visit -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff --file aa
+
+
+db.trtr.find({trtr_id: {$exists: true}}).snapshot().forEach(function(doc){
+    print(doc._id, doc.trtr_id);
+    //db.trtr.remove(doc._id, doc.trtr_id);
+});
+
+db.orders.deleteMany({trtr_id: {$exists: true}})
+
+
+{"_update.first_update_date": {"$gt": "2018-10-17"}}
+
+
+-----------------------------------------------------------------------------------
+# class
+
+db.trtr.distinct( "class").forEach(function(doc){
+    print(doc);
+});
+
+個人            -> 戸別
+調査済          -> 戸別
+戸別
+探し:ゼンリン   -> 戸別
+移動処理        -> 戸別
+外国語          -> 戸別
+返却済          -> 戸別
+探し:戸別       -> 戸別
+拒否            -> 戸別
+拒否:その他     -> 戸別
+店舗:夜
+店舗:昼
+探し:店舗       -> 店舗:夜
+探し:電話       -> 店舗:夜
+探し:中国語会衆 -> 戸別
+探し            -> 戸別
+王国会館
+北部の群れ
+集合場所
+南部の群れ
+集合住宅
+公���奉仕
+
+-----------------------------------------------------------------------------------
+# lang
+
+db.trtr.distinct( "notice", {"notice": {$regex: "語"}} ).forEach(function(doc){
+    print(doc);
+});
+
+中国語
+フランス語
+カンボジア？
+中国人
+英語
+外国語
+ネパール語
+
+タガログ語
+パキスタン人
+
+db.trtr.find({"class": {$ne: "外国語"}, "notice": {$regex: "語"}}).forEach(function(doc){
+    print(doc._id, doc.class, doc.notice);
+});
+
+
+
+
+
+
+-----------------------------------------------------------------------------------
+# status
+"visited", "visit", "restricted", "exception"
+"訪問完了", "訪問する", "制限付き訪問", "訪問しない"
+
+
+db.trtr.distinct( "serial").forEach(function(doc){
+    print(doc);
+});
+
+
+801
+802
+803
+804
+805
+
+80
+81
+82
+83
+85 集合住宅
+86
+-----------------------------------------------------------------------------------
+# status_reson
+"移転", "重複", "他言語", "拒否:長老が訪問", "拒否:半年訪問", "拒否:一年訪問", "拒否:訪問しない", "input"
+
+
+
+-----------------------------------------------------------------------------------
+# visit_agesex
+
+db.trtr_visit.distinct("visit_agesex").forEach(function(doc){
+    print(doc);
+});
+
+40代女性
+30代女性
+60代女性
+50代女性
+80代女性
+30代男性
+40代男性
+70代男性
+70代女性
+20代女性
+50代男性
+10代男性
+20代男性
+60代男性
+80代男性
+10代女性
+90代男性
+
+女性
+60代女子
+오가타S
+
+40
+代男性
+미치에S
+박영주
+
+db.trtr_visit.find({"visit_agesex": {$exists: true, $ne: ""}}).forEach(function(doc){
+    print(doc.trtr_id, doc.visit_agesex);
+});
+
+-----------------------------------------------------------------------------------
+
+trtrData.class, trtrData.lang,  trtrData.status, trtrData.status_reson
+
+db.trtr.distinct( "lang").forEach(function(doc){
+    print(doc);
+});
+
+db.trtr.distinct( "category").forEach(function(doc){
+    print(doc);
+});
+
+
+
+db.copyDatabase('kanaga14','zipcode')
+
+
+
+
+mongoimport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr_visit -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff --file aa
+
+
+db.trtr_visit.find({"visit_visiter": "마츠우라"}).forEach(function(doc){
+    print(doc);
+});
+
+
+??
+o
+중국어
+0
+女性
+60代女性
+
+
+
+
+db.trtr_visit.distinct("visit_visiter")
+db.trtr.distinct("lastagesex")
+
+
+mongoexport -h ds023398.mlab.com:23398 -d heroku_v75gb8lx -c trtr -u heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff -o nayose2.csv --type=csv -f _id,uid,lastvisit,lastmet,lang,status,name,category
+
+
+
+
+db.trtr_visit.find({visit_status: {$in: ["招待状○"]}, visit_date: {"$gte": "2019-03-23 00:00:00", "$lte": "2019-04-20 00:00:00"}}).snapshot().count(function(doc){
+    print(doc);
+});
+
+db.trtr_visit.find({visit_status: {$in: ["招待状×"]}, visit_date: {"$gte": "2019-03-23 00:00:00", "$lte": "2019-04-20 00:00:00"}}).snapshot().count(function(doc){
+    print(doc);
+});
+
+
+db.trtr_visit.find({visit_status: {$in: ["招待状×", "招待状○"]}, visit_date: {"$gte": "2019-03-23 00:00:00", "$lte": "2019-04-20 00:00:00"}}).snapshot().count(function(doc){
+    print(doc);
+});
+
+
+
+招待状○
+招待状×
+
+
+db.trtr.update({}, {$unset: {serial: ""}}, {multi: true})
+
+db.trtr.find({serial: {$exists: true}})
+
+
+db.trtr.distinct('fileno').lenght
+db.trtr.find({tel: "045-681-5258"}).forEach(function(doc){
+    print(doc.fileno, doc.lat, doc.lng, doc.class);
+});
+
+db.trtr.find({fileno: {$in: ['TEL701', 'TEL702', 'TEL703', 'TEL704', 'TEL705', 'TEL706', 'TEL707']}}).forEach(function(doc){
+    print(doc.fileno, doc.lat, doc.lng, doc.class, doc.status);
+
+    //db.trtr.update({_id: doc._id}, {$set: {status: 'exception', status_visit: '訪問完了', lang: 'unidentified', lat: '', lng: '', lng_lat: [0, 0], notice: ''}})
+});
+
+
+db.trtr.find({class: '探し:電話'}).forEach(function(doc){
+    print(doc.fileno);
+});
+
+db.trtr.find({fileno: {$in: ['890','891', '892']}}).forEach(function(doc){
+    print(doc.fileno, doc.lat, doc.lng, doc.class, doc.status);
+
+    db.trtr.update({_id: doc._id}, {$set: {status: 'exception', status_visit: ''}})
+});
+
+db.trtr.find(
+{
+  "trtr": {
+    "status": "visit",
+    "status_visit": {
+      "$ne": "再訪問中"
+    },
+    "$or": [
+      {
+        "lastmet": {
+          "$lt": "○ 2019-01-01"
+        }
+      },
+      {
+        "lastmet": ""
+      },
+      {
+        "lastmet": null
+      }
+    ]
+  }
+}).forEach(function(doc){
+
+});
+
+db.trtr.find(
+{
+    "status": "visit",
+    "status_visit": {
+      "$ne": "再訪問中"
+    },
+    "$or": [
+      {
+        "lastmet": {
+          "$lt": "○ 2019-01-01"
+        }
+      },
+      {
+        "lastmet": ""
+      },
+      {
+        "lastmet": null
+      }
+    ]
+}
+).forEach(function(doc){
+
+});
+
+
+
+db.trtr.update({
+    "status": "visit",
+    "status_visit": {
+      "$ne": "再訪問中"
+    },
+    "$or": [
+      {
+        "lastmet": {
+          "$lt": "○ 2019-01-01"
+        }
+      },
+      {
+        "lastmet": ""
+      },
+      {
+        "lastmet": null
+      }
+    ]
+}, {"$set": {"status_visit": "キャンペーン"}}, {multi: true});
+
+
+db.trtr.update(
+    {"notice": {$regex: "未確認"}},
+    {"$set": {"notice": ""}}, {multi: true});
+
+
+db.trtr.find({"notice": {$regex: "未確認"}}).forEach(function(doc){
+    print(doc.notice, doc.lang);
+});
+
+
+
+db.trtr.update({}, {$set: {marked_user: []}}, {multi: true})
+
+db.trtr.update({_id: 'KWS5186772661'}, {$set: {marked_user: ['']}}, {multi: true})
+
+
+db.trtr.distinct( "category").forEach(function(doc){
+    print(doc);
+});
+
+
+mongodb+srv://<username>:<password>@cluster-v75gb8lx.aqhuu.mongodb.net/heroku_v75gb8lx?retryWrites=true&w=majority
+
+mongo mongodb+srv://heroku_v75gb8lx:ge3kivvsk4ns9kbt7j7fu4mjff@cluster-v75gb8lx.aqhuu.mongodb.net/heroku_v75gb8lx?retryWrites=true&w=majority
+
+mongo "mongodb+srv://cluster-v75gb8lx.aqhuu.mongodb.net/heroku_v75gb8lx" --username heroku_v75gb8lx -p ge3kivvsk4ns9kbt7j7fu4mjff
+
+mongorestore -h mongodb:27017 -d ykcform trtr_20170131.bson
+
+
+
+
+var terrUnitPolygon={
+   "type":"Polygon",
+   "coordinates":[
+      [
+         139.622506,
+         35.534965000000014
+      ],
+      [
+         139.621498,
+         35.53512400000001
+      ],
+      [
+         139.619229,
+         35.53422700000001
+      ],
+      [
+         139.618384,
+         35.53247400000001
+      ],
+      [
+         139.61162200000004,
+         35.531952000000004
+      ],
+      [
+         139.610628,
+         35.531228
+      ],
+      [
+         139.610335,
+         35.531802000000006
+      ],
+      [
+         139.606458,
+         35.532980000000016
+      ],
+      [
+         139.606178,
+         35.533452
+      ],
+      [
+         139.60614500000003,
+         35.534985000000006
+      ],
+      [
+         139.605683,
+         35.53631600000001
+      ],
+      [
+         139.60541600000002,
+         35.537279
+      ],
+      [
+         139.605036,
+         35.53788
+      ],
+      [
+         139.603947,
+         35.53829500000001
+      ],
+      [
+         139.602745,
+         35.53894600000002
+      ],
+      [
+         139.601707,
+         35.539156
+      ],
+      [
+         139.60164,
+         35.537858
+      ],
+      [
+         139.600809,
+         35.53456200000001
+      ],
+      [
+         139.597983,
+         35.530009
+      ],
+      [
+         139.59621000000004,
+         35.52745900000001
+      ],
+      [
+         139.59467899999999,
+         35.52451000000001
+      ],
+      [
+         139.593368,
+         35.520931999999995
+      ],
+      [
+         139.593067,
+         35.51751399999999
+      ],
+      [
+         139.592982,
+         35.514961
+      ],
+      [
+         139.59068700000003,
+         35.513169000000005
+      ],
+      [
+         139.587638,
+         35.512462
+      ],
+      [
+         139.588213,
+         35.51162500000001
+      ],
+      [
+         139.5906,
+         35.508900000000004
+      ],
+      [
+         139.59161300000002,
+         35.50844
+      ],
+      [
+         139.599253,
+         35.508030000000005
+      ],
+      [
+         139.600293,
+         35.507799
+      ],
+      [
+         139.603331,
+         35.506305
+      ],
+      [
+         139.604432,
+         35.50496
+      ],
+      [
+         139.607004,
+         35.503241
+      ],
+      [
+         139.611979,
+         35.49915999999999
+      ],
+      [
+         139.613971,
+         35.49778800000001
+      ],
+      [
+         139.6156,
+         35.49715600000001
+      ],
+      [
+         139.617611,
+         35.496537
+      ],
+      [
+         139.619259,
+         35.49510800000001
+      ],
+      [
+         139.620592,
+         35.495765
+      ],
+      [
+         139.62328699999998,
+         35.49771
+      ],
+      [
+         139.62215,
+         35.49779500000001
+      ],
+      [
+         139.621475,
+         35.498369000000004
+      ],
+      [
+         139.621381,
+         35.498582
+      ],
+      [
+         139.62150699999998,
+         35.49925
+      ],
+      [
+         139.62200700000002,
+         35.499693000000015
+      ],
+      [
+         139.622622,
+         35.49989800000001
+      ],
+      [
+         139.623056,
+         35.500089
+      ],
+      [
+         139.62326800000002,
+         35.500315000000015
+      ],
+      [
+         139.623589,
+         35.50117800000001
+      ],
+      [
+         139.623852,
+         35.501520000000006
+      ],
+      [
+         139.623739,
+         35.50257600000001
+      ],
+      [
+         139.623909,
+         35.50290999999999
+      ],
+      [
+         139.624327,
+         35.50345800000001
+      ],
+      [
+         139.624378,
+         35.503733000000004
+      ],
+      [
+         139.62408999999997,
+         35.504329000000006
+      ],
+      [
+         139.624062,
+         35.50486100000001
+      ],
+      [
+         139.624249,
+         35.505249000000006
+      ],
+      [
+         139.624424,
+         35.505404
+      ],
+      [
+         139.624256,
+         35.505795000000006
+      ],
+      [
+         139.624531,
+         35.506542
+      ],
+      [
+         139.624502,
+         35.506857000000004
+      ],
+      [
+         139.62467900000001,
+         35.507352000000004
+      ],
+      [
+         139.62432,
+         35.507878
+      ],
+      [
+         139.62471400000004,
+         35.507977999999994
+      ],
+      [
+         139.624969,
+         35.50841400000001
+      ],
+      [
+         139.624759,
+         35.508725000000005
+      ],
+      [
+         139.62477,
+         35.509175
+      ],
+      [
+         139.624381,
+         35.509416999999985
+      ],
+      [
+         139.62401299999996,
+         35.509537
+      ],
+      [
+         139.623332,
+         35.509594000000014
+      ],
+      [
+         139.623281,
+         35.510579
+      ],
+      [
+         139.623397,
+         35.510783
+      ],
+      [
+         139.622468,
+         35.511408
+      ],
+      [
+         139.62190700000002,
+         35.51244
+      ],
+      [
+         139.620783,
+         35.515022
+      ],
+      [
+         139.620702,
+         35.51710500000001
+      ],
+      [
+         139.620789,
+         35.518632
+      ],
+      [
+         139.62030699999997,
+         35.52013699999999
+      ],
+      [
+         139.620146,
+         35.52444200000001
+      ],
+      [
+         139.62067,
+         35.525963
+      ],
+      [
+         139.621329,
+         35.527332
+      ],
+      [
+         139.621513,
+         35.528588000000006
+      ],
+      [
+         139.62126500000002,
+         35.530068
+      ],
+      [
+         139.62018399999997,
+         35.531449
+      ],
+      [
+         139.619962,
+         35.532105
+      ],
+      [
+         139.6201,
+         35.532954999999994
+      ],
+      [
+         139.62042599999998,
+         35.533473
+      ],
+      [
+         139.621159,
+         35.53414000000001
+      ],
+      [
+         139.621681,
+         35.534225
+      ],
+      [
+         139.622596,
+         35.53418
+      ],
+      [
+         139.622506,
+         35.534965000000014
+      ]
+   ]
+}
+
+db.trtr_20170131.find({
+    lng_lat: {
+        $geoWithin: {
+            $polygon: terrUnitPolygon
+        }
+    }
+})
+
+
+
+'lng_lat': {
+$geoWithin: {
+  $polygon: overlay.getPath().getArray().map(o => [o.lng(), o.lat()])
+}
+}
+
+db.trtr_20170131.find({
+    lng_lat: {
+        $geoWithin: {
+            $geometry: terrUnitPolygon
+        }
+    }
+})
+
+db.trtr_20170131.count({
+    lng_lat: {
+        $geoWithin: {
+            $geometry: terrUnitPolygon
+        }
+    }
+})
+
+
+.snapshot().count(function(doc){
+    print(doc);
+});
+
+
+['川崎市川崎区', '川崎市幸区', '川崎市中原区', '川崎市高津区', '横浜市鶴見区', '横浜市港北区', '横浜市神奈川区', '横浜市中区', '横浜市西区', '横浜市南区']
+
+db.trtr.find({cityward: {$nin:['川崎市川崎区', '川崎市幸区', '川崎市中原区', '川崎市高津区', '横浜市鶴見区', '横浜市港北区', '横浜市神奈川区', '横浜市中区', '横浜市西区', '横浜市南区'] }}).count()
+db.trtr.find({status: {$ne: 'exception'}}).count()
+
+
+5785
+3604
+
+の合計10区になります。
+
+
+cityward
+
+db.trtr.distinct( "status").forEach(function(doc){
+     print(doc);
+});
+
+
+db.trtr.update({cityward: {$nin:['川崎市川崎区', '川崎市幸区', '川崎市中原区', '川崎市高津区', '��浜市鶴見区', '横浜市港北区', '横浜市神奈川区', '横浜市中区', '横浜市西区', '横浜市南区'] }}, {$set: {status: 'exception'}}, {multi: true})
+WriteResult({ "nMatched" : 2181, "nUpserted" : 0, "nModified" : 553 })
+
+
+
+db.trtr.find({status: {$ne: 'exception'}}}).count() 774
+
+
+// json to csv
+// https://www.convertcsv.com/json-to-csv.htm
+var i = 0;
+db.trtr.find({status: {$ne: 'exception'}}).sort({'fileno':1, 'zipcode': 1, 'town': 1, 'chome': 1, 'banchi': 1}).forEach(function(doc){
+    const old = db.trtr_20170131.findOne({_id: doc._id})
+    if (!old) return;
+    //let json = tojson(doc);
+    //json = JSON.parse(json);
+    doc['old_name'] = old.name;
+    print(JSON.stringify(doc));
+    i++
+    //print(i, old.name)
+});
+
+774 581
+
+
+mongo mongodb:27017/ykcform --quiet --eval '
+var i = 0;
+db.trtr.find({status: {$ne: 'exception'}}).sort({'fileno':1, 'zipcode': 1, 'town': 1, 'chome': 1, 'banchi': 1}).forEach(function(doc){
+    const old = db.trtr_20170131.findOne({_id: doc._id});
+    if (!old) return;
+    doc['old_name'] = old.name;
+    print(JSON.stringify(doc));
+    i++;
+});' > trtr_name_data.json
+
+mongo mongodb:27017/ykcform --quiet --eval "var i = 0;db.trtr.find({status: {$ne: 'exception'}}).sort({'fileno':1, 'zipcode': 1, 'town': 1, 'chome': 1, 'banchi': 1}).forEach(function(doc){const old = db.trtr_20170131.findOne({_id: doc._id});if(!old){return};doc['old_name'] = old.name;print(JSON.stringify(doc));i++;});" > trtr_name_data.json
+
+
+
+db.trtr.find({fileno: {$regex: '^B'} }).forEach(function(doc){
+    print(doc.fileno);
+});
+
+db.trtr_visit.find({visit_status: {$regex: '電話'} }).forEach(function(doc){
+    // print(doc._id, doc.visit_status.filter(s => s.indexOf('電話') > -1));
+    print(doc._id, doc.visit_status);
+});
+
+
+
+[{"visit_date":{"$gte":"2020-09-01 18:30:00","$lte":"2021-12-05 18:30:00"}},{"trtr_id":1,"_id":0}]
+
+db.trtr_visit.find({"visit_date":{"$gte":"2020-09-01 18:30:00","$lte":"2021-12-05 18:30:00"}}).forEach(function(doc){
+    // print(doc._id, doc.visit_status.filter(s => s.indexOf('電話') > -1));
+    print(doc._id, doc.visit_date);
+});
+
+db.trtr_visit.aggregate([
+    {$match: { "visit_date":{"$gte":"2020-04-01 00:00:00","$lte":"2021-12-05 18:30:00"} }},
+    {$lookup: {
+        from: "trtr",
+        localField: "trtr_id",
+        foreignField: "_id",
+        as: "trtr"
+    }},
+    {$sort: {"trtr.0.fileno": 1, visit_date: 1}}
+]).forEach(function(doc){
+    print(doc._id + '   ' + doc.visit_date + '   ' + doc.trtr[0].fileno);
+});
+
+,
+      $sort: {visit_date: 1}
+// "trtr[0].fileno": 1,
+
+db.trtr.find({_id: '598f9a8942148400040cba8c' }).forEach(function(doc){
+    print(doc.fileno);
+});
+
+
+db.jpon2012.update({_id:doc._id},{$set:{_id:new ObjectID().toHexString() }})
+
+db.JGD2000.update({}, {$set: {GST_CSS_NAME: {"$concat": [ "$GST_NAME", "$CSS_NAME" ]} }}, {multi: true});
+db.JGD2000.aggregate([
+  { $project: { GST_CSS_NAME: { $concat: [ "$GST_NAME", "$CSS_NAME" ] } } }
+])
+
+db.JGD2000.find({}).forEach(function(doc){
+    print(doc.properties.GST_NAME + (doc.properties.CSS_NAME || ''), doc.properties.MOJI)
+    db.JGD2000.update({_id: doc._id}, {$set: {"properties.GST_CSS_NAME": doc.properties.GST_NAME + (doc.properties.CSS_NAME || '')}})
+});
+
+db.JGD2000.update({}, {$unset: {"GST_CSS_NAME": ""}}, {multi: true});
+db.JGD2000.update({}, {$unset: {GST_CSS_NAME: ""}}, {multi: true});
+
+
+
+mongo mongodb:27017/ykcform --quiet test.js > trtr_name_data.json
+
+
+
+db.trtr_visit.find({visit_date: {"$gte": "2021-08-01 00:00:00","$lte":"2022-08-31 23:59:59"}}).count(function(doc){
+    print(doc);
+});
+
+
+
+db.trtr_visit.distinct("trtr_id", {visit_date: {"$gte": "2021-08-01 00:00:00","$lte":"2022-08-31 23:59:59"}}).length;
+
+
+db.trtr_visit.aggregate([
+    {$match: { visit_date:{$gte:"2022-09-01 00:00:00",$lte:"2023-01-31 18:30:00"} }},
+    {$lookup: {
+         from: "trtr",
+         localField: "trtr_id",
+         foreignField: "_id",
+         as: "trtr"
+    }},
+    {$group: {
+        _id: {visit_date: {$substr: [ '$visit_date', 0, 10 ]}, "fileno": {$first: "$trtr.fileno"}},
+        visit_visiter: {$addToSet : '$visit_visiter'}
+    }},
+    {$sort: {"_id.visit_date": 1, "_id.fileno": 1}}
+]).forEach(function(doc){
+    //print(doc.visit_date + '   ' + doc.trtr[0].fileno);      
+    print(JSON.stringify(doc)); 
+});
+
+
+川崎市川崎区|川崎市幸区|川崎市中原区|川崎市高津区|横浜市鶴見区|横浜市港北区|横浜市神奈川区|横浜市中区|横浜市西区|横浜市南区
+
+
+db.trtr.updateMany({}, {"$set": {
+    "supplier": "", 
+    "name" : "", 
+    "congregation" : "", 
+    "category": "",
+    "status_visit": "",
+    "return_visitor": "",
+    "notice": "",
+    "tel": "",
+    "description": ""
+}});
+
+db.trtr_visit.updateMany({}, {"$set": {
+    "supplier": "", 
+    "name" : "", 
+    "congregation" : "", 
+    "category": "",
+    "status_visit": "",
+    "return_visitor": "",
+    "notice": "",
+    "tel": "",
+    "description": ""
+}});

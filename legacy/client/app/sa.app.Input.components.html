@@ -1,0 +1,870 @@
+<body>
+
+
+  <template id="satrtr-TrtrEditor-UpdateText">
+  <style id="style-satrtr-TrtrEditor-UpdateText">
+    .satrtr-TrtrEditor-UpdateText .satrtr-TrtrEditor-Form {
+      border: 0px;
+    }
+  </style>
+  ##
+  var header = data.header;
+  var options = data.options;
+  var trtrData = data.trtrData;
+  var keys = data.keys;
+  var updateCallback = data.updateCallback;
+  var beforeUpdateCallback = data.beforeUpdateCallback;
+  var inputForm = tmpl.satrtr.TrtrEditorForm({trtrData: trtrData, keys: keys, options: options});
+  var updateButton = tmpl.mdl.Button({label: '更新', options: ['raised', 'colored'], event: function() {
+    inputForm.save(function(result) {
+      trtrData = Object.assign(trtrData, result);
+      updateCallback(result);
+      //alert('更新しました。');
+    }, beforeUpdateCallback);
+  }});
+
+  if (header) {
+    if (!Array.isArray(header)) header = [header];
+    header.forEach(function(item) {
+      item.data.formObj = function() {
+        return inputForm.formObj;
+      }
+    });
+  };
+
+  ##
+  <div class="satrtr-TrtrEditor-UpdateText ##=data.class##">
+    ##%tmpl.mdl.Grid({
+      items: [
+        header ? {content: header, options: ['12-col', '8-col-tablet', '4-col-phone']} : null,
+        {content: inputForm, options: ['10-col', '7-col-tablet', '3-col-phone']},
+        updateCallback ? {content: updateButton, options: ['2-col', '1-col-tablet', '1-col-phone', 'middle']} : null
+      ],
+      //gridOptions: ['no-spacing']
+    })##
+  </div>
+</template>
+
+  <template id="satrtr-TrtrEditor-Form">
+  <style id="style-satrtr-TrtrEditor-Form">
+    .satrtr-TrtrEditor-Form {
+      border-top: 1px solid #cccccc;
+      border-bottom: 1px solid #cccccc;
+      padding: 6px 0px 6px 6px;
+      margin-top: 6px;
+      overflow-y: auto;
+      max-height: 370px;
+    }
+    .satrtr-TrtrEditor-Form .mdl-textfield {
+      width: 100%;
+    }
+  </style>
+  ##
+  var options = data.options;
+  var keys = data.keys;
+  var trtrData = data.trtrData;
+  var meta = trtrModel.trtr_structures;
+  var structures = [];
+  keys.forEach(function(key) {
+    structures.push(meta[key]);
+  });
+  var formObj = null;
+  var inputObj = [];
+  tmplScope.save = function(callback, beforeUpdateCallback) {
+    formObj.flash();
+    if (formObj.diffValues().keys.length == 0) return;
+    if (beforeUpdateCallback) beforeUpdateCallback(formObj);
+    if (formObj.validate()) {
+      var values = formObj.values; //Object.assign({trtr_id: trtrData._id, visit_week_day: new Date(formObj.values.visit_date).getDay()}, formObj.values);
+      if (trtrData) values._id = trtrData._id;
+      trtrSave(values, {
+        trtr_id: trtrData._id,
+        uid: trtrData.uid,
+        changed: formObj.diffValues()
+      }, function(trtr, trtrRequest) {
+        tmplScope.formObj = formObj = bridge.form.editor(tmplScope.element, meta);
+        callback(trtr, trtrRequest);
+      });
+    }
+  }
+  ##
+  <div class="satrtr-TrtrEditor-Form">
+    ##structures.forEach(function(stru) {
+        var inputType = bridge.tmpl(stru.inputType || 'satrtr-Input-Text');
+        var input = null;
+        if (inputType) {
+          input = inputType({structure: stru, values: trtrData, value: trtrData[stru.name], options: options, formObj: function() {
+            return formObj;
+          }});
+          inputObj.push(input);
+        }
+    ##
+      ##%input##
+    ##})##
+  </div>
+  ###
+  tmplScope.formObj = formObj = bridge.form.editor(this, meta);
+  ##
+</template>
+
+  <template id="satrtr-DatePicker">
+  <style id="style-satrtr-DatePicker">
+    .satrtr-DatePicker {
+      position: relative;
+      width: 290px;
+    }
+    .satrtr-DatePicker .clearButton {
+      vertical-align: top;
+      min-width: 32px;
+      padding: 0px;
+      margin-top: 16px;
+      right: -7px;
+      position: absolute;
+    }
+  </style>
+  ##
+  var structure = data.structure;
+  var label = structure.label;
+  var name = structure.name;
+  var autoClose = structure.autoClose;
+
+  var date = data.value ? custom_func.toDate(data.value) : new Date();
+  date.setMinutes(Math.round(date.getMinutes() / 10 ) * 10);
+  date.setSeconds(0, 0);
+
+  var reflashDay = function() {
+    var yearMonth = yearMonthPicker.data.value.split(' - ');
+    var year = parseInt(yearMonth[0]);
+    var month = parseInt(yearMonth[1]) - 1;
+    var date = new Date(year, month + 1, 0);
+    var firstDate = new Date(year, month, 1);
+    var lastDate = date.getDate();
+    var items = ['日', '月', '火', '水', '木', '金', '土'];
+
+    for (var i=0, length=firstDate.getDay(); i < length; i++) {
+      items.push(null);
+    }
+
+    for (var i=1, length=lastDate+1; i < length; i++) {
+      items.push({label: ('00' + i).slice(-2), value: bridge.date.dateStr.format('yyyy-MM-dd', new Date(year, month, i))});
+    }
+    dayPicker.reflash({items: items});
+  }
+
+  var returnValue = function() {
+    var input = dateTimeValue.element.querySelector('input');
+    var value = bridge.date.dateStr.format('yyyy-MM-dd', date);
+    if (input.parentNode.MaterialTextfield) {
+      input.parentNode.MaterialTextfield.change(value);
+    } else {
+      input.value = value;
+    }
+  }
+
+  var callback = function(target) {
+    return function(value) {
+      if (target == 'FullYearMonth') {
+        var yearMonth = value.split(' - ');
+        var targetDate = new Date();
+        targetDate.setDate(1);
+        targetDate.setFullYear(parseInt(yearMonth[0]));
+        targetDate.setMonth(parseInt(yearMonth[1] - 1));
+        yearMonthPicker.reflash({items: [
+          {label: '◀', value: bridge.date.dateStr.format('yyyy - MM', bridge.date.addMonths(targetDate, -1))},
+          bridge.date.dateStr.format('yyyy - MM', targetDate),
+          {label: '▶', value: bridge.date.dateStr.format('yyyy - MM', bridge.date.addMonths(targetDate, 1))},
+        ]});
+        reflashDay();
+      } else if (target == 'Date') {
+        value = new Date(value);
+        date.setFullYear(value.getFullYear());
+        date.setMonth(value.getMonth());
+        date.setDate(value.getDate());
+        if (autoClose) dialog.close();
+      } else {
+        date['set' + target](value);
+      }
+      returnValue();
+    }
+  }
+
+  var dateTimeValue = tmpl.mdl.TextField({label: label, name: name, prop: {readOnly: true}, options: ['floating-label'], event: function() {
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  var clearButton = tmpl.mdl.Button({icon: 'clear', class: 'clearButton', event: function() {
+    dateTimeValue.value('');
+  }});
+  tmplScope.input = dateTimeValue;
+
+  var yearMonth = bridge.date.dateStr.format('yyyy - MM', date)
+  var yearMonthPicker = tmpl.satrtr.Picker({label: 'Year Month', class: 'yearMonth', value: yearMonth, callback: callback('FullYearMonth'), items: [
+    {label: '◀', value: bridge.date.dateStr.format('yyyy - MM', bridge.date.addMonths(date, -1))},
+    yearMonth,
+    {label: '▶', value: bridge.date.dateStr.format('yyyy - MM', bridge.date.addMonths(date, 1))}
+  ]});
+  var dayPicker = tmpl.satrtr.Picker({label: 'Day', class: 'day', value: bridge.date.dateStr.format('yyyy-MM-dd', date), callback: callback('Date')});
+
+  var dialog = tmpl.mdl.Dialog({
+    title: '訪問時間設定',
+    class: 'app-dialog satrtr-DatePicker-dialog',
+    content:   [yearMonthPicker, dayPicker],
+    close: function() {
+      dialog.remove();
+    }
+  });
+
+  reflashDay();
+  returnValue();
+  ##
+  <div class="satrtr-DatePicker">
+    ##%[dateTimeValue, clearButton]##
+  </div>
+</template>
+
+  <template id="satrtr-DateTimePicker">
+  <style id="style-satrtr-DateTimePicker">
+    .satrtr-DateTimePicker {
+      position: relative;
+      width: 290px;
+    }
+    .satrtr-DateTimePicker .clearButton {
+      vertical-align: top;
+      min-width: 32px;
+      padding: 0px;
+      margin-top: 16px;
+      right: -4px;
+      position: absolute;
+    }
+  </style>
+  ##
+  var structure = data.structure;
+  var label = structure.label;
+  var name = structure.name;
+
+  var date = data.value ? custom_func.toDate(data.value) : new Date();
+  date.setMinutes(Math.round(date.getMinutes() / 10 ) * 10);
+  date.setSeconds(0, 0);
+
+  var reflashDay = function() {
+    var yearMonth = yearMonthPicker.data.value.split(' - ');
+    var year = parseInt(yearMonth[0]);
+    var month = parseInt(yearMonth[1]) - 1;
+    var date = new Date(year, month + 1, 0);
+    var firstDate = new Date(year, month, 1);
+    var lastDate = date.getDate();
+    var items = ['日', '月', '火', '水', '木', '金', '土'];
+
+    for (var i=0, length=firstDate.getDay(); i < length; i++) {
+      items.push(null);
+    }
+
+    for (var i=1, length=lastDate+1; i < length; i++) {
+      items.push({label: ('00' + i).slice(-2), value: bridge.date.dateStr.format('yyyy-MM-dd', new Date(year, month, i))});
+    }
+    dayPicker.reflash({items: items});
+  }
+
+  var returnValue = function() {
+    var input = dateTimeValue.element.querySelector('input');
+    var value = bridge.date.dateStr.format('yyyy-MM-dd hh:mm:ss', date);
+    if (input.parentNode.MaterialTextfield) {
+      input.parentNode.MaterialTextfield.change(value);
+    } else {
+      input.value = value;
+    }
+  }
+
+  var callback = function(target) {
+    return function(value) {
+      if (target == 'FullYearMonth') {
+        var yearMonth = value.split(' - ');
+        var targetDate = new Date();
+        targetDate.setDate(1);
+        targetDate.setFullYear(parseInt(yearMonth[0]));
+        targetDate.setMonth(parseInt(yearMonth[1] - 1));
+
+        yearMonthPicker.reflash({items: [
+          {label: '◀', value: bridge.date.dateStr.format('yyyy - MM', bridge.date.addMonths(targetDate, -1))},
+          bridge.date.dateStr.format('yyyy - MM', targetDate),
+          {label: '▶', value: bridge.date.dateStr.format('yyyy - MM', bridge.date.addMonths(targetDate, 1))},
+        ]});
+        reflashDay();
+      } else if (target == 'Date') {
+        value = new Date(value);
+        date.setFullYear(value.getFullYear());
+        date.setMonth(value.getMonth());
+        date.setDate(value.getDate());
+      } else {
+        date['set' + target](value);
+      }
+      returnValue();
+    }
+  }
+
+  var dateTimeValue = tmpl.mdl.TextField({label: label, name: name, prop: {readOnly: true}, options: ['floating-label'], event: function() {
+    document.body.appendChild(dialog.element);
+    dialog.showModal();
+  }});
+  var clearButton = tmpl.mdl.Button({icon: 'clear', class: 'clearButton', event: function() {
+    dateTimeValue.value('');
+  }});
+  tmplScope.input = dateTimeValue;
+
+  var keyValue = function(key) {
+    return {label: key, value: key};
+  }
+
+  var yearMonth = bridge.date.dateStr.format('yyyy - MM', date)
+  var yearMonthPicker = tmpl.satrtr.Picker({label: 'Year Month', class: 'yearMonth', value: yearMonth, callback: callback('FullYearMonth'), items: [
+    {label: '◀', value: bridge.date.dateStr.format('yyyy - MM', bridge.date.addMonths(date, -1))},
+    yearMonth,
+    {label: '▶', value: bridge.date.dateStr.format('yyyy - MM', bridge.date.addMonths(date, 1))}
+  ]});
+  var dayPicker = tmpl.satrtr.Picker({label: 'Day', class: 'day', value: bridge.date.dateStr.format('yyyy-MM-dd', date), callback: callback('Date')});
+  var hourPicker = tmpl.satrtr.Picker({label: 'Hour', class: 'hour', value: date.getHours(), callback: callback('Hours'), items: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '00'].map(keyValue)});
+  var minutePicker = tmpl.satrtr.Picker({label: 'Minute', class: 'minute', value: date.getMinutes(), callback: callback('Minutes'), items: ['00', '10', '20', '30', '40', '50'].map(keyValue)});
+
+  var dialog = tmpl.mdl.Dialog({
+    title: '訪問時間設定',
+    class: 'app-dialog satrtr-DateTimePicker-dialog',
+    content:   [yearMonthPicker, dayPicker, hourPicker, minutePicker],
+    close: function() {
+      dialog.remove();
+    }
+  });
+
+  reflashDay();
+  returnValue();
+  ##
+  <div class="satrtr-DateTimePicker">
+    ##%[dateTimeValue, clearButton]##
+  </div>
+</template>
+
+  <template id="satrtr-Picker">
+  <style id="style-satrtr-Picker">
+    .satrtr-Picker {
+      width: 280px;
+      padding: 10px;
+    }
+    .satrtr-Picker.day Button {
+      min-width: 40px;
+    }
+    .satrtr-Picker Label {
+      display: block;
+    }
+    .satrtr-Picker Button {
+      height: 28px;
+      line-height: 28px;
+      padding: 0 4px;
+      min-width: 28px;
+    }
+    .satrtr-Picker Button.active {
+      /*color: rgb(255,64,129);*/
+      background-color: rgb(63,81,181);
+      color: white;
+    }
+  </style>
+  ##
+  var label = data.label;
+  var values = data.values;
+  var value = data.value;
+  var callback = data.callback;
+  var items = data.items || [];
+  items = items instanceof Function ? items() : items;
+  var clickEvent = function(e, edata, tmplElem) {
+    //if (isNaN(parseInt(edata.value))) return;
+    var active = tmplScope.element.querySelector('.active');
+    if (active) active.classList.remove('active');
+    data.value = edata.value;
+    var button = e.target.tagName == 'BUTTON' ? e.target : e.target.parentElement;
+    button.classList.add('active');
+    if (callback) callback(edata.value);
+  }
+  ##
+  <div class="satrtr-Picker ##=data.class##">
+    ##if (label) {##<label>##=label##</label>##}##
+    ##items.forEach(function(item) {
+      if (!item) {##
+      <button class="mdl-button spacer" disabled></button>
+      ##} else if (item.value){##
+      ##%tmpl.mdl.Button({label: item.label || item, class: (item.value || item) == value ? 'active' : '', value: (item.value || item), options: ['primary'], item: item, event: item.event||clickEvent})##
+      ##} else {##
+      <button class="mdl-button spacer">##=item.label || item##</button>
+    ##}})##
+  </div>
+</template>
+
+  <template id="satrtr-Input-Button-Group">
+  <style id="style-satrtr-Input-Button-Group">
+    .satrtr-Input-Button-Group label {
+      color: rgb(63,81,181);
+      height: 24px;
+    }
+    .satrtr-Input-Button-Group .mdl-icon-toggle .mdl-icon-toggle__label {
+      border: 1px solid #dddddd;
+      height: 20px;
+      padding: 0px 4px;
+      margin: 0px 2px;
+      width: auto;
+      border-radius: 0px;
+    }
+    .satrtr-Input-Button-Group .mdl-icon-toggle.is-checked .mdl-icon-toggle__label {
+      color: white;
+      background-color: #ff4081;
+      border-radius: 2px;
+    }
+  </style>
+  ##
+  var structure = data.structure;
+  var label = structure.label;
+  var name = structure.name;
+  var options = structure.options;
+  var values = data.values;
+  var value = data.value;
+  var inputType = data.inputType;
+
+  var clickEvent = function(e) {
+    var tagets = tmplScope.element.querySelectorAll('label.is-checked');
+    Array.prototype.forEach.call(tagets, function(target) {
+      if (target == e.target || target == e.target.parentElement) return;
+      target.classList.remove('is-checked');
+      target.querySelector('input').checked = false;
+    });
+    e.target.classList.add('is-checked');
+    e.target.checked = true;
+  }
+  ##
+  <div class="satrtr-Input-Button-Group">
+    ##if (label) {##<label>##=label##</label>##}##
+    ##options.forEach(function(option) {
+      var optionValue = option.value || option.label || option;
+    ##
+      ##%tmpl.mdl.IconToggle({label: option.label || option, inputType: inputType || 'radio', name: name, prop: option.prop, value: optionValue, event: clickEvent, checked: value == optionValue})##
+    ##});##
+  </div>
+</template>
+
+  <template id="satrtr-Input-Radio-Group">
+  <style id="style-satrtr-Input-Radio-Group">
+    .satrtr-Input-Radio-Group label {
+      color: rgb(63,81,181);
+    }
+  </style>
+  ##
+  var structure = data.structure;
+  var label = structure.label;
+  var name = structure.name;
+  var options = structure.options;
+  var values = data.values;
+  var value = data.value;
+  ##
+  <div class="satrtr-Input-Radio-Group">
+    ##if (label) {##<label>##=label##</label>##}##
+    ##options.forEach(function(option) {
+      var optionValue = option.value || option.label || option;
+    ##
+      ##%tmpl.mdl.Radio({label: option.label || option, name: name, value: optionValue, checked: value == optionValue})##
+    ##});##
+  </div>
+</template>
+
+
+  <template id="satrtr-Input-Text">
+  <style id="style-satrtr-Input-Text">
+    .satrtr-Input-Text label {
+      color: rgb(63,81,181);
+    }
+  </style>
+  ##
+  var structure = data.structure;
+  var label = structure.label;
+  var name = structure.name;
+  var rows = structure.rows || 1;
+  var values = data.values;
+  var value = data.value;
+  var options = data.options || ['floating-label'];
+  ##
+  <div class="satrtr-Input-Text">
+    ##%tmpl.mdl.TextField({label: label, name: name, value: value, rows: rows, options: options})##
+  </div>
+</template>
+
+  <template id="satrtr-Input-Text-Visiter">
+  <style id="style-satrtr-Input-Text-Visiter">
+    .satrtr-Input-Text-Visiter {
+      position: relative;
+    }
+    .satrtr-Input-Text-Visiter .mdl-chip {
+      cursor: pointer;
+      margin-right: 4px;
+    }
+    .satrtr-Input-Text-Visiter .mdl-chip.selectName {
+      border-radius: 4px;
+      background-color: #757575;
+      color: white;
+    }
+    .satrtr-Input-Text-Visiter label {
+      color: rgb(63,81,181);
+    }
+    .app-dialog.distinctName .mdl-cell {
+      cursor: pointer;
+      padding: 4px;
+    }
+  </style>
+  ##
+  var storageKey = 'app.input_history.visiters';
+
+  var structure = data.structure;
+  var label = structure.label;
+  var name = structure.name;
+  var rows = structure.rows || 1;
+  var values = data.values;
+  var value = data.value;
+  var options = data.options || ['floating-label'];
+
+  var storage = sessionStorage;
+  var visiters = JSON.parse(storage.getItem(storageKey) || '[]');
+
+  var focusoutEvent = function() {
+    if (!visiters.includes(input.value())) {
+      var value = input.value().trim();
+      if (value) {
+        visiters.push(value);
+        storage.setItem(storageKey, JSON.stringify(visiters));
+      }
+    }
+  };
+  var input = tmpl.mdl.TextField({label: label, id: 'input_' + tmplScope._id, name: name, value: value, rows: rows, options: options, event: {focusout: focusoutEvent}});
+
+  var visiterItems = function() {
+    var items = visiters.map(function(visiter, idx) {
+      return {
+        action: {
+          icon: 'cancel',
+          event: function(e) {
+            visiters.splice(idx, 1);
+            storage.setItem(storageKey, JSON.stringify(visiters));
+            var chip = tmplScope.element.querySelectorAll('.mdl-chip')[idx];
+            chip.remove();
+          }
+        },
+        options: ['deletable'],
+        label: visiter,
+        event: function(e) {
+          input.value(visiter);
+        }
+      }
+    });
+
+    items.push({label: '名前選択', class: 'selectName', event: function() {
+      //conn.trtrVisit.reqDistinct('list', 'visit_visiter', {}).request(function(result) {
+
+        var visiter = trtrModel.visiter;
+        var grid = tmpl.mdl.Grid({
+          items: visiter.map(function(name) {
+            return {content: name, options: ['2-col', '2-col-tablet', '2-col-phone'], event: function() {
+              input.value(name);
+              focusoutEvent();
+              dialog.element.remove();
+            }};
+          }),
+          gridOptions: ['no-spacing']
+        });
+
+        var dialog = tmpl.mdl.Dialog({
+          title: 'お名前選択',
+          class: 'app-dialog distinctName',
+          content: grid,
+          close: function() {
+            dialog.element.remove();
+          }
+        });
+        document.body.appendChild(dialog.element);
+        dialog.showModal();
+      //});
+    }});
+
+    return items;
+  }
+  ##
+  <div class="satrtr-Input-Text-Visiter">
+    ##%input##
+    ##%visiterItems().map(function(obj) {
+      return tmpl.mdl.Chip(obj);
+    })##
+  </div>
+</template>
+
+  <template id="satrtr-Input-Status">
+  <style id="style-Input-Status">
+    .satrtr-Input-Status .sub {
+      width: 100%;
+    }
+    .satrtr-Input-Status label {
+      display: block;
+      height: 100%;
+    }
+    .satrtr-Input-Status label.title {
+      display: block;
+      color: rgb(63,81,181);
+    }
+  </style>
+  ##
+  var structure = data.structure;
+  var label = structure.label;
+  var name = structure.name;
+  var options = structure.options;
+  var values = data.values;
+  var value = data.value;
+  ##
+  <div class="satrtr-Input-Status">
+    ##if (label) {##<label class="title">##=label##</label>##}##
+    <div class="sub">
+    ##options.forEach(function(option) {
+      option.name = name;
+    ##
+      ##%bridge.tmpl(option.inputType)({structure: option, value: value})##
+    ##});##
+    </div>
+  </div>
+</template>
+
+  <template id="satrtr-Input-Checkbox-Group">
+  <style id="style-satrtr-Input-Checkbox-Group">
+    .satrtr-Input-Checkbox-Group {
+      display: inline-grid;
+      padding-left: 2px;
+      padding: 6px;
+    }
+    .satrtr-Input-Checkbox-Group:first-child {
+      padding-left: 0px;
+    }
+    .satrtr-Input-Checkbox-Group label.title {
+      text-align: center;
+    }
+    .satrtr-Input-Checkbox-Group .mdl-icon-toggle__label,
+    .satrtr-Input-Checkbox-Group .mdl-icon-toggle__ripple-container {
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      border-radius: 2px;
+    }
+    .satrtr-Input-Checkbox-Group .mdl-icon-toggle.is-checked .mdl-icon-toggle__label {
+      color: white;
+      background-color: #ff4081;
+      border-radius: 2px;
+    }
+  </style>
+  ##
+  var structure = data.structure;
+  var label = structure.label;
+  var name = structure.name;
+  var options = structure.options;
+  var values = data.values;
+  var value = data.value;
+  var event = data.event;
+
+  var valueIsArray = Array.isArray(value);
+  ##
+  <div class="satrtr-Input-Checkbox-Group">
+    ##if (label) {##<label class="title"><b>※##=label##</b></label>##} else {##<label class="title">※</label>##}##
+    ##options.forEach(function(option) {
+      var optionValue = option.value || option.label || option;
+    ##
+      ##%tmpl.mdl.IconToggle({label: option.label || option, name: name, value: optionValue, event: event, checked: valueIsArray ? (value.indexOf(optionValue) > -1) : (value == optionValue)})##
+    ##});##
+  </div>
+</template>
+
+  <template id="satrtr-Input-AddressMap">
+  <style id="style-satrtr-Input-AddressMap">
+    .satrtr-Input-AddressMap .google-map-reverse-geocoding-dialog {
+      width: fit-content;
+    }
+    .google-map-reverse-geocoding-dialog .mdl-dialog__content {
+      padding: 0px;
+    }
+    .google-map-reverse-geocoding-dialog .mdl-dialog__content button.mdl-js-button {
+      display: block;
+      height: 100%;
+      width: 100%;
+      line-height: 24px;
+      margin-bottom: 14px;
+      padding: 4px;
+      text-align: left;
+      text-transform: none;
+      background-color: #cccccc;
+    }
+    .satrtr-Input-AddressMap .mdl-list__item-sub-title .mdl-button {
+      height: 20px;
+      line-height: 20px;
+      padding: 0px 8px;
+
+    }
+  </style>
+  ##
+  var structure = data.structure;
+  var label = structure.label;
+  var name = structure.name;
+  var options = structure.options;
+  var values = data.values;
+  var value = data.value;
+  var event = data.event;
+  var formObj = null;
+
+  var searchAddress = tmpl.mdl.TextField({label: '検索用住所：'});
+  var dialogArea = tmpl.br.Div({class: 'dialogArea'});
+  var mapScope = tmplScope.mapScope = bridge.tmpl('google-map-basic')({
+    style: ' ',
+    height: '250px',
+    option: Object.assign({}, trtrModel.mapOptions, {
+      mapTypeControl: false,
+      streetViewControl: false
+    }),
+    marker: {
+      lat: parseFloat(values.lat || 1),
+      lng: parseFloat(values.lng || 1),
+      draggable: true,
+      event: {dragend: function(e) {
+        formObj = data.formObj();
+        //formObj.get('lat').target.value = e.latLng.lat();
+        //formObj.get('lng').target.value = e.latLng.lng();
+        formObj.get('lat').target.parentNode.MaterialTextfield.change(e.latLng.lat());
+        formObj.get('lng').target.parentNode.MaterialTextfield.change(e.latLng.lng());
+    }}},
+    header: [
+      searchAddress,
+      bridge.tmpl('google-map-geocoding-button')({
+        tmpl: tmpl.mdl.Button,
+        label: '地図を検索',
+        icon: 'place',
+        //typeClass: 'command',
+        map: function (eData) {
+          return mapScope.map;
+        },
+        address: function(eData) {
+          return searchAddress.input.value;
+        },
+        marker: function(eData) {
+          return mapScope.marker;
+        },
+        callback: function(latLang, marker) {
+          formObj = data.formObj();
+          formObj.get('lat').target.value = latLang.lat();
+          formObj.get('lng').target.value = latLang.lng();
+        }
+      }),
+      bridge.tmpl('google-map-reverse-geocoding-button')({
+        tmpl: tmpl.mdl.Button,
+        dialogTmpl: tmpl.mdl.Dialog,
+        label: '住所選択',
+        icon: 'playlist_add_check',
+        //dialogArea: dialogArea.element,
+        dialogCallback: function(dialog) {
+          dialog.close = function() {
+            dialog.remove();
+          }
+          dialog.element.classList.add('app-dialog');
+          document.body.appendChild(dialog.element);
+          dialog.showModal();
+        },
+        latLng: function(eData) {
+          return mapScope.marker.getPosition();
+        },
+        addressSelectEvent: function(e, eData, address, dialog) {
+          formObj = data.formObj();
+          var updateFunc = function(type, fieldKey, value) {
+            if (formObj.get(fieldKey)) {
+              formObj.get(fieldKey).target.parentNode.MaterialTextfield.change(value);
+              //formObj.get(fieldKey).target.value = value;
+              //formObj.get(fieldKey).target.parentNode.MaterialTextfield.checkDirty();
+            }
+          };
+          addressParser(address, updateFunc);
+          zipToAddress(formObj.get('zipcode').target.value, formObj.get('cityward').target.value, updateFunc);
+          dialog.remove();
+          snack('住所を設定しました。');
+        }
+      }),
+      tmpl.mdl.Button({
+        icon: 'image_search',
+        label: '重複検索(1KM以内)',
+        event: function(e, eData, tmplElem) {
+          formObj = data.formObj();
+          var lng = parseFloat(formObj.get('lng').target.value);
+          var lat = parseFloat(formObj.get('lat').target.value);
+          if (!lng || !lat) return;
+
+          var nearQuery = {$near :{
+            $geometry: { type: "Point",  coordinates: [ lng, lat ] },
+            //$minDistance: 1000,
+            $maxDistance: 1000,
+          }};
+          conn.trtr.reset().reqList('nearby', {lng_lat: nearQuery}).request(function(result) {
+
+            var resultArray = result.nearby.map(function(item) {
+              var filenoButton = tmpl.mdl.Button({label: 'fileno: ' + item.fileno, options: ['colored'], event: function() {
+                var inputFileno = formObj.get('fileno');
+                if (inputFileno.target) {
+                  inputFileno.target.value = item.fileno;
+                  inputFileno.target.parentElement.MaterialTextfield.checkDirty();
+                  dialog.close();
+                }
+              }});
+              return {
+                title: toAddressFull(item),
+                body: [filenoButton, [item.notice, selectLabel(item, 'status'), item.status_reson].filter(Boolean).join(' / ')]
+              }
+            });
+
+            var list = tmpl.mdl.List({
+              class: 'demo-list-two',
+              iconStyle: 'avatar',
+              lineCount: 2,
+              items: resultArray
+            })
+
+            var dialog = tmpl.mdl.Dialog({
+              class: 'app-dialog nearby-search-dialog',
+              content: list,
+              close: function() {
+                dialog.remove();
+              }
+            });
+            dialogArea.element.appendChild(dialog.element);
+            dialog.showModal();
+          });
+        }
+      })
+    ]
+  });
+  ##
+  <div class="satrtr-Input-AddressMap">
+    ##%mapScope##
+    ##%dialogArea##
+  </div>
+</template>
+
+<template id="satrtr-Input-Select">
+  <style id="style-satrtr-Select">
+  </style>
+  ##
+  let placeholder = data.placeholder;
+  let name = data.name;
+  let options = data.options;
+
+  let select = tmpl.br.Select({placeholder: placeholder, name: name, class: 'mdl-textfield', options: options});
+
+  tmplScope.value = (val) => {
+    select.element.value = val;
+  };
+  ##
+  <div class="satrtr-Input-Select mdl-textfield">
+    ##%select##
+    <span class="mdl-textfield__error"></span>
+  </div>
+</template>
+
+</body>

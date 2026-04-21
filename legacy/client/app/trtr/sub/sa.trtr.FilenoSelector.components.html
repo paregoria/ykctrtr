@@ -1,0 +1,456 @@
+<body>
+
+  <template id="satrtr-FilenoSelector">
+  <style id="style-satrtr-FilenoSelector">
+    .satrtr-FilenoSelector {
+      background-color: #757575;
+      height: 100%;
+      position: relative;
+    }
+    .satrtr-FilenoSelector table {
+      width: calc(100% - 0px);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      margin-top: 1px;
+    }
+    .satrtr-FilenoSelector table thead th {
+      background-color: #eeeeee;
+      font-size: 16px;
+    }
+    .satrtr-FilenoSelector table th:first-child {
+      width: 40px;
+    }
+
+    .satrtr-FilenoSelector .mdl-data-table th,
+    .satrtr-FilenoSelector .mdl-data-table td {
+      padding: 12px 8px;
+    }
+    .satrtr-FilenoSelector .filenoSelectorArea {
+      position: absolute;
+      top: 30px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-y: auto;
+      /*scroll-snap-type: y mandatory;*/
+    }
+    .satrtr-FilenoSelector.smooth-scroll .filenoSelectorArea {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .satrtr-FilenoSelector h4,
+    .satrtr-FilenoSelector table,
+    .satrtr-FilenoSelector .mdl-data-table tbody tr {
+      /*scroll-snap-align: start;*/
+    }
+    .satrtr-FilenoSelector h4
+    {
+      padding: 10px;
+      padding-bottom: 0px;
+      margin: 0px 0px;
+      color: #e0e0e0;
+    }
+    .satrtr-FilenoSelector table .folder-icon {
+      font-family: 'Material Icons';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 24px;
+      text-transform: none;
+      letter-spacing: normal;
+      word-wrap: normal;
+      white-space: nowrap;
+      padding: 0 8px 12px 8px;
+    }
+    .satrtr-FilenoSelector .table-wrapper {
+      width: calc(100% - 8px);
+      overflow-x: auto;
+      margin: 0 auto;
+    }
+    .satrtr-FilenoSelector .mdl-data-table tbody tr {
+      background-color: #e0e0e0;
+    }
+    .satrtr-FilenoSelector .mdl-badge[data-badge]:after {
+      width: 14px;
+      height: 14px;
+      top: 6px;
+      right: 0px;
+    }
+    .satrtr-FilenoSelector table .edit-button {
+      padding: 0px;
+      width: 36px;
+    }
+    .satrtr-FilenoSelector table .edit-button .mdl-button {
+      padding: 0px;
+      min-width: 36px;
+    }
+  </style>
+  ##
+  var isEditMode = data.isEditMode || false;
+
+  status.overlayStatus = status.overlayStatus || {
+    isOverlayOpen: false,
+    isTodayOverlayOnly: false,
+    overlayArray: [],
+  };
+  status.overlay = status.overlay || tmpl.satrtr.Overlay({mainMap: comp.mainMap.getMap(), overlayStatus: status.overlayStatus});
+
+  var tables = [];
+  let foldersMeta = JSON.parse(JSON.stringify(trtrDBSetting.foldersMeta).replace(/([\\]*\$)/g, '$'));
+  foldersMeta.forEach(function(folders) {
+    tables.push(tmpl.br.Tag(['h4', {innerHTML: folders.label}]));
+    var strutsArray = [];
+    var checkCount = 0;
+    var struts = {tbody: [], checkCount: 0};
+    folders.subFolders.forEach(function(folder, idx) {
+      try {
+        if (!folder.fileno) {
+          struts = {tbody: [], checkCount: 0};
+          struts.thead = {
+            color: {},
+            fileno: {label: ' ', options: ['non-numeric']},
+            label: {label: folder.label, options: []},
+          };
+          strutsArray.push(struts);
+        } else {
+          if (idx == 0) {
+            strutsArray.push(struts);
+            struts.thead = {
+              color: {},
+              fileno: {label: ' ', options: ['non-numeric']},
+              label: {label: folders.label, options: []},
+            };
+          }
+          let editorTr = null;
+          var tds = {
+            color: {prop: {
+              style: 'width: 25px; background-color: ' + selectFilenoColor({fileno: folder.fileno})
+            }},
+            fileno: folder.fileno,
+            label: folder.label,
+            query: folder.query,
+            edit: {
+              prop: {
+                class: 'edit-button'
+              },
+              label: tmpl.mdl.Button({icon: 'edit', event: (e, edata, tmplElem) => {
+                if (!editorTr) {
+                  let tr = tmplElem.parentElement.parentElement;
+                  editorTr = tmpl.br.Tag(['tr']);
+                  let editor = tmpl.satrtr.FilenoSelectorFilenoEditor({finoSelectorScope: tmplScope, folder: folder, foldersMeta: foldersMeta});
+                  let editorTd = tmpl.br.Tag(['td', {clas: 'editor-area', colSpan: 5}]);
+                  editorTd.element.appendChild(editor.element);
+                  editorTr.element.appendChild(editorTd.element);
+                  tr.parentElement.insertBefore(editorTr.element, tr.nextSibling);
+                } else {
+                  editorTr.remove();
+                  editorTr = null;
+                }
+              }})
+            }
+          };
+
+          if (selectedFilenos.hasOwnProperty(folder.fileno)) {
+            tds.isSelected = true;
+            struts.checkCount = struts.checkCount + 1;
+          }
+          struts.tbody.push(tds);
+        }
+      } catch(e) {
+        console.log(struts);
+      }
+    });
+
+    strutsArray.forEach(function(struts) {
+      var table = tmpl.mdl.Table({
+        shadow: 2,
+        options: ['selectable'],
+        //theadOptions: ['non-numeric'],
+        rowItemKeys: isEditMode ? ['color', 'fileno', 'label', 'edit'] : ['color', 'fileno', 'label'],
+        tbodyOptions: [[], ['non-numeric'], []],
+        thead: struts.thead,
+        tbody: struts.tbody,
+        trEvent: function(e, item, tmplElem) {
+          if (item.clickLock) return;
+          item.clickLock = true;
+          setTimeout(() => {
+            delete item.clickLock;
+          }, 500);
+          e.preventDefault();
+          var checkbox = e.target.parentElement.querySelector('label.mdl-checkbox') || e.target.parentElement.parentElement.querySelector('label.mdl-checkbox');
+          if (checkbox) {
+            if (checkbox.MaterialCheckbox.inputElement_.checked) {
+              delete item.edit;
+              removeFileno(item, () => checkbox.MaterialCheckbox.uncheck());
+            } else {
+              delete item.edit;
+              addFileno(item, () => checkbox.MaterialCheckbox.check());
+            }
+          }
+          var badgeTarget = table.element.querySelector('thead th.folder-icon');
+          var checkCount = table.element.querySelectorAll('.filenoSelectorArea label.is-checked').length;
+          if (checkCount > 0) {
+            badgeTarget.dataset.badge = checkCount;
+          } else {
+            delete badgeTarget.dataset.badge;
+          }
+        }
+      });
+
+      var thead = table.element.querySelector('thead');
+      var tbody = table.element.querySelector('tbody');
+      tbody.style.display = struts.isOpen ? '' : 'none';
+      thead.addEventListener('click', function(e) {
+        var th = thead.firstElementChild.firstElementChild;
+        let isOpen = tbody.style.display == 'none';
+        struts.isOpen = isOpen;
+        th.innerText = isOpen ? 'folder_open' : 'folder';
+        tbody.style.display = isOpen ? '' : 'none';
+      });
+      tables.push(tmpl.br.Div({class: 'table-wrapper', content: table, checkCount: struts.checkCount}));
+    });
+  });
+  ##
+  <div class="satrtr-FilenoSelector">
+    ##%tmpl.satrtr.FilenoSelectorOption({finoSelectorScope: tmplScope, isEditMode: isEditMode})##
+    <div class="filenoSelectorArea">##%tables##</div>
+  </div>
+  ###
+  setTimeout(function() {
+    tables.forEach(function(tableDiv) {
+      var element = tableDiv.element.querySelector('th .mdl-checkbox');
+      if (element) {
+        var th = element.parentElement;
+        element.remove();
+        th.classList.add('folder-icon', 'mdl-badge', 'mdl-badge--overlap');
+        if (tableDiv.data.checkCount) th.dataset.badge = tableDiv.data.checkCount;
+        th.innerText = 'folder';
+      }
+    });
+  }, 0);
+  ##
+</template>
+
+  <template id="satrtr-FilenoSelector-Option">
+  <style id="style-satrtr-FilenoSelector-Option">
+    .satrtr-FilenoSelector-Option {
+      padding: 0px 0px 0px 0px;
+      /*border: 1px solid #cccccc;*/
+      position: absolute;
+      background-color: #424242;
+      width: 100%;
+      height: 30px;
+      z-index: 99;
+    }
+    .satrtr-FilenoSelector-Option .mdl-button {
+      min-width: 30px;
+      width: 30px;
+      height: 30px;
+      line-height: 30px;
+      margin-top: 1px;
+      padding: 0px 8px;
+      color: #ffffff;
+    }
+    .satrtr-FilenoSelector-Option .mdl-icon-toggle.is-checked .mdl-icon-toggle__label {
+      color: #bdbdbd;
+    }
+  </style>
+  ##
+  var isEditMode = data.isEditMode || false;
+  var finoSelectorScope = data.finoSelectorScope;
+  var resizeDrag = tmpl.satrtr.ResizeButton({id: 'filenoResizeDrag'});
+  var resizeDragTip = tmpl.mdl.Tooltip({for: 'filenoResizeDrag', content: '< - > 幅調整', options: ['left']});
+
+  var clearAll = tmpl.mdl.Button({icon: 'blur_off', id: 'filenoClearAll', options: ['icon'], event: function() {
+    var targets = document.querySelectorAll('.filenoSelectorArea label.is-checked');
+    Array.prototype.forEach.call(targets, function(target) {
+      target.MaterialCheckbox.uncheck();
+    });
+    var badgeTargets = document.querySelectorAll('.filenoSelectorArea th.folder-icon[data-badge]');
+    Array.prototype.forEach.call(badgeTargets, function(target) {
+      delete target.dataset.badge;
+    });
+    comp.serialList.clearSerialListArea();
+    for (var key in selectedFilenos) delete selectedFilenos[key];
+    for (var key in selectedFilenoDatas) {
+      selectedFilenoDatas[key].marker.setMap(null);
+      delete selectedFilenoDatas[key];
+    }
+    saveSelectedFilenoDatas();
+    snack('すべてのチェックを解除');
+  }});
+  var clearAllTip = tmpl.mdl.Tooltip({for: 'filenoClearAll', content: 'すべての選択を解除', options: ['left']});
+
+  var editAble = isAdmin('trtr_setting') ? tmpl.mdl.Button({icon: 'edit', id: 'filenoEditAble', options: ['icon'], event: function() {
+    isEditMode = !isEditMode;
+    snack(isEditMode ? '編集モード' : '編集モード解除');
+    finoSelectorScope.reflash({isEditMode: isEditMode});
+  }}) : null;
+  var editAbleTip = isAdmin('trtr_setting') ? tmpl.mdl.Tooltip({for: 'filenoEditAble', content: '編集モード', options: ['left']}) : null;
+
+  /*
+  if (getMobileOperatingSystem() == 'ios') {
+    var smoothScroll = tmpl.mdl.IconToggle({icon: 'low_priority', checked: true, options: ['icon', 'colored'], event: function(e, edata, tmplElem) {
+      tmplScope.element.parentElement.classList[e.target.checked ? 'add' : 'remove']('smooth-scroll');
+    }});
+    setTimeout(function() {
+      tmplScope.element.parentElement.classList.add('smooth-scroll');
+    }, 100);
+  }
+  */
+  ##
+  <div class="satrtr-FilenoSelector-Option">
+    ##%[resizeDrag, editAble, editAbleTip, resizeDragTip, clearAll, clearAllTip]##
+  </div>
+</template>
+
+  <template id="satrtr-FilenoSelector-FilenoEditor">
+  <style id="satrtr-FilenoSelector-FilenoEditor">
+    .satrtr-FilenoSelector-FilenoEditor {
+      height: 300px;
+    }
+    .satrtr-FilenoSelector-FilenoEditor .ace_editor {
+      height: 200px;
+    }
+    .satrtr-FilenoSelector-FilenoEditor .mdl-textfield {
+      margin: 0px 10px;
+    }
+    .satrtr-FilenoSelector-FilenoEditor .mdl-textfield.fileno {
+      width: 30%;
+    }
+    .satrtr-FilenoSelector-FilenoEditor .mdl-textfield.fileName {
+      width: 60%;
+    }
+    .satrtr-FilenoSelector-FilenoEditor .mdl-button {
+      margin: 0px 0px 0px 4px;
+    }
+  </style>
+  ##
+  let finoSelectorScope = data.finoSelectorScope;
+  let folder = data.folder;
+  let foldersMeta = data.foldersMeta;
+  let codeArea = tmpl.br.Div({});
+  let filenoField = tmpl.mdl.TextField({label: 'Fileno', name: 'fileno', value: folder.fileno, class: 'fileno'});
+  let fileNameField = tmpl.mdl.TextField({label: 'Fileno', name: 'fileName', value: folder.label, class: 'fileName'});
+
+  let jsonEditor = null;
+  let createAce = function(ele) {
+    if (!jsonEditor) {
+      ace.require("ace/ext/language_tools");
+      jsonEditor = ace.edit(ele, {
+        mode: "ace/mode/json",
+        theme: 'ace/theme/monokai',
+        selectionStyle: "json",
+      });
+      jsonEditor.setOptions({
+        enableBasicAutocompletion: true,
+        enableLiveAutocompletion: true
+      });
+    }
+    if (folder.query) jsonEditor.session.setValue(JSON.stringify(folder.query, null, 2), -1);
+    jsonEditor.resize();
+    tmplScope.resize = function() {
+      jsonEditor.resize();
+    };
+    return jsonEditor;
+  }
+
+  let getQuery = () => {
+    try {
+      let query = JSON.parse(jsonEditor.getValue());
+      if (typeof query != 'object') {
+        snack('JON フォーマットではありません。');
+        return null;
+      }
+      return query;
+    } catch(e) {
+      console.log(e);
+      snack('query が正しくありません。');
+      return null;
+    }
+  };
+
+  let testQuery = false;
+  let testButton = tmpl.mdl.Button({label: '検索テスト', options: ['raised', 'accent'], event: (e, edata) => {
+    testQuery = !testQuery;
+    let query = getQuery();
+    if (!query) return;
+    let data = {
+      fileno: filenoField.value(),
+      fileName: fileNameField.value(),
+      query: query
+    };
+    (testQuery ? addFileno : removeFileno)(data);
+  }});
+
+  let resetButton = tmpl.mdl.Button({label: 'RESET', options: ['raised', 'accent'], event: (e, edata) => {
+    filenoField.value(folder.fileno);
+    fileNameField.value(folder.label);
+    jsonEditor.session.setValue(folder.query ? JSON.stringify(folder.query, null, 2) : '');
+  }});
+
+  let updateButton = tmpl.mdl.Button({label: '更新', options: ['raised', 'colored'], event: (e, edata) => {
+    let query = getQuery();
+    if (!query) return;
+    folder.fileno = filenoField.value();
+    folder.label = fileNameField.value();
+    folder.query = query;
+    var formObj = bridge.form.editor(tmplScope.element, {
+      fileno: {
+      	rule: {
+    			required: true
+    		}
+      }
+    });
+    if (formObj.validate()) {
+      let foldersMetaValue = JSON.parse(JSON.stringify(foldersMeta).split('$').join('\\\\$'));
+      conn.trtrSetting.reset()
+        .reqUpdate('update', 'foldersMeta', {value: foldersMetaValue})
+        .request(function(result, textStatus, jqXHR) {
+          resetSetting(conn.trtrSetting);
+          snack('更新しました。');
+        });
+    }
+  }});
+
+  let drawingButton = tmpl.mdl.Button({label: 'drawing', options: ['raised', 'accent'], event: (e, edata) => {
+    let mainMap = comp.mainMap.getMap();
+    let overlayStatus = finoSelectorScope.status.overlayStatus;
+    let overlay = finoSelectorScope.status.overlay;
+    let drawingManager = overlay.drawingManager;
+    let getOverlay = overlay.getOverlay;
+    let overlayFilenoDiv = tmpl.satrtr.OverlayFileno({mainMap: mainMap, overlayStatus: overlayStatus, overlay: overlay, fileno: folder.fileno});
+
+    if (overlayStatus.isOverlayOpen) {
+      let bottomCenter = mainMap.controls[google.maps.ControlPosition.BOTTOM_CENTER];
+      bottomCenter.removeAt(0);
+      overlayStatus.overlayArray.forEach(a => a.setMap(null));
+      overlayStatus.overlayArray = [];
+      drawingManager.setMap(null);
+      overlayStatus.isOverlayOpen = false;
+    }
+    drawingManager.setMap(mainMap);
+    overlay.data.clickCallback = (overlayData) => {
+      let query = JSON.parse(jsonEditor.session.getValue());
+      query.lng_lat = {
+        $geoWithin: {
+          $polygon: overlayData.paths.map(o => [o.lng, o.lat])
+        }
+      };
+      jsonEditor.session.setValue(JSON.stringify(query, null, 2), -1);
+    };
+    mainMap.controls[google.maps.ControlPosition.BOTTOM_CENTER].push(overlayFilenoDiv.element);
+    overlayStatus.isOverlayOpen = true;
+  }});
+  ##
+  <div class="satrtr-FilenoSelector-FilenoEditor">
+    <div>##%filenoField## ##%fileNameField##</div>
+    ##%codeArea##
+    ##%[drawingButton, testButton, resetButton, updateButton]##
+  </div>
+  ###
+  setTimeout(() => {
+    createAce(codeArea.element);
+  }, 100);
+  ##
+</template>
+
+</body>

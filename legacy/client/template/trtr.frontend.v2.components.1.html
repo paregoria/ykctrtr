@@ -1,0 +1,1005 @@
+<script src="/lib/bridge/js/bridge.template.js"></script>
+<script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+<script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+
+<link rel="import" href="/lib/bridge/template/bridge.ui.components.html">
+<link rel="import" href="/lib/bridge/template/bootstrap3/bridge.bootstrap3.components.html">
+<link rel="import" href="/lib/bridge/template/googleapis/maps/bridge.googleapis.map.components.html">
+<link rel="import" href="/template/d3js.components.html">
+<link rel="import" href="/template/login.bs.components.html">
+
+<body>
+  <template id="trtr-Base">
+    <style id="style-trtr-Base">
+      .trtr-Base {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+    <div class="trtr-Base">
+      ##%masterScope.baseTop##
+      ##%masterScope.baseMap##
+      ##%masterScope.baseMenu##
+      ##%masterScope.baseLog##
+      ##%masterScope.baseSelectedInfo##
+    </div>
+  </template>
+
+  <template id="trtr-BaseMap">
+    <style id="style-trtr-BaseMap">
+      .trtr-BaseMap {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+    ##
+    var map = null;
+
+    var mapOption = data.mapOption;
+    var center = data.center || data.marker && data.marker.lat && data.marker.lng ? {lat: data.marker.lat, lng:
+    data.marker.lng} : {lat: 35.5394635, lng: 139.6449921};
+
+    var setIcon = function(item) {
+    var icon = setting.icons[item.class];
+    if (!icon) {
+    icon = setting.icons.ALL;
+    }
+    return {
+    url: 'https://chart.googleapis.com/chart?chst=d_map_spin&chld=2%7C0%7C' + icon[0] + '%7C45%7C_%7C' + item.serial,
+    scaledSize: new google.maps.Size(19, 33)
+    };
+    }
+
+    status.markerItems = status.markerItems || [];
+    tmplScope.setMarkers = function(items, markerOption, markerFunc) {
+    status.markerItems.forEach(function(item) {
+    if (item.marker) item.marker.setMap(null);
+    });
+    status.markerItems = items;
+    status.markerFunc = markerFunc;
+
+    var listLat = [];
+    var listLng = [];
+    items.forEach(function(item) {
+    listLat.push(item.lat);
+    listLng.push(item.lng);
+    var marker = markerFunc ? markerFunc() : new google.maps.Marker(Object.assign({
+    position: new google.maps.LatLng(item.lat, item.lng),
+    //draggable: true,
+    icon: setIcon(item),
+    //opacity: mapObj.opacity,
+    title: (item.address || '') + ' ' + (item.address2 || '') + ' | ' + item.name,
+    zIndex: item.serial - 0,
+    map: map
+    }, markerOption));
+    item.marker = marker;
+    google.maps.event.addListener(marker, 'click', function () {
+    masterScope.markerClickEvent.forEach(function(event) {
+    event(item, marker);
+    });
+    });
+    });
+
+    setTimeout(function() {
+    google.maps.event.trigger(map, 'resize');
+    //複数マーカーの中心位置を地図のセンターにする
+    var sw = new google.maps.LatLng(Math.min.apply({}, listLat), Math.min.apply({}, listLng));
+    var ne = new google.maps.LatLng(Math.max.apply({}, listLat), Math.max.apply({}, listLng));
+    var bounds = new google.maps.LatLngBounds(sw, ne);
+    map.fitBounds(bounds);
+    }, 300);
+    }
+
+    var conn = new bridge.Connector({dataName: 'trtr'});
+
+    tmplScope.reflashMap = function(dataReload, callback) {
+    if (masterScope.baseSelectedInfo) masterScope.baseSelectedInfo.close();
+    var fileInfo = setting.fileInfo;
+    if (!fileInfo) return;
+    if (!dataReload && masterScope.dataList) {
+    masterScope.baseTop.filenoLabel.reflash({label: fileInfo.fileno + ' ' + fileInfo.label});
+    masterScope.baseMap.setMarkers(masterScope.dataList);
+    if (callback) callback();
+    return;
+    }
+    var query = {fileno: fileInfo.fileno, };
+
+    if (!setting.toggle.with0) query['serial'] = {$nin: ['0', '']};
+    conn.reset().reqList('items', query).request(function(result) {
+    masterScope.dataList = result.items;
+    masterScope.dataList.sort(function(a, b) {
+    return a.serial.localeCompare(b.serial);
+    })
+    masterScope.baseTop.filenoLabel.reflash({label: fileInfo.fileno + ' ' + fileInfo.label});
+    masterScope.baseMap.setMarkers(result.items);
+    masterScope.baseMenuFilenoSelector.dataReflash();
+
+    //masterScope.baseMenu.close();
+    if (callback) callback();
+    //allClose();
+    });
+    }
+
+    if (status.markerItems.length > 0) tmplScope.setMarkers(status.markerItems, status.markerFunc);
+    ##
+    <div class="trtr-BaseMap" data-bridge-load="##:function(self) {
+    map = tmplScope.map = new google.maps.Map(self, Object.assign({
+      center: center,
+      zoom: data.zoom || 18
+    }, mapOption));
+
+    
+    setTimeout(function() {
+      self.querySelector('.gm-style').style.marginTop = '30px';
+    }, 500);
+    
+    
+    tmplScope.map = map;
+  }##">
+    </div>
+  </template>
+
+  <template id="trtr-BaseTop">
+    <style id="style-trtr-BaseTop">
+      .trtr-BaseTop {
+        z-index: 30;
+        position: fixed;
+        left: 0;
+        right: 0;
+        color: white;
+        transition-duration: 0.4s;
+      }
+
+      .trtr-BaseTop .settingArea {
+        height: 100px;
+        border-bottom: 4px solid rgba(255, 255, 255, 0.5);
+        background: rgba(256, 256, 256, 0.8);
+      }
+
+      .trtr-BaseTop .settingArea button.active {
+        background-color: #4caf50;
+        color: white;
+      }
+
+      .trtr-BaseTop .statusBar {
+        height: 32px;
+        font-size: 20px;
+        font-weight: bold;
+        font-family: sans-serif;
+        background: rgba(255, 119, 0, 0.7);
+        /*background: rgba(255, 255, 255, 0.9);*/
+      }
+
+      .trtr-BaseTop .statusBar .label {
+        background-color: initial;
+        padding: .0em .6em .0em;
+      }
+
+      .trtr-BaseTop .statusBar .right {
+        float: right;
+        margin-right: 6px;
+      }
+
+      .trtr-BaseTop.Open .statusBar {
+        background: rgba(255, 119, 0, 0.2);
+      }
+
+      .trtr-BaseTop.Open {
+        top: 0;
+      }
+
+      .trtr-BaseTop.Close {
+        top: -104px;
+      }
+    </style>
+    ##
+    if (status.isOpen == undefined) status.isOpen = false;
+    var statusBarEvent = {
+    click: function(e) {
+    status.isOpen = !status.isOpen;
+    masterScope.baseTop.element.classList[status.isOpen ? 'remove' : 'add']('Close');
+    masterScope.baseTop.element.classList[status.isOpen ? 'add' : 'remove']('Open');
+    },
+    mousemove: function(e) {
+
+    },
+    mousemove: function(e) {
+
+    }
+    }
+
+    var filenoLabel = tmplScope.filenoLabel = tmpl.bs.Label();
+
+    var with0Button = tmpl.bs.Button({label: '過去の記録', icon: 'time', class: 'btn-xl', toggle: setting.toggle.with0 ||
+    false, toggleCallback: function(active) {
+    setting.toggle.with0 = active;
+    saveSetting();
+    masterScope.baseMap.reflashMap(true);
+    }});
+    setting.toggle.with0 = with0Button.isActive();
+
+    var trafficLayer = new google.maps.TrafficLayer();
+    var trafficButton = tmpl.bs.Button({label: '交通状況', icon: 'road', class: 'btn-xl', toggle: setting.toggle.traffic ||
+    false, toggleCallback: function(active) {
+    trafficLayer.setMap(active ? masterScope.baseMap.map : null);
+    setting.toggle.traffic = active;
+    saveSetting();
+    }});
+    setting.toggle.traffic = trafficButton.isActive();
+
+    var gpsButton = tmpl.bs.Button({label: '現在位置(GPS)', icon: 'arrow-up', class: 'btn-xl', toggle: setting.toggle.gps ||
+    false, toggleCallback: function(active) {
+    if (navigator.geolocation && active) {
+    masterScope.baseLog.add('gps1', 'SEARCHING FOR GPS..');
+    masterScope.baseMap.watchId = navigator.geolocation.watchPosition(geoLocationOK, geoLocationNG,
+    masterScope.baseMap.optGeoLoc);
+    } else {
+    if (navigator.geolocation) navigator.geolocation.clearWatch(masterScope.baseMap.watchId);
+    masterScope.baseMap.watchId = null;
+    setGpsMarker('setMap', null);
+    delete masterScope.baseMap.gpsPosition;
+    masterScope.baseLog.add('gps1', 'GPS DISABLED');
+    setTimeout(function() {
+    masterScope.baseLog.remove('gps1');
+    }, 3000);
+    }
+
+    setting.toggle.gps = active;
+    saveSetting();
+    }});
+    setting.toggle.gps = gpsButton.isActive();
+
+    saveSetting();
+
+    tmplScope.close = function() {
+    status.isOpen = true;
+    statusBarEvent.click();
+    }
+
+
+    //現在地表示用マーカーheading
+    var presentArrow = new google.maps.Marker({
+    clickable: false,
+    draggable: false,
+    icon: {
+    path: google.maps.SymbolPath.FORWARD_OPEN_ARROW,
+    fillColor: "#04f",
+    fillOpacity: 1,
+    scale: 2,
+    anchor: {
+    x: 0,
+    y: 10
+    },
+    rotation: 0,
+    strokeColor: "#fff",
+    strokeOpacity: 1,
+    strokeWeight: 0
+    },
+    opacity: 0.8,
+    zIndex: 6
+    });
+
+    //現在地表示用マーカー
+    var presentMarker = new google.maps.Marker({
+    clickable: false,
+    draggable: false,
+    icon: {
+    path: google.maps.SymbolPath.CIRCLE,
+    fillColor: "#04f",
+    fillOpacity: 1,
+    scale: 10,
+    strokeColor: "#fff",
+    strokeOpacity: 1,
+    strokeWeight: 2
+    },
+    opacity: 0.8,
+    zIndex: 5
+    });
+
+    //現在地表示用マーカー
+    var presentMarker2 = new google.maps.Marker({
+    clickable: false,
+    draggable: false,
+    icon: {
+    path: google.maps.SymbolPath.CIRCLE,
+    fillColor: "#66d",
+    fillOpacity: 0.5,
+    scale: 18,
+    size: 10,
+    strokeColor: "#fff",
+    strokeOpacity: 1,
+    strokeWeight: 0
+    },
+    opacity: 0.8,
+    zIndex: 4
+    });
+
+    var presentCircle = new google.maps.Circle({
+    //center: defaultLocation,
+    clickable: false,
+    fillColor: "#66d",
+    fillOpacity: 0.1,
+    radius: 25,
+    strokeColor: "#88d",
+    strokeOpacity: 0.2,
+    strokeWeight: 1,
+    zIndex: 3
+    });
+
+    var gpsMarkers = [presentMarker, presentArrow];
+    //var gpsMarkers = [presentMarker, presentMarker2, presentCircle, presentArrow];
+    var setGpsMarker = function(funcName, value) {
+    for (var i=0, size=gpsMarkers.length; i < size; i++) { if(gpsMarkers[i][funcName]) gpsMarkers[i][funcName](value); }
+      } var geoLocationOK=function(position) { setGpsMarker('setMap', masterScope.baseMap.map); presentLocation=new
+      google.maps.LatLng(position.coords.latitude, position.coords.longitude); setGpsMarker('setPosition',
+      presentLocation); presentCircle.setCenter(presentLocation); //masterScope.baseMap.map.setCenter(presentLocation);
+      // var now=new Date(); // log( '@' + presentLocation.toString() + '[' + ("0"+now.getHours()).slice(-2) + ':' +
+      ("0"+now.getMinutes()).slice(-2) + ':' + ("0"+now.getSeconds()).slice(-2) + ']' + position.coords.heading );
+      masterScope.baseMap.gpsPosition=presentLocation; masterScope.baseMap.map.setZoom(17);
+      masterScope.baseLog.add('gps1', 'GPS ENABLED' ); setTimeout(function() { masterScope.baseLog.remove('gps1'); },
+      3000); } var geoLocationMsg=[ null, 'GeoLocation Error> PERMISSION_DENIED'
+      , 'GeoLocation Error> POSITION_UNAVAILABLE' , 'GeoLocation Error> TIMEOUT' , ]; var geoLocationNG=function(e) {
+      masterScope.baseLog.add('gps1', geoLocationMsg[e.code]); setTimeout(function() {
+      masterScope.baseLog.remove('gps1'); }, 3000); } ## <div class="trtr-BaseTop Close" data-bridge-var="##:baseTop##">
+      <div class="settingArea">
+        ##%with0Button##
+        ##%trafficButton##
+        ##%gpsButton##
+      </div>
+      <div class="statusBar" data-bridge-event="##:statusBarEvent##">
+        ##%filenoLabel##
+        <div class="right">
+          <span class="glyphicon glyphicon-menu-hamburger"></span>
+        </div>
+      </div>
+      </div>
+  </template>
+
+  <template id="trtr-BaseLog">
+    <style id="style-trtr-BaseLog">
+      .trtr-BaseLog {
+        z-index: 100;
+        position: fixed;
+        right: 50px;
+        bottom: 20px;
+
+        padding: 4px;
+        max-width: 300px;
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid white;
+      }
+    </style>
+    ##
+    status.msgArray = status.msgArray || {};
+    tmplScope.add = function(key, msg) {
+    status.msgArray[key] = msg;
+    tmplScope.reload();
+    };
+    tmplScope.remove = function(key) {
+    delete status.msgArray[key];
+    tmplScope.reload();
+    };
+    tmplScope.reload = function() {
+    var values = [];
+    Object.keys(status.msgArray).forEach(function(key) {
+    values.push(status.msgArray[key]);
+    });
+
+    logArea.style.display = values.length > 0 ? '' : 'none';
+    logArea.innerHTML = values.join('<br />');
+    }
+    ##
+    <div class="trtr-BaseLog" style="display: none" data-bridge-var="##:logArea##"></div>
+  </template>
+
+  <template id="trtr-BaseSelectedInfo">
+    <style id="style-trtr-BaseSelectedInfo">
+      .trtr-BaseSelectedInfo {
+        z-index: 10;
+        position: fixed;
+        right: 50px;
+        bottom: 40px;
+
+        padding: 4px;
+        max-width: 300px;
+        min-width: 250px;
+        background: rgba(255, 255, 255, 0.8);
+        border: 1px solid white;
+      }
+    </style>
+    ##
+    var item = data.item;
+    tmplScope.open = function() {
+    infoArea.style.display = '';
+    }
+    tmplScope.close = function() {
+    infoArea.style.display = 'none';
+    if (masterScope.currentMarker) masterScope.currentMarker.setAnimation(null);
+    }
+    ##
+    <div class="trtr-BaseSelectedInfo" style="display: none" data-bridge-var="##:infoArea##">
+      <div class="header">
+        <button type="button" class="close" data-bridge-event="##:tmplScope.close##">×</button>
+      </div>
+      <div class="body">
+        ##%tmpl.trtr.DataInfoRow({item: item})##
+      </div>
+    </div>
+    ###
+    tmplScope[item ? 'open' : 'close']();
+    ##
+  </template>
+
+  <template id="trtr-DataInfoRow">
+    <style id="style-trtr-DataInfoRow">
+      .trtr-DataInfoRow .badge {
+        background-color: #5cb85c;
+        float: right;
+      }
+
+      .trtr-DataInfoRow .label-serial {
+        background-color: #337ab7;
+        margin-right: 10px;
+        padding: 4px 6px 4px;
+      }
+
+      .trtr-DataInfoRow .label-address2,
+      .trtr-DataInfoRow .label-name {
+        color: black;
+        font-size: larger;
+        font-weight: 200;
+        display: flex;
+        padding-left: 36px;
+      }
+
+      .trtr-DataInfoRow .label-name {
+        font-weight: bold;
+      }
+    </style>
+    ##
+    var item = data.item;
+    ##
+    <div class="trtr-DataInfoRow">
+      ##if (item) {##
+      <span class="badge">##=item.uid##</span>
+      ##%tmpl.bs.Label({label: item.serial || '　', typeClass: 'serial'})##
+      ##%address1(item)##
+      ##%tmpl.bs.Label({label: item.address2, typeClass: 'address2'})##
+      ##%tmpl.bs.Label({label: item.name, typeClass: 'name'})##
+      ##}##
+    </div>
+
+  </template>
+
+  <template id="trtr-BaseMenu">
+    <style id="style-trtr-BaseMenu">
+      .trtr-BaseMenu {
+        z-index: 10;
+        position: fixed;
+        left: 20px;
+        bottom: 20px;
+      }
+
+      .trtr-BaseMenu .OpenButton {
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid white;
+        border-radius: 8px;
+        padding: 6px 12px;
+      }
+
+      .trtr-BaseMenu .Panel {
+        position: fixed;
+        background: rgba(255, 255, 255, 0.9);
+        left: 10px;
+        right: 10px;
+        top: 40px;
+        bottom: 10px;
+        max-width: 400px;
+      }
+
+      .trtr-BaseMenu .Panel .panel-body {
+        position: absolute;
+        left: 0px;
+        right: 0px;
+        top: 40px;
+        bottom: 40px;
+        padding: 0px;
+      }
+
+      .trtr-BaseMenu .Panel .panel-footer {
+        position: absolute;
+        bottom: 0px;
+        padding: 10px;
+      }
+
+      /*
+    .trtr-BaseMenu .Buttons {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      justify-content: space-around;
+      display: flex;
+    }
+*/
+    </style>
+    ##
+    var openButtonEvent = data.openButtonEvent;
+    if (status.isOpen == undefined) status.isOpen = false;
+    var thButton = tmpl.bs.Button({icon: 'th-large', class: 'OpenButton', event: Object.assign({
+    click: function(e) {
+    allClose();
+    status.isOpen = !status.isOpen;
+    this.style.display = 'none';
+
+    if (masterScope.dataList, masterScope.dataList.length > 0) baseMenuFilenoSelector.change('serialList');
+
+    panel.element.style.display = '';
+    panel.element.classList.remove('fadeOut');
+    }
+    }, openButtonEvent)});
+
+    var closeButton = tmpl.bs.Button({icon: 'remove', event: function() {
+    status.isOpen = false;
+    panel.element.classList.add('fadeOut');
+    thButton.element.style.display = '';
+    }});
+    var searchButton = tmpl.bs.Button({icon: 'search', event: function() {
+    panel.reflash({header: '検索', body: baseMenuDataSearch});
+    panel.element.classList.remove('fadeOut');
+    }});
+    var filenoListButton = tmpl.bs.Button({icon: 'list-alt', event: function() {
+    panel.reflash({header: '区域情報', body: baseMenuFilenoSelector});
+    panel.element.classList.remove('fadeOut');
+    baseMenuFilenoSelector.change();
+    }});
+    var logoutButton = tmpl.bs.Button({icon: 'log-out', event: function() {
+    Login.logout(function() {
+    location.reload();
+    });
+    }});
+    var buttonsDiv = tmpl.brui.Div({
+    class: 'Buttons',
+    content: tmpl.bs.ButtonGroups({
+    typeClass: 'justified',
+    items: [closeButton, filenoListButton, searchButton, logoutButton]
+    })
+    });
+    var baseMenuFilenoSelector = tmpl.trtr.BaseMenuFilenoSelector({});
+    var baseMenuDataSearch = tmpl.trtr.BaseMenuDataSearch({});
+
+    masterScope.baseMenuFilenoSelector = baseMenuFilenoSelector;
+    var panel = tmpl.bs.Panel({
+    class: 'Panel fadeIn fadeOut',
+    header: '区域情報',
+    body: baseMenuFilenoSelector,
+    footer: buttonsDiv
+    });
+    panel.element.style.display = 'none';
+
+    tmplScope.close = function() {
+    closeButton.element.click();
+    };
+    ##
+    <div class="trtr-BaseMenu">
+      ##%thButton##
+      ##%panel##
+    </div>
+  </template>
+
+  <template id="trtr-BaseMenu-FilenoSelector">
+    <style id="style-trtr-BaseMenu-FilenoSelector">
+      .trtr-BaseMenu-FilenoSelector .nav {
+        display: flex;
+        justify-content: space-between;
+        white-space: nowrap;
+        overflow-y: auto;
+        padding-bottom: 3px;
+      }
+
+      .trtr-BaseMenu-FilenoSelector .panel {
+        left: 0px;
+        right: 0px;
+        top: 50px;
+        bottom: 0px;
+        position: absolute;
+        border-top: 1px solid #dddddd;
+        border-bottom: 1px solid #dddddd;
+        animation-duration: 0.5s;
+      }
+
+      .trtr-BaseMenu-FilenoSelector .list-group {
+        top: 43px;
+        left: 0px;
+        right: 0px;
+        bottom: 0px;
+        overflow-y: auto;
+        position: absolute;
+      }
+
+      .trtr-BaseMenu-FilenoSelector .dataListPanel .list-group {
+        /*top: 190px;*/
+      }
+
+      .trtr-BaseMenu-FilenoSelector .nav li,
+      .trtr-BaseMenu-FilenoSelector .list-group-item {
+        cursor: pointer;
+      }
+
+      .trtr-BaseMenu-FilenoSelector .filenoList .badge {
+        background-color: #337ab7;
+      }
+    </style>
+    ##
+    var fileInfo = setting.fileInfo;
+    var foldersMeta = setting.foldersMeta;
+    foldersMeta[0].class = 'active';
+    var filenoTabs = tmpl.bs.Tabs({
+    contentKey: 'label',
+    items: foldersMeta,
+    event: function(e, edata) {
+    tmplScope.change('filenoList');
+    filenoListGroup.element.addEventListener("animationend", function() {
+    filenoListGroup.reflash({items: edata.subFolders});
+    }, false);
+    filenoListGroup.element.classList.add('fadeOut');
+    }
+    });
+
+    var filenoListGroup = tmpl.bs.ListGroup({
+    class: 'filenoList fadeIn',
+    contentKey: 'label',
+    badgeKey: 'fileno',
+    items: foldersMeta[0].subFolders,
+    event: function(e, edata) {
+    if (!edata.fileno) return;
+    saveSetting({fileInfo: edata});
+    masterScope.baseMap.reflashMap(true, function() {
+    tmplScope.change('serialList');
+    });
+    }
+    });
+
+
+    var baseMenuSerialSelector = tmpl.trtr.BaseMenuSerialSelector({
+    items: masterScope.dataList,
+    map: masterScope.baseMap.map,
+    callback: function(selected, placeCheckStatus, items) {
+
+    var map = masterScope.baseMap.map;
+    items.forEach(function(item) {
+    var hide = placeCheckStatus[item.uid];
+    if (hide != undefined) {
+    item.hide = hide;
+    item.hide ? item.marker.setMap(null) : item.marker.setMap(map);
+    } else {
+    item.hide = false;
+    }
+    });
+
+    }
+    });
+    var dataListGroup = tmpl.bs.ListGroup({
+    class: 'dataList fadeIn',
+    content: function(item) {
+    return tmpl.trtr.DataInfoRow({item: item});
+    //return [tmpl.bs.Label({label: item.serial || '　', typeClass: 'serial'}), address1(item), tmpl.bs.Label({label:
+    item.address2, typeClass: 'address2'}), tmpl.bs.Label({label: item.name, typeClass: 'name'})];
+    },
+    /*
+    badge: function(item) {
+    return item.uid;
+    },
+    */
+    items: [baseMenuSerialSelector.element].concat(masterScope.dataList),
+    event: function(e, edata) {
+    masterScope.markerClickEvent.forEach(function(event) {
+    event(edata, edata.marker);
+    });
+    }
+    });
+
+    var dataListPanel = tmpl.bs.Panel({
+    class: 'dataListPanel',
+    header: fileInfo.fileno + '. ' + fileInfo.label,
+    //body: baseMenuSerialSelector,
+    content: dataListGroup
+    });
+
+    status.selected = filenoListGroup;
+    status.type = 'filenoList';
+    var types = {
+    filenoList: filenoListGroup,
+    serialList: dataListPanel
+    }
+    tmplScope.change = function(type) {
+    var selected = null;
+    if (type == undefined) {
+    var keys = Object.keys(types);
+    type = keys[keys.indexOf(status.type) + 1] || 'filenoList';
+    selected = types[type];
+    } else {
+    selected = types[type];
+    }
+    status.selected.element.parentElement.replaceChild(selected.element, status.selected.element);
+    status.selected = selected;
+    status.type = type;
+    }
+
+    tmplScope.dataReflash = function() {
+    var fileInfo = setting.fileInfo;
+    dataListPanel.reflash({header: fileInfo.fileno + '. ' + fileInfo.label});
+    dataListGroup.reflash({items: [baseMenuSerialSelector.element].concat(masterScope.dataList)});
+    baseMenuSerialSelector.reflash({items: masterScope.dataList});
+    }
+    ##
+    <div class="trtr-BaseMenu-FilenoSelector">
+      ##%filenoTabs##
+      ##%filenoListGroup##
+    </div>
+
+  </template>
+
+  <template id="trtr-BaseMenu-DataSearch">
+    <style id="style-trtr-BaseMenu-DataSearch">
+    </style>
+    <div class="trtr-BaseMenu-DataSearch">
+
+    </div>
+  </template>
+
+
+  <template id="trtr-BaseMenu-SerialSelector">
+    <style id="style-trtr-BaseMenu-SerialSelector">
+      .trtr-BaseMenu-SerialSelector {
+        /*height: 150px;*/
+        padding: 10px 2px;
+        /*overflow-y: auto;*/
+      }
+
+      .trtr-BaseMenu-SerialSelector .check-area .btn {
+        width: 46px;
+        height: 35px;
+        margin: 2px 0px;
+        padding: 6px;
+      }
+    </style>
+    ##
+    var items = data.items || [];
+
+    var placeCheckStatus = JSON.parse(sessionStorage.getItem('placeCheckStatus') || '{}');
+    if (data.callback) data.callback(null, placeCheckStatus, items);
+    ##
+    <div class="trtr-BaseMenu-SerialSelector">
+      <div class="check-area">
+        ##
+        (items).forEach(function(p) {
+        ##
+        <button type="button" class="btn btn-##=p.hide ? 'default' : 'primary'##" data-bridge-event="##:function(e) {
+            p.hide = !p.hide;
+            placeCheckStatus[p.uid] = p.hide;
+            sessionStorage.setItem('placeCheckStatus', JSON.stringify(placeCheckStatus));
+            if (data.callback) data.callback(p, placeCheckStatus, items);
+            tmplScope.reflash();
+        }##">##=p.serial##</button>
+        ##});##
+      </div>
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-default" data-bridge-event="##:function(e) {
+            status.selectAllFlag = !status.selectAllFlag;
+            items.forEach(function(p) {
+                p.hide = status.selectAllFlag;
+                placeCheckStatus[p.uid] = p.hide;
+                //p.hide ? p.marker.setMap(null) : p.marker.setMap(map);
+            });
+            sessionStorage.setItem('placeCheckStatus', JSON.stringify(placeCheckStatus));
+            if (data.callback) data.callback(null, placeCheckStatus, items);
+            tmplScope.reflash();
+        }##">全体選択</button>
+      </div>
+    </div>
+  </template>
+
+
+
+
+
+</body>
+
+<style>
+  @keyframes fadeIn {
+    0% {
+      opacity: 0
+    }
+
+    1% {
+      height: 100%;
+    }
+
+    100% {
+      opacity: 1
+    }
+  }
+
+  @keyframes fadeOut {
+    0% {
+      opacity: 1
+    }
+
+    99% {
+      height: 100%
+    }
+
+    100% {
+      opacity: 0;
+      height: 0;
+    }
+  }
+
+  .fadeIn {
+    animation-duration: .367s;
+    animation-name: fadeIn;
+    animation-fill-mode: both;
+  }
+
+  .fadeOut {
+    animation-duration: .367s;
+    animation-name: fadeOut;
+    animation-fill-mode: both;
+  }
+
+
+  .btn-circle {
+    width: 30px;
+    height: 30px;
+    text-align: center;
+    padding: 6px 0;
+    font-size: 12px;
+    line-height: 1.428571429;
+    border-radius: 15px;
+  }
+
+  .btn-circle.btn-lg {
+    width: 50px;
+    height: 50px;
+    padding: 10px 16px;
+    font-size: 18px;
+    line-height: 1.33;
+    border-radius: 25px;
+  }
+
+  .btn-circle.btn-xl {
+    width: 70px;
+    height: 70px;
+    padding: 10px 16px;
+    font-size: 30px;
+    line-height: 1.33;
+    border-radius: 35px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    /*background: #f0f0f0 !important;*/
+    background: rgba(240, 240, 240, 1) !important;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #888888 !important;
+  }
+
+  .btn-group-sm>.btn,
+  .modal-content,
+  .btn,
+  .btn-sm,
+  .form-control {
+    border-radius: 0px;
+  }
+</style>
+
+<script>
+
+  if (window.location.port) {
+    var script = document.createElement('script');
+    script.src = "lib/bridge/js/util/bridge.loader.js";
+    script.async = '';
+    script.onload = function () {
+      bridge.loader.load(['socket.io/socket.io.js'], function () {
+        bridge.liveReload.start();
+      });
+    }
+    document.head.appendChild(script);
+  }
+
+  if (bridge.tmplTool) {
+    var HTMLImports = HTMLImports;
+    bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+        : (document._currentScript || document.currentScript).ownerDocument.body);
+    console.log('trtr.frontend.v2.components.html');
+  }
+
+  var masterScope = {
+    dataList: [],
+    markerClickEvent: [
+      function (item, marker) {
+        if (masterScope.currentMarker) masterScope.currentMarker.setAnimation(null);
+      }, function (item, marker) {
+        masterScope.currentMarker = marker;
+        masterScope.baseSelectedInfo.reflash({ item: item });
+        marker.setAnimation(google.maps.Animation.BOUNCE);
+
+        //masterScope.baseMap.map.setZoom(z);
+        //masterScope.baseMap.map.setCenter(marker.getPosition());
+        masterScope.baseMap.map.panTo(marker.getPosition());
+      }
+    ],
+  };
+  var setting = sessionStorage.getItem('trtr_setting');
+  var saveSetting = function (parm) {
+    Object.assign(setting, parm);
+    sessionStorage.setItem('trtr_setting', JSON.stringify(setting));
+  }
+  var allClose = function () {
+    masterScope.baseTop.close();
+    masterScope.baseMenu.close();
+  }
+
+  var address = function (data) {
+    //data.prefecture + 
+    return data.cityward + data.town
+      + [data.chome, data.banchi, data.gou].filter(Number).join('-') + ' ' + data.address2;
+  }
+  var address1 = function (data) {
+    //data.prefecture + 
+    return data.cityward + data.town
+      + [data.chome, data.banchi, data.gou].filter(Number).join('-');
+  }
+
+  Login.loginChecker(function (session) {
+    if (!setting) {
+      new bridge.Connector({ dataName: 'trtr_setting' })
+        .reqList('settings', {}).request(function (result) {
+          if (result.error) {
+            alert(result.error);
+            return;
+          }
+          setting = { toggle: {}, fileInfo: { label: '', fileno: '' } };
+          result.settings.forEach(function (parm) {
+            setting[parm._id] = parm.value;
+          });
+
+          masterScope.baseMap = tmpl.trtr.BaseMap({});
+          masterScope.baseTop = tmpl.trtr.BaseTop({});
+          masterScope.baseMenu = tmpl.trtr.BaseMenu({});
+          masterScope.baseLog = tmpl.trtr.BaseLog({});
+          masterScope.baseSelectedInfo = tmpl.trtr.BaseSelectedInfo({});
+
+          saveSetting();
+          document.body.appendChild(tmpl.trtr.Base({}).element);
+          masterScope.baseMap.reflashMap(true);
+        });
+    } else {
+      try {
+        setting = JSON.parse(setting);
+
+        masterScope.baseMap = tmpl.trtr.BaseMap({});
+        masterScope.baseTop = tmpl.trtr.BaseTop({});
+        masterScope.baseMenu = tmpl.trtr.BaseMenu({});
+        masterScope.baseLog = tmpl.trtr.BaseLog({});
+        masterScope.baseSelectedInfo = tmpl.trtr.BaseSelectedInfo({});
+
+        document.body.appendChild(tmpl.trtr.Base({}).element);
+        masterScope.baseMap.reflashMap(true);
+      } catch (e) {
+        setting = null;
+        sessionStorage.removeItem('trtr_setting');
+        location.reload();
+      }
+    }
+
+
+  });
+
+
+</script>

@@ -1,0 +1,232 @@
+<body>
+
+  <template id="satrtr-RouteHelper">
+  <style id="style-satrtr-RouteHelper">
+    .satrtr-RouteHelper {
+      background-color: #00000024;
+      height: 100%;
+      position: relative;
+    }
+    .satrtr-RouteHelper .routeHelperArea {
+      position: absolute;
+      top: 30px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-y: auto;
+      /*scroll-snap-type: y mandatory;*/
+    }
+    .satrtr-RouteHelper.smooth-scroll .routeHelperArea {
+      -webkit-overflow-scrolling: touch;
+    }
+    .satrtr-RouteHelper.large-scroll-bar .routeHelperArea::-webkit-scrollbar {
+      width: 60px;
+      height: 60px;
+    }
+  </style>
+  ##
+  let keepFilenos = undefined;
+  let keepFilenoDatas = undefined;
+  tmplScope.view = () => {
+    if (keepFilenos !== undefined) {
+      clearElement(routeHelperArea);
+      if (!keepFilenos) return;
+      option.reflash();
+      let visitMeetTime = tmpl.satrtr.RouteHelperVisitMeetTime({filenos: keepFilenos, itemDatas: Object.values(keepFilenoDatas), filenoDatas: keepFilenoDatas});
+      routeHelperArea.appendChild(visitMeetTime.element);
+      keepFilenos = undefined;
+      keepFilenoDatas = undefined;
+    }
+  };
+  tmplScope.reset = (filenos, filenoDatas) => {
+    keepFilenos = filenos;
+    keepFilenoDatas = filenoDatas;
+  };
+
+  let option = tmpl.satrtr.RouteHelperOption({});
+  ##
+  <div class="satrtr-RouteHelper">
+    ##%option##
+    <div class="routeHelperArea display_tune" data-bridge-var="##:routeHelperArea##"></div>
+  </div>
+</template>
+
+  <template id="satrtr-RouteHelper-Option">
+  <style id="style-satrtr-RouteHelper-Option">
+    .satrtr-RouteHelper-Option {
+      padding: 0px 0px 0px 0px;
+      /*border: 1px solid #cccccc;*/
+      position: absolute;
+      background-color: #424242;
+      width: 100%;
+      height: 30px;
+      z-index: 99;
+      color: white;
+    }
+    .satrtr-RouteHelper-Option .mdl-button {
+      min-width: 30px;
+      width: 30px;
+      height: 30px;
+      line-height: 30px;
+      padding: 0px 8px;
+      color: #ffffff;
+    }
+    .satrtr-RouteHelper-Option .mdl-icon-toggle.is-checked .mdl-icon-toggle__label {
+      color: #bdbdbd;
+    }
+  </style>
+  ##
+  var resizeDrag = tmpl.satrtr.ResizeButton({id: 'serialResizeDrag'});
+  var resizeDragTip = tmpl.mdl.Tooltip({for: 'serialResizeDrag', content: '< - > 幅調整', options: ['left']});
+  ##
+  <div class="satrtr-RouteHelper-Option" data-bridge-var="##:buttonArea##">##%[resizeDrag, resizeDragTip]##</div>
+</template>
+
+  <template id="satrtr-RouteHelper-VisitMeetTime">
+  ##
+  let filenos = data.filenos;
+  let filenoDatas = data.filenoDatas;
+  let itemDatas = data.itemDatas;
+  let ids = itemDatas.map(o => o.data._id);
+
+  tmplScope.render
+
+  if (ids.length != 0) {
+    conn.trtrVisit.reset()
+      .reqList('meet', {
+        trtr_id: {
+          $in: ids
+        },
+        "visit_result": "○"
+      })
+      .request(result => {
+        result.meet.forEach(o => {
+          o.meetMin = custom_func.mm(o.visit_date);
+          o.meetTime = custom_func.HHmm(o.visit_date);
+          o.meetDate = custom_func.yyyyMMdd(o.visit_date);
+          //o.trtrData = itemDatas.find(t => t.data._id == o.trtr_id);
+          o.trtrData = filenoDatas[o.trtr_id];
+        });
+        let hhmmArray = result.meet.map(o => o.meetTime.split(':')[0]);
+        let minTime = Math.min(...hhmmArray);
+        let maxTime = Math.max(...hhmmArray);
+        view.reflash({
+          filenos: filenos,
+          itemDatas: itemDatas,
+          meetDatas: result.meet,
+          minTime: minTime,
+          maxTime: maxTime
+        });
+      });
+  }
+  var view = tmpl.satrtr.RouteHelperVisitMeetTimeView();
+  ##
+  ##%view##
+</template>
+
+  <template id="satrtr-RouteHelper-VisitMeetTime-View">
+  <style id="style-satrtr-RouteHelper-VisitMeetTime-View">
+    .satrtr-RouteHelper-VisitMeetTime-View .hour-label {
+      width: 100%;
+      background-color: rgba(158, 158, 158, 1);
+      /* padding-left: 4px; */
+      position: -webkit-sticky; /* Safari */
+      position: sticky;
+      top: 0px;
+      z-index: 1;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data {
+      margin-bottom: 2px;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data .week.active {
+      background-color: #f44336;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data > span {
+      border-radius: 4px;
+      margin-left: 4px;
+      margin-right: 0px;
+      margin-bottom: 2px;
+      border: 1px solid;
+      display: inline-block;
+      padding: 0px 2px;
+      text-align: center;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data span.trtrData-serial {
+      width: 36px;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data span.trtrData-uid {
+      width: 36px;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data span.visit-result {
+      width: 20px;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data span.meet-time {
+      width: 40px;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data span.week {
+      width: 24px;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data span.meet-date {
+      width: 76px;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data span.visit-status {
+      background-color: white;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data span.memo {
+      background-color: #9e9e9e66;
+    }
+    .satrtr-RouteHelper-VisitMeetTime-View .visit-data .action-button {
+      margin-left: 3px;
+      min-width: 30px;
+      width: 30px;
+      line-height: 30px;
+      height: 30px;
+    }
+  </style>
+  ##
+  let filenos = data.filenos;
+  let itemDatas = data.itemDatas || [];
+  let meetDatas = data.meetDatas || [];
+  let minTime = data.minTime;
+  let maxTime = data.maxTime;
+  let weekDay = trtrModel.trtr_visit_structures.visit_week_day.indexValue;
+  let todayWeekDay = new Date().getDay();
+  let nowHour = new Date().getHours();
+  let hourArray = [];
+  for (let i=minTime; i <= maxTime; i++) hourArray.push(('0' + i).slice(-2));
+  ##
+  <div class="satrtr-RouteHelper-VisitMeetTime-View">
+    ##hourArray.forEach(hour => {##
+    <div class="hour-label ##=nowHour == hour ? 'active': null##">##=hour## 時 ~ ##=parseInt(hour) + 1## 時</div>
+    <div class="visit-list">
+      ##meetDatas.filter(o => o.meetTime.indexOf(hour) == 0).sort((a, b) => parseInt(a.meetMin) - parseInt(b.meetMin)).forEach(item => {
+        let trtrObj = item.trtrData;
+        if (!trtrObj) return;
+        let trtr = trtrObj.data;
+        let lang = trtrModel.trtr_preset.map.lang.map[trtr.lang];
+      ##
+      <div class="visit-data">
+        ##%tmpl.mdl.Button({icon: 'center_focus_weak', class: 'action-button', options: ['fab', 'mini-fab', 'colored'], event: () => {
+          trtrObj.focus(14);
+        }})##
+        ##%tmpl.mdl.Button({icon: 'center_focus_strong', class: 'action-button', options: ['fab', 'mini-fab', 'colored'], event: () => {
+          trtrObj.focus(19);
+        }})##
+        <span class="trtrData-serial" style="background-color: ##=selectFilenoColor({fileno: trtr.fileno})##;">##=trtr.fileno##-##=trtr.serial##</span>
+        <span class="trtrData-uid" style="background-color: ##=selectColor(trtr, 'status_visit')##">##=trtr.uid##</span>
+        ##if (item.lang === 'unidentified') {##<span class="lang" style="background-color: ##=lang.color##;">##=lang.label##</span>##}##
+        <span class="category" style="background-color: ##=selectColor(trtr, 'category')##;">##=trtr.category##</span>
+        <span class="meet-time">##=item.meetTime##</span>
+        <span class="week ##=todayWeekDay == item.visit_week_day ? 'active': null##">(##=weekDay[item.visit_week_day]##)</span>
+        <span class="meet-date">##=item.meetDate##</span>
+        ##if (trtr.lang === 'unidentified') {##<span class="lang border" style="background-color: ##=lang.color##;">##=lang.label##</span>##}##
+        ##(item.visit_status || []).forEach(status => {##<span class="visit-status">##=status##</span>##})##
+        ##if (trtr.visit_memo) {##<span class="memo">##=trtr.visit_memo##</span>##}##
+      </div>
+      ##});##
+    </div>
+    ##});##
+  </div>
+</template>
+
+</body>

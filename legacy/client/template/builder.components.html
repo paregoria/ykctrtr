@@ -1,0 +1,1061 @@
+<script src="/lib/bridge/js/util/bridge.date.js"></script>
+
+<script src="../lib/ace/ace.js"></script>
+<script src="../lib/ace/ext-beautify.js"></script>
+<script src="../lib/ace/mode-javascript.js"></script>
+<script src="../lib/ace/mode-json.js"></script>
+
+<script src="../lib/ace/ext-settings_menu.js"></script>
+<script src="../lib/ace/ext-keybinding_menu.js"></script>
+<script src="../lib/ace/ext-modelist.js"></script>
+<script src="../lib/ace/ext-statusbar.js"></script>
+
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/4/bridge.Office-UI-Fabric.components.html">
+<link rel="import" href="/lib/bridge/template/Office-UI-Fabric/4/bridge.Office-UI-Fabric.extend.components.html">
+
+<link rel="import" href="/lib/bridge/template/bridge.ui.components.html">
+<link rel="import" href="/template/mongoSearch.components.html">
+<link rel="import" href="/template/login.components.html">
+
+<body>
+  <template id="BuilderFunction" data-bridge-load-script="true">
+    ##
+    bridge.form.renderMessage = function(strArray) {
+    this.target.insertAdjacentHTML('afterend', '<span class="ms-fontColor-orange ">' + strArray.join('<br />') +
+      '</span>')
+    };
+    bridge.form.clearError = function(strArray) {
+    var desc = this.target.parentElement.querySelector('span');
+    if (desc) desc.remove();
+    };
+    templateGroupConn = new bridge.Connector({dataName : 'template_group'});
+    templateConn = new bridge.Connector({dataName : 'template'});
+    ##
+  </template>
+
+  <template id="builder-Base">
+    ##
+    var navbar, mainArea, builderArea, dataArea = null;
+
+    var langSelect = function(lang) {
+    return function() {
+    document.documentElement.lang = lang;
+    setTimeout(function() {
+    navbar.element.querySelector('#'+navbar._id+'builder').click();
+    }, 10);
+    }
+    }
+
+    ##
+    <div class="builder-Base">
+      <div id="navbar">
+        ##%navbar = tmpl.ms.CommandBar({
+        items: [
+        {name: 'Builder', key: 'builder', event: function() {
+        mainArea.innerHTML = '';
+        builderArea = builderArea ? builderArea : tmpl.builder.BuilderLayout({});
+        builderArea.appendTo(mainArea);
+        }},
+        {name: 'Data', key: 'data', event: function() {
+        mainArea.innerHTML = '';
+        if (!dataArea) {
+        dataArea = Fabric.htmlTag('div', {style: 'height: 100%;'});
+        tmpl.ms.Button({label: 'OPEN', event: function() {
+        //var mongoSearch = bridge.tmpl('brfs-MongoSearch')({});
+        var brwin = tmpl.brui.Window({title: 'データ管理', content: [null], style: 'min-width: 500px; min-height: 400px'});
+        brwin.appendTo(dataArea);
+        }}, dataArea);
+        }
+        mainArea.appendChild(dataArea);
+
+        }}
+        ],
+        farItems: [
+        {name: 'LANG', items: [
+        {label: 'EN', event: langSelect('en')},
+        {label: 'KO', event: langSelect('ko')},
+        {label: 'JA', event: langSelect('ja')}
+        ]},
+        {name: 'logout', event: function() {
+        Login.logout(function() {
+        location.reload();
+        });
+        }}
+        ]
+        })##
+      </div>
+      <div id="main"></div>
+    </div>
+    ###
+    setTimeout(function() {
+    mainArea = document.getElementById('main');
+    navbar.element.querySelector('#'+navbar._id+'builder').click();
+    }, 10);
+    ##
+  </template>
+
+  <template id="builder-BuilderLayout">
+    <style id="style-builder-BuilderLayout">
+      .builder-BuilderLayout .editor-toggle {
+        float: left;
+        padding-left: 4px;
+        padding-right: 4px;
+      }
+    </style>
+    ##
+    var workArea, templateGroupList, templateCodeEditor, templateSourceViewer, templateDataEditor,
+    templateRenderingArea, errorConsole = null;
+    var templateList = tmpl.builder.TemplateList({rowSelectedEvent: function(item) {
+    if (!item) return;
+    templateGroupConn.reset().reqData('group', item.template_group_id).request(function(response) {
+    //templateCodeEditor.reflash({item: item});
+    //templateDataEditor.reflash({item: item});
+    templateCodeEditor.reset(item);
+    templateDataEditor.reset(item);
+    setTimeout(function() {
+    execCode(response.group, item);
+    });
+    });
+
+    }});
+    /*
+    var execCode = function(groupItem, templateItem) {
+    var codeValue = templateCodeEditor.editorScope.editor.getSession().getValue();
+    var dataValue = templateDataEditor.editorScope.editor.getSession().getValue();
+    try {
+    dataValue = new Function('return (' + (dataValue || '""') + ');')();
+    bridge.tmplTool.addTmpl('code-execCode', codeValue);
+    var tmplData = bridge.tmplCache.get('code-execCode');
+
+    templateSourceViewer.reset({code: bridge.tmplTool.escapeHtml.unescape(tmplData.source)});
+
+    if (!codeValue) {
+    errorConsole.reflash({exception: null});
+    return;
+    }
+    var data = {content: tmpl.code.execCode(dataValue)};
+    if (templateRenderingArea.data === undefined) {
+    templateRenderingArea.reflash(data);
+    } else if (groupItem && groupItem.imports) {
+    data.imports = groupItem.imports;
+    templateRenderingArea.reflash(data);
+    } else {
+    templateRenderingArea.reflashCode(data);
+    }
+
+    errorConsole.reflash({exception: null});
+    } catch(e) {
+    errorConsole.reflash({exception: e});
+    console.error(e);
+    //throw e;
+    }
+    }
+    */
+    var execCode = function(groupItem, templateItem) {
+    var codeValue = templateCodeEditor.editorScope.editor.getSession().getValue();
+    var dataValue = templateDataEditor.editorScope.editor.getSession().getValue();
+    try {
+    //dataValue = new Function('return (' + (dataValue || '""') + ');')();
+    bridge.tmplTool.addTmpl('code-execCode', codeValue);
+    var tmplData = bridge.tmplCache.get('code-execCode');
+
+    templateSourceViewer.reset({code: bridge.tmplTool.escapeHtml.unescape(tmplData.source)});
+
+    if (!codeValue) {
+    errorConsole.reflash({exception: null});
+    return;
+    }
+    var data = {code: codeValue, data: dataValue};
+    if (templateRenderingArea.data === undefined) {
+    templateRenderingArea.reflash(data);
+    } else if (groupItem && groupItem.imports) {
+    data.imports = groupItem.imports;
+    templateRenderingArea.reflash(data);
+    } else {
+    templateRenderingArea.reflashCode(data);
+    }
+
+    errorConsole.reflash({exception: null});
+    } catch(e) {
+    errorConsole.reflash({exception: e});
+    console.error(e);
+    //throw e;
+    }
+    }
+    ##
+    ##%tmpl.brui.SplitterLayout({
+    class: 'builder-BuilderLayout',
+    items: [
+    {
+    content: tmpl.brui.SplitterLayout({
+    direction: 'vertical',
+    items: [
+    templateGroupList = tmpl.builder.TemplateGroupList({rowSelectedEvent: function(item) {
+    templateList.reflash({template_group_id: item ? item._id : null});
+    }}),
+    templateList
+    ]
+    }),
+    span: 1
+    }, {
+    content: [
+    workArea = tmpl.brui.SplitterLayout({
+    style: 'height: calc(100% - 36px);',
+    direction: 'vertical',
+    items: [
+    {
+    content: templateRenderingArea = tmpl.builder.TemplateRenderingArea(),
+    splitter: {minMax: {side: 'prev', closeStart: false, style: 'opacity: 0.8; left: 0px; height:0px; width:0px;'}},
+    span: 3
+    }, {
+    content: errorConsole = tmpl.builder.ErrorConsole(),
+    splitter: {minMax: {side: 'prev', closeStart: true, style: 'opacity: 0.8; left: 0px; height:0px; width:0px;'}},
+    span: 1
+    }, {
+    content: templateCodeEditor = tmpl.builder.TemplateCodeEditor({editorEvent: {change: function() {execCode();}}}),
+    splitter: {minMax: {side: 'prev', closeStart: false, style: 'opacity: 0.8; left: 0px; height:0px; width:0px;'}},
+    span: 3
+    }, {
+    content: templateSourceViewer = tmpl.builder.TemplateCodeEditor({readOnly: true}),
+    splitter: {minMax: {side: 'prev', closeStart: true, style: 'opacity: 0.8; left: 0px; height:0px; width:0px;'}},
+    span: 3
+    }, {
+    content: templateDataEditor = tmpl.builder.TemplateDataEditor({editorEvent: {change: function() {execCode();}}}),
+    splitter: {minMax: {side: 'prev', closeStart: false, style: 'opacity: 0.8; left: 0px; height:0px; width:0px;'}},
+    span: 2
+    }
+    ]
+    }),
+    tmpl.ms.Checkbox({label: 'RederingArea', checked: true, className: 'editor-toggle', onChange: function(e, isChecked)
+    {
+    workArea.splitters[0].minMax[isChecked ? 'open' : 'close']();
+    }}),
+    tmpl.ms.Checkbox({label: 'Console', checked: false, className: 'editor-toggle', onChange: function(e, isChecked) {
+    workArea.splitters[1].minMax[isChecked ? 'open' : 'close']();
+    }}),
+    tmpl.ms.Checkbox({label: 'Code', checked: true, className: 'editor-toggle', onChange: function(e, isChecked) {
+    workArea.splitters[2].minMax[isChecked ? 'open' : 'close']();
+    }}),
+    tmpl.ms.Checkbox({label: 'Source', checked: false, className: 'editor-toggle', onChange: function(e, isChecked) {
+    workArea.splitters[3].minMax[isChecked ? 'open' : 'close']();
+    }}),
+    tmpl.ms.Checkbox({label: 'Data', checked: true, className: 'editor-toggle', onChange: function(e, isChecked) {
+    workArea.splitters[4].minMax[isChecked ? 'open' : 'close']();
+    }})
+    ],
+    span: 2,
+    splitter: {minMax: {side: 'next', closeStart: false, style: 'opacity: 0.8; left: 0px; height:21px; width:22px;'}}
+    },
+    /*{
+    content: tmpl.brui.SplitterLayout({
+    direction: 'vertical',
+    items: [
+    ]
+    }),
+    splitter: {minMax: {side: 'prev', closeStart: false, style: 'opacity: 0.8; left:-22px; height:21px; width:22px;'}}
+    }*/
+    ]
+    })##
+    ###
+    templateGroupList.reflashList();
+    ##
+  </template>
+
+  <template id="builder-TemplateGroupList">
+    <style id="style-builder-TemplateGroupList">
+      .builder-TemplateGroupList .ms-DetailsList .ms-Button {
+        font-size: 12px;
+        padding: 2px 4px 2px;
+        min-width: 40px;
+        height: 20px;
+      }
+
+      .templateGroupInputDialog {
+        max-width: 500px;
+      }
+    </style>
+    ##!
+    bridge.tmplTool.addI18ns({
+    'TemplateGroupList.dialog.title': {
+    en: 'New Template Group',
+    ko: '새로운 템플릿 그룹',
+    ja: '新しいテンプレートグループ'
+    },
+    'TemplateGroupList.templateGroupColumns.group_name': {
+    en: 'Group Name',
+    ko: '그룹명',
+    ja: 'グループ名'
+    },
+    'TemplateGroupList.templateGroupColumns.editButton': {
+    en: 'Edit',
+    ko: '수정',
+    ja: '修正'
+    },
+    });
+    ##
+    ##
+    var text = i18n.TemplateGroupList;
+    var rowSelectedEvent = data.rowSelectedEvent;
+
+    var templateGroup = [
+    {label: 'id', name: '_id', disabled: true},
+    {label: 'Group Name', name: 'group_name', rule: {isNullAble: false}},
+    {label: 'imports', name: 'imports', tmpl: function(selected, formData, data, tmplScope) {
+    return tmpl.builder.Imports({items: formData.imports});
+    }}
+    ]
+
+    var templateGroupColumns = [
+    {key: 'edit', fieldName: 'edit', name: text.templateGroupColumns.editButton('Edit')},
+    {key: 'group_name', fieldName: 'group_name', name: text.templateGroupColumns.group_name('Group Name')}
+    ]
+
+    var formScope = tmpl.msbr.Form({
+    //underlined: true,
+    fieldData: templateGroup,
+    //formData: edata.sel
+    });
+    var dialog = tmpl.ms.Dialog({
+    containerClassName: 'templateGroupInputDialog',
+    isDarkOverlay: true,
+    type: 'close',
+    title: text.dialog.title('New Template Group'),
+    contents: [
+    formScope
+    ],
+    footers: [
+    tmpl.ms.Button({label: 'Delete', buttonType: '', event: function() {
+    if (!confirm('Delete ?')) return;
+    templateGroupConn.reset().reqDelete('reqSave', formScope.data.formData._id).request(function(data) {
+    tmplScope.reflashList();
+    dialog.onDismiss();
+    });
+    }}),
+    tmpl.ms.Button({label: 'getTextTest', buttonType: 'primary', event: function() {
+    var formObj = formScope.getFormObj();
+    formObj.flash();
+    console.log(formObj.values);
+    templateGroupConn.reset().reqExecMethod('text', 'templateSet', {template_group_id:
+    formScope.data.formData._id}).request(function(result) {
+    console.log(result);
+    });
+    }}),
+    tmpl.ms.Button({label: 'Check', buttonType: 'primary', event: function() {
+    var formObj = formScope.getFormObj();
+    formObj.flash();
+    var values = Object.assign({}, formObj.values);
+    console.log(values);
+    values.imports = Array.isArray(formObj.values.imports) ? values.imports : [values.imports];
+    console.log(values);
+    }}),
+    tmpl.ms.Button({label: 'Ok', buttonType: 'primary', event: function() {
+    var formObj = formScope.getFormObj();
+    formObj.flash();
+    if (formObj.validate()) {
+    var values = Object.assign({}, formObj.values);
+    values.imports = Array.isArray(formObj.values.imports) ? values.imports : [values.imports];
+    templateGroupConn.reset().reqSave('reqSave', values).request(function(data) {
+    tmplScope.reflashList();
+    dialog.onDismiss();
+    });
+    }
+    }}),
+    tmpl.ms.Button({label: 'Cancel', event: function() {
+    dialog.onDismiss();
+    }})
+    ]
+    });
+    ##
+    <div class="builder-TemplateGroupList" class="overflow-scroll">
+      <div class="command-bar">
+        ##%tmpl.ms.CommandBar({
+        items: [
+        {name: 'New', icon: 'Add', event: function(e, edata, tmplElem) {
+        formScope.reflash({formData: {}});
+        document.body.appendChild(dialog.element);
+        }}
+        ]
+        })##
+        ##%tmplScope.detailsList = tmpl.ms.DetailsList({
+        item: data.items,
+        columns: templateGroupColumns,
+        selectionMode: 'single',
+        onRenderItemColumn: function(item, index, column) {
+        if (column.key === 'edit') {
+        return tmpl.ms.Button({
+        label: column.name,
+        event: function() {
+        formScope.reflash({formData: JSON.parse(JSON.stringify(item))});
+        document.body.appendChild(dialog.element);
+        }
+        });
+        }
+        return item[column.key];
+        },
+        rowEvent: function(e, edata, tmplElem, scope) {
+        var isSelected = scope.selectionState.isSelected;
+        if (rowSelectedEvent) rowSelectedEvent(isSelected ? edata.item : null);
+        }
+        })##
+      </div>
+    </div>
+    ###
+    tmplScope.reflashList = function() {
+    templateGroupConn
+    .reqList('list', {})
+    .request(function(result) {
+    tmplScope.detailsList.reflash({items: result.list || []});
+    });
+    }
+    ##
+  </template>
+
+  <template id="builder-TemplateList">
+    <style id="style-builder-TemplateList">
+      #builder-TemplateList .ms-DetailsList .ms-Button {
+        font-size: 12px;
+        padding: 2px 4px 2px;
+        min-width: 40px;
+        height: 20px;
+      }
+    </style>
+    ##!
+    bridge.tmplTool.addI18ns({
+    'TemplateList.dialog.title': {
+    en: 'New Template',
+    ko: '새로운 템플릿',
+    ja: '新しいテンプレート'
+    },
+    'TemplateList.templateColumns.id': {
+    en: 'Template ID',
+    ko: '템플릿ID',
+    ja: 'テンプレートID'
+    },
+    'TemplateList.templateColumns.data_load_script': {
+    en: 'As Script',
+    ko: 'Script로 작동',
+    ja: 'Scriptとして作動'
+    },
+    'TemplateList.templateColumns.editButton': {
+    en: 'Edit',
+    ko: '수정',
+    ja: '修正'
+    }
+    });
+    ##
+    ##
+    var text = i18n.TemplateList;
+    var template_group_id = data.template_group_id;
+    var rowSelectedEvent = data.rowSelectedEvent;
+    var items = data.items || [];
+
+    var templateFormColumns = [
+    {label: 'id', name: '_id', disabled: true},
+    {label: 'Group Id', name: 'template_group_id', disabled: true},
+    {label: text.templateColumns.id('Template Id'), name: 'id', rule: {isNullAble: false}},
+    {label: text.templateColumns.data_load_script('As Script'), name: 'data_load_script'}
+    ]
+
+    var templateListColumns = [
+    {key: 'edit', fieldName: 'edit', name: text.templateColumns.editButton('Edit')},
+    {key: 'id', fieldName: 'id', name: text.templateColumns.id('Template Id')},
+    {key: 'data_load_script', fieldName: 'data_load_script', name: text.templateColumns.data_load_script('As Script')}
+    ]
+
+    var formScope = tmpl.msbr.Form({
+    //underlined: true,
+    fieldData: templateFormColumns,
+    //formData: edata.sel
+    });
+    var dialog = tmpl.ms.Dialog({
+    isDarkOverlay: true,
+    type: 'close',
+    title: text.dialog.title('New Template'),
+    contents: [
+    formScope
+    ],
+    footers: [
+    tmpl.ms.Button({label: 'Ok', buttonType: 'primary', event: function() {
+    var formObj = formScope.formObj;
+    formObj.flash();
+    if (formObj.validate()) {
+    templateConn.reset().reqSave('reqSave', formObj.values).request(function(data) {
+    tmplScope.reflashList();
+    dialog.onDismiss();
+    });
+    }
+    }}),
+    tmpl.ms.Button({label: 'Cancel', event: function() {
+    dialog.onDismiss();
+    }})
+    ]
+    });
+    ##
+    <div id="builder-TemplateList" class="overflow-scroll">
+      <div class="command-bar">
+        ##%tmpl.ms.CommandBar({
+        items: template_group_id ? [
+        {name: 'New', icon: 'Add', event: function(e, edata, tmplElem) {
+        formScope.reflash({formData: {
+        template_group_id: template_group_id
+        }});
+        document.body.appendChild(dialog.element);
+        }}
+        ] : null
+        })##
+        ##%tmplScope.detailsList = tmpl.ms.DetailsList({
+        item: items,
+        columns: templateListColumns,
+        selectionMode: 'single',
+        onRenderItemColumn: function(item, index, column) {
+        if (column.key === 'edit') {
+        return tmpl.ms.Button({
+        label: column.name,
+        event: function() {
+        formScope.reflash({formData: item});
+        document.body.appendChild(dialog.element);
+        }
+        });
+        }
+        return item[column.key];
+        },
+        rowEvent: function(e, edata, tmplElem, scope) {
+        var isSelected = scope.selectionState.isSelected;
+        if (rowSelectedEvent) rowSelectedEvent(isSelected ? edata.item : null);
+        }
+        })##
+      </div>
+    </div>
+    ###
+    tmplScope.reflashList = function() {
+    if (!template_group_id) return;
+    templateConn
+    .reqList('list', {template_group_id: template_group_id})
+    .request(function(result) {
+    tmplScope.detailsList.reflash({items: result.list || []});
+    });
+    }
+    tmplScope.reflashList();
+    ##
+  </template>
+
+  <template id="builder-TemplateCodeEditor">
+    <style id="style-builder-TemplateCodeEditor">
+    </style>
+    ##
+    var item = data.item || {};
+    var _id = data._id || item._id;
+    var code = data.code || item.code;
+    var readOnly = data.readOnly;
+    var editorEvent = data.editorEvent;
+    var editorScope = null;
+
+    tmplScope.reset = function(itemObj) {
+    item = itemObj;
+    var value = '';
+    if (item && item._id) _id = item._id;
+    if (item && item.code) value = item.code;
+    editorScope.editor.getSession().setValue(value);
+    }
+    ##
+    <div class="builder-TemplateCodeEditor">
+      ##%tmplScope.editorScope = editorScope =
+      tmpl.builder.AceEditor({
+      mode: 'html',
+      _id: _id,
+      code: code,
+      readOnly: readOnly,
+      editorEvent: editorEvent,
+      saveEvent: function(code) {
+      templateConn.reset().reqSave('save', {_id: _id, code: code, editorEvent: editorEvent}).request(function(result) {
+      item.code = code;
+      alert('saved');
+      });
+      }})
+      ##
+    </div>
+  </template>
+
+  <template id="builder-TemplateDataEditor">
+    <style id="style-builder-TemplateDataEditor">
+    </style>
+    ##
+    var item = data.item || {};
+    var _id = data._id || item._id;
+    var testData = item.testData;
+    var editorEvent = data.editorEvent;
+    var editorScope = null;
+
+    tmplScope.reset = function(itemObj) {
+    item = itemObj;
+    var value = '';
+    if (item && item._id) _id = item._id;
+    if (item && item.testData) value = item.testData;
+    editorScope.editor.getSession().setValue(value);
+    }
+    ##
+    <div class="builder-TemplateDataEditor">
+      ##%tmplScope.editorScope = editorScope =
+      tmpl.builder.AceEditor({
+      mode: 'json',
+      _id: _id,
+      code: testData,
+      editorEvent: editorEvent,
+      saveEvent: function(code) {
+      templateConn.reset().reqSave('save', {_id: _id, testData: code}).request(function(result) {
+      item.testData = code;
+      alert('saved');
+      });
+      }})
+      ##
+    </div>
+  </template>
+
+  <template id="builder-AceEditor">
+    <style id="style-builder-AceEditor">
+      .builder-AceEditor .editor {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+      }
+    </style>
+    ##
+    var code = data.code || '';
+    var editor, editorArea, controller = null;
+
+    var readOnly = data.readOnly || false;
+    var tabSize = data.tabSize || 2;
+    var theme = 'ace/theme/' + (data.theme || 'monokai');
+    var mode = data.mode ? 'ace/mode/' + data.mode : null;
+    var saveEvent = data.saveEvent;
+    var editorEvent = data.editorEvent;
+
+    //tmplScope.afterAppendTo = function() {
+    setTimeout(function() {
+    editor = ace.edit(editorArea);
+    editor.$blockScrolling = 1;
+
+    editor.setTheme(theme);
+    if (readOnly) editor.setReadOnly(true);
+    if (tabSize) editor.getSession().setTabSize(tabSize);
+    if (mode) editor.getSession().setMode(mode);
+    if (code) editor.getSession().setValue(code);
+    if (editorEvent) Object.keys(editorEvent).forEach(function(key) {
+    editor.on(key, editorEvent[key]);
+    });
+    tmplScope.editor = editor;
+    controller.reflash({editor: editor});
+    });
+    ##
+    <div class="builder-AceEditor">
+      <div class="editor" data-bridge-load="##:function(target) {editorArea = target;}##"></div>
+      ##%controller=tmpl.builder.AceEditorController({readOnly: readOnly, saveEvent: saveEvent})##
+    </div>
+  </template>
+
+  <template id="builder-AceEditor-Controller">
+    <style id="style-builder-AceEditor-Controller">
+      .builder-AceEditor-Controller {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        z-index: 100;
+      }
+
+      .builder-AceEditor-Controller .statusbar {
+        color: #CCC;
+        float: left;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+
+      .builder-AceEditor-Controller .ms-Button.button-save {
+        padding: 0px 10px 0px;
+        min-width: 40px;
+        height: 20px;
+        opacity: 0.8;
+      }
+    </style>
+    ##!
+    bridge.tmplTool.addI18ns({
+    'AceEditor.controller.save': {
+    en: 'Save',
+    ko: '저장',
+    ja: '保存'
+    },
+    'AceEditor.controller.setting': {
+    en: 'Setting',
+    ko: '설정',
+    ja: '設定'
+    },
+    });
+    ##
+    ##
+    var text = i18n.AceEditor;
+    var editor = data.editor;
+
+    var readOnly = data.readOnly;
+    var settingAble = data.settingAble || false;
+    var saveEvent = data.saveEvent;
+
+    if (editor) {
+    ace.require('ace/ext/settings_menu').init(editor);
+    editor.commands.addCommands([{
+    name: "showSettingsMenu",
+    bindKey: {win: "Ctrl-q", mac: "Command-q"},
+    exec: function(editor) {
+    editor.showSettingsMenu();
+    },
+    readOnly: true
+    }, {
+    name: "save",
+    bindKey: {win: "Ctrl-s", mac: "Command-s"},
+    exec: function(editor) {
+    if (saveEvent) saveEvent(editor.getValue());
+    },
+    readOnly: true
+    }]);
+    }
+    ##
+    <div class="builder-AceEditor-Controller">
+      <div class="statusbar" data-bridge-load="##:function(target) {
+        if (editor) {
+          var StatusBar = ace.require('ace/ext/statusbar').StatusBar;
+          var statusBar = new StatusBar(editor, target);
+        }
+    }##"></div>
+      ##%!readOnly ? tmpl.ms.Button({label: text.controller.save('Save'), className: 'button-save', event: function() {
+      if (saveEvent) saveEvent(editor.getValue());
+      }}) : null##
+      ##%settingAble ? tmpl.ms.Button({label: text.controller.setting('Setting'), className: 'button-save', event:
+      function() {
+      if (editor) editor.showSettingsMenu();
+      }}) : null##
+    </div>
+  </template>
+
+  <template id="builder-TemplateRenderingArea">
+    ##
+    var imports = data.imports || [];
+    var code = data.code;
+    var dataStr = data.data;
+    //var content = data.content || '';
+    var loadCount = 0;
+    var hasImport = false;
+    var importOptionTags = {
+    css: function(item) {
+    return Fabric.htmlTag('link', {href: item.text, rel: "stylesheet", type: "text/css"});
+    },
+    js: function(item) {
+    loadCount++;
+    return Fabric.htmlTag('script', {src: item.text, onload: function () {
+    loadCount--;
+    if (loadCount == 0) {
+    execScript(code, dataStr);
+    }
+    }});
+    },
+    import: function(item) {
+    hasImport = true;
+    loadCount++;
+    return Fabric.htmlTag('link', {href: item.text, rel: "import", onload: function () {
+    loadCount--;
+    if (loadCount == 0) {
+    execScript(code, dataStr);
+    }
+    }});
+    },
+    tmpl: function(item) {
+    hasImport = true;
+    loadCount++;
+    return Fabric.htmlTag('link', {href: '/tmpls?template_group_id=' + item.text, rel: "import", onload: function () {
+    loadCount--;
+    if (loadCount == 0) {
+    setTimeout(function() {
+    execScript(code, dataStr);
+    });
+    }
+    }});
+    }
+    }
+
+    var createImportElement = function(item) {
+    var tag = importOptionTags[item.type];
+    return tag ? tag(item) : null;
+    }
+
+    var execScript = function(code, dataStr) {
+    var head = iframeDocument.head;
+    var body = iframeDocument.body;
+
+    var codeTag = Fabric.htmlTag('template', {id: 'code-Template'}, code);
+    body.appendChild(codeTag);
+
+    var scriptCode = 'var data = ' + (dataStr || '{}') + ';\n';
+    scriptCode += (function() {/*
+    if (window.bridge && bridge.tmplTool) {
+    bridge.tmplTool.addTmpls(document.body);
+    var scope = tmpl.code.Template(data);
+    document.body.appendChild(scope.element);
+    } else {
+    var template = document.getElementById('code-Template');
+    var clone = document.importNode(template.content, true);
+    document.body.appendChild(clone);
+    }
+    */}).toString().match(/\/\*([^]*)\*\//)[1];
+
+    var oldRunSctipt = iframeDocument.getElementById('runScript');
+    if (oldRunSctipt) head.removeChild(oldRunSctipt);
+    var scriptTag = Fabric.htmlTag('script', {id: 'runScript'}, scriptCode);
+    head.appendChild(scriptTag);
+    }
+
+    var iframeDocument = null;
+    tmplScope.reflashCode = function(item) {
+    if (!iframeDocument) return;
+    var body = iframeDocument.body;
+    while (body.firstChild) {
+    body.removeChild(body.firstChild);
+    }
+    code = data.code = item.code;
+    dataStr = data.data = item.data;
+
+    //var codeTag = Fabric.htmlTag('template', {id: 'code-Template'}, code);
+    //body.appendChild(codeTag);
+    execScript(code, dataStr);
+    }
+    ##
+    <style id="style-builder-TemplateRenderingArea overflow-scroll">
+      .builder-TemplateRenderingArea {
+        height: 100%;
+      }
+
+      .builder-TemplateRenderingArea iframe {
+        border: 0;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+    <div class="builder-TemplateRenderingArea">
+      <iframe data-bridge-load="##:function(target) {
+    setTimeout(function() {
+      if (target.contentDocument || target.contentWindow) {
+        iframeDocument = target.contentDocument || target.contentWindow.document;
+        var baseTag = Fabric.htmlTag('base', {href: location.origin});
+        iframeDocument.head.appendChild(baseTag);
+
+        imports.forEach(function(obj) {
+          var tag = createImportElement(obj);
+          if (tag) iframeDocument.head.appendChild(tag);
+        });
+        //setTimeout(function() {
+        //  execScript(code, dataStr);
+        //}, 2000);
+      }
+    });
+
+    }##" sandbox="allow-same-origin allow-scripts allow-modals"></iframe>
+    </div>
+  </template>
+
+  <template id="builder-ErrorConsole">
+    <style id="style-builder-ErrorConsole">
+      .builder-ErrorConsole {
+        height: 100%;
+      }
+
+      .builder-ErrorConsole .title {
+        height: 16px;
+      }
+
+      .builder-ErrorConsole .overflow-scroll {
+        height: calc(100% - 16px);
+      }
+    </style>
+    ##
+    var e = data.exception || {message: '', stack: ''};
+    ##
+    <div class="builder-ErrorConsole">
+      <div class="date">##=bridge.date.dateStr.getNowDate()##</div>
+      <div class="title">##=e.message##</div>
+      <div class="overflow-scroll">
+        <pre>
+        ##=e.stack.replace(/[<>]/gi, '%')##
+      </pre>
+      </div>
+    </div>
+  </template>
+
+  <template id="builder-Imports">
+    <style id="style-builder-Imports">
+      .builder-Imports .ms-List {
+        padding: 0px 10px;
+      }
+
+      .builder-Imports .ms-List .ms-List-cell .ms-Button.button-up,
+      .builder-Imports .ms-List .ms-List-cell .ms-Button.button-down {
+        float: left;
+      }
+
+      .builder-Imports .ms-List .ms-List-cell .ms-Button.button-down {
+        margin-left: 0px;
+      }
+
+      .builder-Imports .ms-List .ms-Dropdown-container {
+        width: calc(100% - 130px);
+        height: 32px;
+        float: left;
+      }
+
+      .builder-Imports .ms-List .ms-TextField {
+        width: calc(100% - 32px);
+        float: left;
+      }
+    </style>
+    ##
+    var items = data.items || [];
+    var fields = [];
+
+    var importOptions = [
+    { key: 'css', text: 'Style Sheet', isSelected: true },
+    { key: 'js', text: 'JavaScript' },
+    { key: 'import', text: 'Import' },
+    { key: 'tmpl', text: 'Bridge Template Group' }
+    ];
+
+    items.forEach(function(item, idx) {
+    var field = [
+    tmpl.ms.Button({buttonType: 'icon', icon: 'ChevronUpMed', className: 'button-up', event: function() {
+    var prev = items[idx - 1];
+    if (!prev) return;
+    var self = items[idx];
+    items[idx - 1] = self;
+    items[idx] = prev;
+    tmplScope.reflash({items: items});
+    }}),
+    tmpl.ms.Dropdown({name: 'imports.type', options: importOptions, selectedKey: item.type, onChanged: function(value,
+    a) {
+    item.type = value.key;
+    }}),
+    tmpl.ms.Button({label: 'REMOVE', event: function() {
+    items.splice(fields.indexOf(field), 1);
+    tmplScope.reflash({items: items});
+    }}),
+    tmpl.ms.Button({buttonType: 'icon', icon: 'ChevronDownMed', className: 'button-down', event: function() {
+    var self = items[idx];
+    var next = items[idx + 1];
+    if (!next) return;
+    items[idx] = next;
+    items[idx + 1] = self;
+    tmplScope.reflash({items: items});
+    }}),
+    tmpl.ms.TextField({label: '', name: 'imports.text', value: item.text, event:{change: function(e) {
+    item.text = e.target.value;
+    }}})
+    ]
+    fields.push(field);
+    });
+
+    tmplScope.value = function() {
+    var value = [];
+    fields.forEach(function(field) {
+    value.push({
+    type: field[0].data.selectedKey,
+    text: field[2].input.value
+    });
+    });
+    return value;
+    }
+
+    var importList = null;
+    ##
+    <div class="builder-Imports">
+      ##%tmpl.ms.Label({label: 'Imports'})##
+      ##%importList = tmpl.ms.List({items: [fields].concat([[
+      tmpl.ms.Button({
+      label: 'Import Field Add',
+      event: function() {
+      items.push({type: null, text: null});
+      tmplScope.reflash({items: items});
+      }
+      })
+      ]])})##
+    </div>
+  </template>
+
+</body>
+
+<style>
+  /*
+.overflow-scroll {
+  width: 100%;
+  height: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.overflow-scroll:hover {
+  overflow: auto;
+  padding-right: 1px;
+}
+*/
+  html .ms-CommandBarItem-link,
+  html .ms-CommandBarItem,
+  html .ms-CommandBar-primaryCommands,
+  html .ms-CommandBar-sideCommands,
+  html .ms-NavBar-item,
+  html .ms-CommandBar {
+    line-height: 30px;
+    height: 30px;
+  }
+
+  html .ms-CommandBar-primaryCommands {
+    margin-left: 0px;
+  }
+
+  html .ms-CommandBar {
+    border: 1px solid #c8ccd0;
+  }
+
+  .builder-Base {
+    height: 100%;
+  }
+
+  #main {
+    height: calc(100% - 32px);
+  }
+
+
+  .ms-CommandBar,
+  .ms-CommandBarItem {
+    height: 24px;
+  }
+
+  .ms-CommandBarItem-link {
+    line-height: 23px;
+  }
+
+  .ms-Dialog {
+    z-index: 10;
+  }
+
+  .ms-Callout-container {
+    z-index: 11;
+  }
+</style>
+
+<script>
+  var isEdge = function () {
+    var myNav = navigator.userAgent.toLowerCase();
+    return (myNav.indexOf('edge') != -1) ? true : false;
+  }
+
+  if (bridge.tmplTool) {
+    var HTMLImports = HTMLImports;
+    bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+        : (document._currentScript || document.currentScript).ownerDocument.body);
+    console.log('builder.components.html');
+  }
+</script>

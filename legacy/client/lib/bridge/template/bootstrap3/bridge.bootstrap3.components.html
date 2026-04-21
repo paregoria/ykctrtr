@@ -1,0 +1,648 @@
+<body>
+<template id="BootstrapFunction" data-bridge-load-script="true">
+  ##
+  window.BS = Object.assign(window.Fabric || {}, {
+    prop: function(props) {
+      if (!props) return '';
+      var propStrArray = [];
+      Object.keys(props).forEach(function(key) {
+        if (props[key]) propStrArray.push(key + '="' + props[key] + '"');
+      });
+      return propStrArray.join(' ');
+    },
+    css: function() {
+      var args = (arguments.length === 1 ? [arguments[0]] : Array.apply(null, arguments));
+      var cssStrArray = [];
+      args.forEach(function(props) {
+        if (!props) return;
+        if (typeof props === 'string') return cssStrArray.push(props);
+        Object.keys(props).forEach(function(key) {
+          if (props[key]) cssStrArray.push(key);
+        });
+      });
+      return cssStrArray.join(' ');
+    },
+    style: function(styles) {
+      var styleStrArray = [];
+      Object.keys(styles).forEach(function(key) {
+        if (styles[key]) styleStrArray.push(key + ': ' + styles[key] + ';');
+      });
+      return styleStrArray.join(' ');
+    },
+    htmlTag: function(tagName, attrs, contents) {
+          attrs = attrs || [];
+          var element = document.createElement(tagName);
+          Object.keys(attrs).forEach(function(key) {
+              //element.setAttribute(key, attrs[key]);
+              element[key] = attrs[key];
+          });
+          if (contents) {
+            if (contents instanceof Array) {
+              contents.forEach(function(content) {
+                element.appendChild(content.element || content);
+              });
+            } else if (typeof contents === 'string') {
+              element.innerHTML = contents;
+            } else {
+              element.appendChild(contents.element || contents);
+            }
+          }
+          return element;
+    },
+    is: function(data, isKey) {
+      if (isKey instanceof Array) {
+        var array = new Array();
+        for (var i=0, size=isKey.length; i < size; i++) {
+          if (data[isKey[i]]) array.push(isKey[i]);
+        }
+        isKey = array.filter(Boolean).join(' is-');
+      }
+      return isKey ? 'is-' + isKey : '';
+    },
+    ListItem: {
+      toggleSelection: function(e, edata, tmplElem) {
+        tmplElem.classList.toggle('is-selected');
+        var isSelected = tmplElem.classList.contains('is-selected');
+        if (edata.selectedFunc && isSelected) {
+          edata.selectedFunc(e, edata, tmplElem);
+        } else if (edata.unSelectedFunc) {
+          edata.unSelectedFunc(e, edata, tmplElem);
+        }
+      }
+    }
+  });
+  ##
+</template>
+<template id="bs-Field">
+  ##
+  tmplScope.value = function(val) {
+    if (val != undefined) {
+      tmplScope.input.value = val;
+    }
+    return tmplScope.input.value;
+  }
+  var size = data.size;
+  var enterKeyEvent = data.enterKeyEvent ? {keyup: function(e, edata, tmplElem, scope) {
+    if (e.keyCode == 13) data.enterKeyEvent(e, edata, tmplElem, scope);
+  }} : null;
+  ##
+  ##if(data.type == 'hidden') {##
+    <input type="hidden" name="##=data.name##" value="##=data.value##">
+  ##} else {##
+  <div class="form-group ##=data.class##">
+    ##if (data.label) {##<label class="##=(data.typeClass=='inline' ? 'sr-only' : data.typeClass=='horizontal' ? data.labelCol + ' control-label' : null)##">##=data.label##</label>##}##
+    ##if(data.typeClass=='horizontal') {##<div class="col-##=data.inputCol##">##}##
+      ##if (data.tmpl) {##
+      ##%data.tmpl(data)##
+      ##} else if (data.type == 'textarea') {##
+      <textarea class="form-control ##=size ? 'input-' + size : ''##" name="##=data.name##" rows="##=(data.rows || 3)##" data-bridge-event="##:data.event##" placeholder="##=data.placeholder##">##=data.value##</textarea>
+      ##} else if (data.type == 'checkbox' || data.type == 'radio') {
+      var options = data.options = data.options || [{label: data.label || '', value: data.value || '', checked: data.checked || false}];
+      options.forEach(function(option) {##
+      <div class="##=data.type + (data.inline ? '-inline' : '')## ##=data.optionClass##">
+        <label>
+          &lt;input type="##=data.type##" name="##=data.name##" value="##=(option.value != undefined ? option.value : option)##" ##=BS.prop(data.prop)## ##=(option.checked != undefined) ? (option.checked ? 'checked' : null) : (data.value == (option.value || option)) ? 'checked' : null## data-bridge-scope-key="##:'input'##" data-bridge-event="##:data.event##"&gt;##=(option.label == undefined ? option : option.label)##
+        </label>
+      </div>
+      ##});
+    } else if (data.type == 'select') {##
+      <select class="form-control ##=size ? 'input-' + size : ''##" name="##=data.name##" data-bridge-scope-key="##:'input'##" data-bridge-event="##:data.event##">
+        ##data.options.forEach(function(option) {##
+        &lt;option value="##=option.value || option##" ##=data.value == (option.value != undefined ? option.value : option) ? 'selected="selected"' : null##&gt;##=option.label || option##</option>
+        ##});##
+      </select>
+    ##} else {##
+      &lt;input type="##=data.type || 'text'##" class="form-control ##=size ? 'input-' + size : ''##" name="##=data.name##" value="##=data.value##" placeholder="##=data.placeholder##" ##=data.readonly ? 'readonly' : ''## ##=data.disabled ? 'disabled' : ''## data-bridge-scope-key="##:'input'##" data-bridge-event="##:[enterKeyEvent, data.event]##" ##=data.type == 'search' ? 'list="' + (data.listId || 'datalist_' + data.name) + '"' : null##&gt;
+        ##if(data.type == 'search' && data.options) {##
+        <datalist id="##=data.listId || 'datalist_' + data.name##">
+          ##data.options.forEach(function(option) {##
+          &lt;option value="##=option.value || option##" ##=data.value == (option.value != undefined ? option.value : option) ? 'selected="selected"' : null##&gt;##=option.label || option##</option>
+          ##});##
+        </datalist>
+        ##}##
+    ##}##
+    ##if(data.typeClass=='horizontal') {##</div>##}##
+  </div>
+  ##}##
+</template>
+<template id="bs-Button">
+  ##
+  var tag = data.href ? 'a' : 'button';
+  var type = tag == 'a' ? null : data.type ? data.type : 'button';
+  var toggleCallback = data.toggleCallback;
+  var toggle = data.toggle != undefined && data.toggle != null ? data.toggle : status.isActive;
+  var event = [];
+  if (Array.isArray(data.event)) {
+    event = data.event;
+  } else {
+    event.push(data.event);
+  }
+  var toggleEvent = null;
+  if (toggle === true || toggle === false) {
+    if (status.isActive == undefined) status.isActive = toggle;
+    toggleEvent = function(e, edata, tmplElem) {
+      status.isActive = !status.isActive;
+      if (toggleCallback) toggleCallback(status.isActive);
+      tmplElem.classList[status.isActive ? 'add' : 'remove']('active');
+    }
+    event.push(toggleEvent);
+    tmplScope.isActive = function() {
+      return status.isActive;
+    }
+    tmplScope.setActive = function(active) {
+      status.isActive = active;
+      if (toggleCallback) toggleCallback(status.isActive);
+      tmplElem.classList[status.isActive ? 'add' : 'remove']('active');
+    }
+  }
+  ##
+  <!---<##=tag## ##=data.href ? 'href="' + data.href + '"' : null## ##=type ? 'type="' + type + '"' : ''## class="btn btn-##=data.styleClass || 'default'## ##=data.class## ##=toggle ? 'active' : ''##" ##=data.style ? 'style="' + data.style + '"' : null##  ##=data.title ? 'title="' + data.title + '"' : null## ##=data.disabled ? 'disabled' : null## ##=BS.prop(data.prop)## data-bridge-event="##:event##">--->
+    ##if(data.icon){##<span class="glyphicon glyphicon-##=data.icon##" aria-hidden="true"></span>##}##
+    ##%data.label##
+    ##if(data.ricon){##<span class="glyphicon glyphicon-##=data.ricon##" aria-hidden="true"></span>##}##
+    ##if (data.description) {##<small>##=data.description##</small>##}##
+  <!---</##=tag##>--->
+</template>
+<template id="brbs-Form">
+  <form class="##=data.class##">
+  ##%data.header##
+  ##
+  var Field = bridge.tmpl('bs-Field');
+  var formData = data.formData;
+  var fieldData = data.fieldData;
+  var fieldArray = new Array();
+  if (!(formData instanceof Array)) {
+    var label = null;
+    var selected = null;
+    if (formData) Object.keys(fieldData || formData).forEach(function(key) {
+      var selected = fieldData[key];
+      if (selected instanceof Function) return;
+      selected.label = fieldData ? selected.label : key;
+      selected.name = key;
+      selected.value = formData[key];
+      selected.formData = formData;
+      fieldArray.push(selected);
+    });
+  }
+  fieldArray.forEach(function(selected, index) {
+        if (selected instanceof Function) return;
+        selected.index = index;
+        selected.class = selected.class || data.fromGroupClass;
+        selected.typeClass = selected.typeClass || data.typeClass;
+        selected.type = selected.type || data.type;
+        ##
+    ##%selected.element ? selected.element
+          : selected.custom ? selected.custom(selected, formData, data, tmplScope)
+                        : Field(selected)##
+  ##});##
+  ##%data.footer##
+  </form>
+</template>
+<template id="bs-Modal">
+  <div class="##=data.class##">
+    ##
+    var closeEvent = {click: function(e, evData, tmplElem) {
+      //tmplElem.parentElement.removeChild(tmplElem);
+      tmplElem.remove();
+    }};
+    ##
+    <div class="modal-backdrop fade in"></div>
+    <div class="modal fade in" tabindex="-1" role="dialog" style="display: block;">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            ##if(data.title) {##
+            <button type="button" class="close" data-bridge-event="##:data.closeEvent||closeEvent##" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            <h4 class="modal-title">##=data.title##</h4>
+            ##}##
+          </div>
+          <div class="modal-body">
+            ##if (data.subText) {##<p>##=data.subText##</p>##}##
+            ##if (typeof data.content === 'string') {##
+              ##=data.content##
+            ##} else {##
+              ##%data.content##
+            ##}##
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-bridge-event="##:data.closeEvent||closeEvent##">##=data.closeLabel||'Close'##</button>
+            ##if (data.okEvent) {##
+            <button type="button" class="btn btn-primary" data-bridge-event="##:data.okEvent##">##=data.okLabel||'OK'##</button>
+            ##}##
+          </div>
+        </div><!-- /.modal-content -->
+      </div><!-- /.modal-dialog -->
+    </div><!-- /.modal -->
+  </div>
+</template>
+<template id="bs-ListGroup">
+  ##
+  var styleClass = data.class;
+  var contentKey = data.contentKey;
+  var content = data.content;
+  var badgeKey = data.badgeKey;
+  var badge = data.badge;
+  var active = data.active;
+  var activeEvent = null;
+
+  if (active == 'multiple' || active == 'multi') {
+
+  } else if (active == 'single' || active === true) {
+    activeEvent = function(e) {
+      var active = ul.querySelector('li.active');
+      if (active)  active.classList.remove('active');
+      e.target.classList.add('active');
+    }
+  }
+  ##
+  <ul class="list-group ##=styleClass##" data-bridge-var="##:ul##">
+  ##if (data.items) data.items.forEach(function(selected) {##
+    ##if (selected instanceof Element) {##
+      ##%selected##
+    ##} else if (selected instanceof Function) {##
+      ##%selected()##
+    ##} else {##
+      <li class="list-group-item ##=selected.class##" data-bridge-event="##:[(selected.event || data.event), activeEvent]::selected##">
+        ##
+        var badgeTmpl = badge ? badge(selected) : selected[badgeKey];
+        if (badgeTmpl) {##<span class="badge" data-bridge-event="##:selected.badgeEvent::selected##">##%badgeTmpl##</span>##}##
+        ##if (content && content instanceof Function) {##
+          ##%content(selected)##
+        ##} else if (contentKey) {##
+          ##%selected[contentKey]##
+        ##} else if (selected.content || selected.label) {##
+          ##%selected.content || selected.label##
+        ##} else {##
+          ##%selected##
+        ##}##
+      </li>
+    ##}##
+  ##});##
+  </ul>
+</template>
+<template id="bs-Badge">
+  <span class="badge" data-bridge-event="##:data.event##">##%data.label##</span>
+</template>
+<template id="bs-Navs">
+  ##
+  var typeClass = data.typeClass || 'tabs';
+  var contentKey = data.contentKey || 'label';
+  var badgeKey = data.badgeKey || 'badge';
+  var activeEvent = data.activeEvent || function(e) {
+    var active = ul.querySelector('.active');
+    if (active) active.classList.remove('active');
+    e.target.parentElement.classList.add('active');
+  }
+  ##
+  <ul class="nav nav-##=typeClass## ##=data.class##" data-bridge-var="##:ul##">
+  ##if (data.items) data.items.forEach(function(selected) {##
+    ##if (selected instanceof Element) {##
+      ##%selected##
+    ##} else if (selected instanceof Function) {##
+      ##%selected()##
+    ##} else {##
+      &lt;li ##=selected.class ? 'class="' + selected.class + '"' : ''## data-bridge-event="##:[(selected.event || data.event), activeEvent]::selected##"&gt;
+        ##if (typeof selected[contentKey] === 'string') {##
+          <a href="##=selected.href || '#'##">##=selected[contentKey]##</a>
+        ##} else {##
+          ##%selected[contentKey]##
+        ##}##
+      </li>
+    ##}##
+  ##});##
+  </ul>
+</template>
+<template id="bs-ButtonGroups">
+  <div class="btn-group btn-group-##=data.typeClass##" role="group">
+    ##
+    var activeEvent = null;
+    tmplScope.buttons = [];
+    if (data.active === true) {
+      var activeEvent = data.activeEvent || function(e, edata, tmplElem) {
+        var active = tmplScope.element.querySelector('.active');
+        if (active) active.classList.remove('active');
+        e.target.classList.add('active');
+      }
+    }
+    if (data.items) data.items.forEach(function(item) {##
+      ##
+      if (!item.event) {
+        item.event = activeEvent;
+      } else if (Array.isArray(item.event)) {
+        item.event.push(activeEvent);
+      } else {
+        item.event = [item.event, activeEvent];
+      }
+      var template = item.tmplId ? item : tmpl.bs.Button(item);
+      tmplScope.buttons.push(template);
+      var withWarp = template.element.tagName == 'BUTTON' && data.typeClass == 'justified';
+      ##
+      ##if (withWarp) {##<div class="btn-group" role="group">##}##
+      ##%template##
+      ##if (withWarp) {##</div>##}##
+    ##})##
+  </div>
+</template>
+<template id="bs-FieldButtonGroups">
+  <div class="btn-group" data-toggle="buttons">
+    ##var isChekced = null;
+    if (data.options) data.options.forEach(function(option) {
+    isChekced = data.value == (option.value || option)##
+    <label class="btn btn-##=option.styleClass || 'default'## ##=isChekced ? 'active' : null## ##=data.optionClass##" data-bridge-event="##:option.event##">
+      &lt;input type="##=data.type##" name="##=data.name##" value="##=(option.value || option)##" ##=isChekced ? 'checked' : null##&gt;##=(option.label || option)##
+    </label>
+    ##})##
+  </div>
+</template>
+<template id="bs-Table">
+  ##
+  var trNonblocking = data.trNonblocking == undefined ? 0 : data.trNonblocking;
+  var thead = data.thead ? Array.isArray(data.thead[0]) ? data.thead : [data.thead] : null;
+  if (data.items) data.tbody = data.items;
+  ##
+  &lt;table class="table table-##=data.typeClass## ##=data.class##"&gt;
+    ##if (thead && thead.length > 0) {##
+    &lt;thead&gt;
+      ##thead.forEach(function(tr) {##
+      &lt;tr&gt;
+        ##tr.forEach(function(th) {##
+        &lt;th ##=th.colspan ? 'colspan='+th.colspan : ''## ##=th.rowspan ? 'rowspan='+th.rowspan : ''## class="##=th.class##" style="##=th.style##" data-bridge-event="##:th.event##"&gt;##%th.label != undefined ? th.label : th##</th>
+        ##});##
+      </tr>
+      ##});##
+    </thead>
+    ##}
+    if (data.tbody && data.tbody.length > 0) {##
+    &lt;tbody&gt;
+      ##data.tbody.forEach(function(tr, index) {##
+        ##%tmpl.bs.TableTr({tr: tr, trEvent: data.trEvent, tdEvent: data.tdEvent, parentData: data, trIndex: index})::trNonblocking##
+      ##});##
+    </tbody>
+    ##}##
+  </table>
+</template>
+<template id="bs-Table-Tr">
+  ##var tr = data.tr;##
+  &lt;tr data-bridge-event="##:(tr.event || data.trEvent)::{sel: tr, data: data.parentData, self: this, trIndex: data.index}##"&gt;
+    ##for (var i=0, length=tr.length; i < length; i++) {
+      var td = tr[i];
+      td = td == undefined ? '' : (typeof(td) === "boolean" ? "" + td : td);
+    ##
+    &lt;td ##=td.colspan ? 'colspan='+td.colspan : ''## ##=td.rowspan ? 'rowspan='+td.rowspan : ''## class="##=td.class##" style="##=td.style##" data-bridge-event="##:(td.event || data.tdEvent)::{sel: td, data: data.parentData, trIndex: data.trIndex, tdIndex: i}##"&gt;##%td.label != undefined ? td.label : td##</td>
+    ##}##
+  </tr>
+</template>
+<template id="bs-Label">
+  <span class="label label-##=data.typeClass || 'default'##" data-bridge-event="##:data.event##">##=data.label##</span>
+</template>
+<template id="bs-Dropdown">
+  ##
+  var forNavBar = data.navbar;
+  var toggleEvent = {
+    focus: function(e) {
+      e.target.parentElement.classList.add('open');
+    }, focusout: function(e) {
+      setTimeout(function() {
+        e.target.parentElement.classList.remove('open');
+      }, 1000);
+    }
+  }
+  ##
+  <!---<##=forNavBar ? 'li' : 'div'## class="##=data.typeClass || 'dropdown'##">--->
+    <!---<##=forNavBar ? 'a' : 'button'## class="##=forNavBar ? 'dropdown-toggle' : 'btn btn-' + (data.buttonTypeClass || 'default') + ' dropdown-toggle'##" ##=forNavBar ? 'href="javascript:void(0);"' : 'type="button"'## data-bridge-event="##:toggleEvent##" aria-haspopup="true" aria-expanded="true">--->
+      ##if(data.icon){##<span class="glyphicon glyphicon-##=data.icon## ##=data.class##" aria-hidden="true"></span>##}##
+      ##=data.label##
+      <span class="caret"></span>
+    <!---</##=forNavBar ? 'a' : 'button'##>--->
+    <ul class="dropdown-menu">
+    ##(data.items || []).forEach(function(item) {##
+      ##if (data.type == 'header') {##
+      <li class="dropdown-header" data-bridge-event="##:item.event##">##=item.label##</li>
+      ##} else if(data.type == 'separator') {##
+      <li role="separator" class="divider"></li>
+      ##} else {##
+      <li class="##=item.class##"><!---<a ##=item.href ? 'href="' + item.href + '"' : 'href="javascript:void(0);"'## data-bridge-event="##:[item.event, ]##">##=item.label##</a>---></li>
+      ##}##
+    ##});##
+    </ul>
+  <!---</##=forNavBar ? 'li' : 'div'##>--->
+</template>
+<template id="bs-Panel">
+  <div class="panel panel-##=data.typeClass || 'default'## ##=data.class##">
+    ##if (data.header != undefined) {##<div class="panel-heading">##%data.header##</div>##}##
+    ##if (data.body != undefined) {##<div class="panel-body">##%data.body##</div>##}##
+    ##%data.content##
+    ##if (data.footer != undefined) {##<div class="panel-footer">##%data.footer##</div>##}##
+  </div>
+</template>
+<template id="bs-Navbar">
+  ##
+  var navbarToggleEvent = function(e) {
+    if (e.target !== this) return;
+    e.target.classList.toggle('collapsed');
+    collapse.classList.toggle('in');
+  }
+  ##
+  <nav class="navbar navbar-##=data.styleClass || 'default'## ##=data.class##">
+    <div class="##=data.containerClass || 'container'##">
+      <div class="navbar-header">
+        <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bridge-event="##:navbarToggleEvent##">
+          <span class="sr-only">Toggle navigation</span>
+          <span class="icon-bar"></span>
+          <span class="icon-bar"></span>
+          <span class="icon-bar"></span>
+        </button>
+        ##%data.header##
+        ##if (data.brand) {##<a class="navbar-brand" href="##=data.brand.href || '#'##" data-bridge-event="##:data.brand.event##">##%data.brand.content || data.brand##</a>##}##
+      </div>
+      <div class="collapse navbar-collapse" data-bridge-var="##:collapse##">
+        ##%data.content##
+        ##%data.items ? tmpl.bs.NavbarLi({items: data.items}) : null##
+      </div>
+    </div>
+  </nav>
+</template>
+<template id="bs-Navbar-Li">
+  ##
+  var items = data.items || [];
+  var activeEvent = data.activeEvent || function(e) {
+    var active = ul.querySelector('li.active');
+    if (active) active.classList.remove('active');
+    e.target.parentElement.classList.add('active');
+  }
+  ##
+  <ul class="nav navbar-nav ##=data.class##" data-bridge-var="##:ul##">
+    ##items.forEach(function(item) {
+      if (item.element) {##
+    ##%item##
+    ##} else {##
+    <li class="##=item.class##" data-bridge-event="##:[item.event, activeEvent]::item##">
+      ##if (item.label) {##
+        <a href="##=item.href || '#'##">##%item.label##</a>
+      ##} else {##
+        ##%item.content##
+      ##}##
+    </li>
+    ##}
+    })##
+  </ul>
+</template>
+<template id="bs-Navbar-Li-Dropdown">
+  ##
+  data.navbar = true;
+  ##
+  ##%tmpl.bs.Dropdown(data)##
+</template>
+<template id="bs-FieldList">
+  <div class="alert ##=data.styleClass##">
+    ##if (data.closeEvent) {##<button type="button" class="close" data-dismiss="alert" aria-label="Close" data-bridge-event="##:data.closeEvent##"><span aria-hidden="true">&times;</span></button>##}##
+    ##%data.content##
+  </div>
+</template>
+<template id="bs-Breadcrumbs">
+  <ol class="breadcrumb">
+    ##(data.items || []).forEach(function(item) {##
+    <!---<li ##=item.class ? 'class="' + item.class + '"' : null## data-bridge-event="##:item.event##">##%item.href ? '<a href="' + item.href + '">' + item.label + '</a>' : item.label##</li>--->
+    ##});##
+  </ol>
+</template>
+<template id="bs-Alerts">
+  ##
+  var dismissEvent = function(e) {
+    tmplScope.remove();
+  }
+  ##
+  <div class="alert alert-##=data.styleClass ? data.styleClass : 'warning'## ##=data.dismiss ? 'alert-dismissible' : null##" role="alert">
+    ##if(data.dismiss) {##<button type="button" class="close" aria-label="Close" data-bridge-event="##:dismissEvent##"><span aria-hidden="true">&times;</span></button>##}##
+    ##%data.content##
+  </div>
+</template>
+
+<template id="bs-FieldList">
+  <div class="bs-FieldList">
+  ##
+  var Field = tmpl.bs.Field;
+  (data.items || []).forEach(function(selected) {
+        selected.class = selected.class || data.class;
+        selected.typeClass = selected.typeClass || data.typeClass;
+        selected.input = selected.input || data.input;
+  ##
+    ##%Field(selected)##
+  ##});##
+  </div>
+</template>
+
+
+<template id="bs-Popover">
+  ##
+  var typeClass = data.typeClass;
+  var target = data.target;
+  var rect = target.getBoundingClientRect();
+  var top = rect.top || 0;
+  var left = rect.left || 0;
+  ##
+  <div class="popover ##=data.typeClass##" style="top: ##=top##px; left: ##=left##px; display: block;">
+    <div class="arrow"></div>
+    <h3 class="popover-title">##%data.title##</h3>
+    <div class="popover-content">
+      ##%data.content##
+    </div>
+  </div>
+</template>
+
+<template id="bs-Pagination">
+  ##
+  var pageData = data;
+  var totalCount = data.totalCount;
+  var pageNum = data.pageNum;
+  var pageSize = data.pageSize;
+  var pageLength = data.pageLength;
+
+  var clickCallback = data.clickCallback;
+  var pageSizeChangeEvent = data.pageSizeChangeEvent;
+
+  var endNum = Math.max(Math.ceil(totalCount / pageSize), 1);
+
+  var items = new Array();
+  items.push({label: 1, class: 'fixed'});
+
+  var flowLength = endNum - 2 > 0 ? Math.min(pageLength, endNum) - 2 : 0;
+  var flowLengthHalf = Math.ceil(flowLength / 2);
+
+  startNum = 1;
+  var flowStart = startNum + 1;
+  var flowSEnd = endNum - 1;
+
+  if (pageNum - flowLengthHalf < flowStart) {
+    flowSEnd = flowLength + startNum;
+  } else if (pageNum + flowLengthHalf > flowSEnd) {
+    flowStart = endNum - flowLength;
+  } else {
+    flowStart = pageNum - (flowLengthHalf - 1);
+    flowSEnd = pageNum + (flowLengthHalf - 1);
+  }
+
+  for (var i=flowStart,size=flowSEnd + 1;i < size; i++) {
+    items.push({label: i});
+  }
+  if (startNum != endNum) items.push({label: endNum, class: 'fixed'});
+
+  var activeEvent = function(e, edata, tmplElem) {
+    //tmplElem.querySelector('.active').classList.remove('active');
+    //e.target.parentElement.classList.add('active');
+    tmplScope.refresh({pageNum: edata.item.label});
+  }
+
+  tmplScope.getPageLength = function() {
+    return items.length;
+  }
+  tmplScope.getEndPageNum = function() {
+    return endNum;
+  }
+  tmplScope.getStartPageNum = function() {
+    return startNum;
+  }
+  ##
+  <nav aria-label="Page navigation">
+    <ul class="pagination pagination-##=data.styleClass## ##=data.class##">
+      <li class="##=(pageNum == startNum) ? 'disabled' : ''##">
+        <a href="#" aria-label="Previous" data-bridge-event="##:function(e, edata, tmplElem) {
+          if (pageNum == startNum) return;
+          var active = tmplElem.querySelector('.active');
+          if (active) {
+            active.classList.remove('active');
+            active.previousElementSibling.firstChild.click();
+          }
+        }##">
+          <span aria-hidden="true">&laquo;</span>
+        </a>
+      </li>
+      ##items.forEach(function(item, index) {##
+        <li class="##=pageNum == item.label ? 'active' : ''##"><a href="#" data-bridge-event="##:[activeEvent, clickCallback]::{data: data, item: item, index: index}##">##=item.label##</a></li>
+      ##})##
+      <li class="##=(pageNum == endNum) ? 'disabled' : ''##">
+        <a href="#" aria-label="Next" data-bridge-event="##:function(e, edata, tmplElem) {
+          if (pageNum == endNum) return;
+          var active = tmplElem.querySelector('.active');
+          if (active) {
+            active.classList.remove('active');
+            active.nextElementSibling.firstChild.click();
+          }
+        }##">
+          <span aria-hidden="true">&raquo;</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+</template>
+
+</body>
+<script>
+if (bridge.tmplTool) {
+  var HTMLImports = HTMLImports;
+  bridge.tmplTool.addTmpls(
+      HTMLImports && HTMLImports.importForElement ? HTMLImports.importForElement(document.currentScript)
+                  : (document._currentScript || document.currentScript).ownerDocument.body);
+  console.log('bridge.bootstrap3.components.html');
+}
+</script>

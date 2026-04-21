@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="theme-color" content="#ff7700" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <link rel="icon" sizes="192x192" href="favicon_trtr.png" />
+  <link rel="shortcut icon" href="/favicon_trtr.ico" type="image/vnd.microsoft.icon" />
+  <link rel="apple-touch-icon-precomposed" sizes="144x144" href="favicon_trtr.png" />
+
+  <meta name="viewport" content="width=device-width initial-scale=1.0 maximum-scale=1.0 user-scalable=yes" />
+
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <meta name="application-name" content="TERRITORY APP" />
+  <meta name="msapplication-TileColor" content="#ff7700" />
+  <meta name="msapplication-square70x70logo" content="/img/tile_trtr_small.png" />
+  <meta name="msapplication-square150x150logo" content="/img/tile_trtr_medium.png" />
+  <meta name="msapplication-wide310x150logo" content="/img/tile_trtr_wide.png" />
+  <meta name="msapplication-square310x310logo" content="/img/tile_trtr_large.png" />
+
+  <title>구역</title>
+  <link rel="stylesheet" href="http://appsforoffice.microsoft.com/fabric/2.2.0/fabric.min.css">
+  <link rel="stylesheet" href="http://appsforoffice.microsoft.com/fabric/2.2.0/fabric.components.min.css">
+
+  <script src="lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+  <script src="lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+  <script src="lib/bridge/polyfill/MDN.polyfill.Element.js"></script>
+
+  <script src="lib/bridge/js/bridge.template.js"></script>
+  <script src="lib/bridge/js/util/bridge.form.editor.js"></script>
+  <script src="lib/bridge/js/data/bridge.data.indexedDB.js"></script>
+  <script src="lib/bridge/js/connector/bridge.connector.js"></script>
+</head>
+
+<body>
+  <video id="localVideo" autoplay></video>
+  <video id="remoteVideo" autoplay></video>
+
+  <div>
+    <button id="startButton">Start</button>
+    <button id="callButton">Call</button>
+    <button id="hangupButton">Hang Up</button>
+  </div>
+</body>
+
+<script type="text/javascript">
+  var commonConn = new bridge.Connector({ url: "/bridge" });
+  commonConn.requestFunc('lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.components', null, function (text) {
+    bridge.tmplTool.addTmpls(text);
+    bridge.remapTmpl({
+      'bs-Button': 'button',
+      'bs-Modal': 'dialog'
+    });
+
+    onload();
+
+  }, 'text');
+
+  var onload = function () {
+    /*
+    var peer = new webkitPeerConnection({
+        "iceServers": [{"url": "stun:stun.l.google.com:19302"}]
+    });
+    */
+
+    navigator.getUserMedia = navigator.getUserMedia ||
+      navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+
+    function gotStream(stream) {
+      window.AudioContext = window.AudioContext || window.webkitAudioContext;
+      var audioContext = new AudioContext();
+
+      // Create an AudioNode from the stream
+      var mediaStreamSource = audioContext.createMediaStreamSource(stream);
+
+      // Connect it to destination to hear yourself
+      // or any other node for processing!
+      mediaStreamSource.connect(audioContext.destination);
+    }
+
+
+
+    navigator.getUserMedia({ audio: true, video: true }, function successCallback(localMediaStream) {
+      window.stream = localMediaStream; // stream available to console
+      var video = document.querySelector("video");
+      video.src = window.URL.createObjectURL(localMediaStream);
+      video.play();
+    }, function errorCallback(error) {
+      console.log("navigator.getUserMedia error: ", error);
+    });
+
+
+  }
+</script>
+
+</html>

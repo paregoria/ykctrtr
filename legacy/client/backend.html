@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ja-JP">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>区域管理</title>
+  <style type="text/css">
+    /*
+        @import url(//fonts.googleapis.com/earlyaccess/notosansjapanese.css);
+        body * {
+          font-family: 'Noto Sans Japanese', sans-serif;
+          font-weight: 200;
+        }
+        */
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      min-width: 800px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+      /*background: #f0f0f0 !important;*/
+      background: rgba(240, 240, 240, 1) !important;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #888888 !important;
+    }
+
+    #login {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin: auto;
+      width: 300px;
+      height: 300px;
+    }
+
+    #header,
+    #footer {
+      min-height: 40px;
+    }
+
+    #base {
+      position: relative;
+      height: calc(100% - 80px);
+    }
+  </style>
+</head>
+
+<body>
+  <div id="header"></div>
+  <div id="base"></div>
+  <div id="footer"></div>
+  <script type="text/javascript">
+    bridge = {
+      tmplTool: { debugError: true }
+    };
+  </script>
+  <!--<link rel="import" href="template/trtr.backend.components.html">-->
+  <script src="/lib/bridge/polyfill/MDN.polyfill.Array.js"></script>
+  <script src="/lib/bridge/polyfill/MDN.polyfill.Object.js"></script>
+  <script src="/lib/bridge/polyfill/MDN.polyfill.Element.js"></script>
+  <script src="/lib/bridge/polyfill/promise.Polyfill.js"></script>
+
+  <script src="/lib/bridge/js/util/bridge.util.object.js"></script>
+  <script src="/lib/bridge/js/util/bridge.date.js"></script>
+  <!--<script src="/lib/bridge/js/data/bridge.data.indexedDB.js"></script>-->
+  <script src="/lib/bridge/js/data/bridge.data.webStroage.js"></script>
+  <script src="/lib/bridge/js/connector/bridge.connector.js"></script>
+  <script src="/lib/bridge/js/bridge.template.js"></script>
+  <script src="/lib/bridge/js/util/bridge.form.editor.js"></script>
+  <script src="lib/ace/ace.js"></script>
+  <script
+    src="//maps.googleapis.com/maps/api/js?key=AIzaSyBtk4tgOa4kZuK87JYcR01DgizIxhPI6oc&language=ja&region=JP"></script>
+  <script src="//cdn.rawgit.com/googlemaps/v3-utility-library/master/markerwithlabel/src/markerwithlabel.js"></script>
+
+  <script src="/js/kanaConverter.js"></script>
+
+  <script src="/js/common.js"></script>
+  <!--<script src="/js/backend.js"></script>-->
+  <script type="text/javascript">
+
+    function isChrome() {
+      var myNav = navigator.userAgent.toLowerCase();
+      return (myNav.indexOf('chrome') != -1) ? true : false;
+    }
+
+    if (window.location.port) {
+      var script = document.createElement('script');
+      script.src = "lib/bridge/js/util/bridge.loader.js";
+      script.async = '';
+      script.onload = function () {
+        bridge.loader.load(['socket.io/socket.io.js'], function () {
+          bridge.liveReload.start();
+        });
+      }
+      document.head.appendChild(script);
+    }
+
+    var backendSetting = {};
+    bridge.tmplTool.addTmplByUrl(
+      [
+        '/lib/bridge/template/bridge.ui.components.html',
+        '/lib/bridge/template/googleapis/maps/bridge.googleapis.map.components.html',
+        '/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.components.html',
+        '/lib/bridge/template/Office-UI-Fabric/bridge.Office-UI-Fabric.extend.components.html',
+        '/template/mongoSearch.components.html',
+        '/template/trtr.backend.components.html',
+      ], function () {
+        bridge.remapTmpl({
+          'ms-Button': 'button',
+          'ms-Dialog': 'dialog'
+        });
+
+        loginChecker(function (session) {
+          wst.push('loginChecker', session);
+          backendRender();
+        }, function () {
+          loginElement = loginRender();
+        });
+      });
+
+
+    var $header = document.getElementById('header');
+    var $base = document.getElementById('base');
+    var $footer = document.getElementById('footer');
+
+    var wst = bridge.data.ss;
+
+    var loginModel = null;
+    var loginElement = null;
+
+    bridge.ConnectorSettings.beforeRequestFunc = function () {
+      var $navbar = $header.querySelector('.ms-NavBar');
+      if ($navbar) {
+        $navbar.style.backgroundColor = "#B3D6F2";
+      }
+    }
+    bridge.ConnectorSettings.completeFunc = function () {
+      var $navbar = $header.querySelector('.ms-NavBar');
+      if ($navbar) {
+        $navbar.style.backgroundColor = "#f4f4f4";
+      }
+    }
+    bridge.ConnectorSettings.hasError = function (result) {
+      if (result.error) {
+        alert(result.error);
+        return true;
+      }
+    }
+
+    bridge.idName = '_id';
+    var appSettingConn = new bridge.Connector({
+      dataName: "app_setting",
+      hasError: function (data, textStatus, jqXHR) {
+        if (data.error) {
+          alert(data.error);
+          return true;
+        }
+        return false;
+      },
+      //url: navigator.userAgent.match(/(iPhone|iPod|iPad|Android|BlackBerry|IEMobile)/)
+      //             ?  ((document.URL.indexOf( 'http://' ) === -1 && document.URL.indexOf( 'https://' ) === -1) ? "https:" : "") + "//ykcform.herokuapp.com/bridge" : "/bridge"
+      url: "/bridge"
+    });
+
+    //bridge.requestFunc = bb.requestFunc;
+    var commonConn = new bridge.Connector({
+      //url: navigator.userAgent.match(/(iPhone|iPod|iPad|Android|BlackBerry|IEMobile)/) ? "https://bridge-c9-choish.c9.io/bridge" : "/bridge"});
+      //url: navigator.userAgent.match(/(iPhone|iPod|iPad|Android|BlackBerry|IEMobile)/)
+      //             ?  ((document.URL.indexOf( 'http://' ) === -1 && document.URL.indexOf( 'https://' ) === -1) ? "https:" : "") + "//ykcform.herokuapp.com/bridge" : "/bridge"
+      url: "/bridge"
+    });
+    var trtrConn = new bridge.Connector({ dataName: 'trtr' });
+    var trtrRequestConn = new bridge.Connector({ dataName: 'trtr_request' });
+    var trtrVisitConn = new bridge.Connector({ dataName: 'trtr_visit' });
+    var trtrIndexConn = new bridge.Connector({ dataName: 'trtr_index' });
+
+    var loginChecker = function (success, fail) {
+      commonConn.reqExecMethod('loginChecker', 'loginChecker').request(function (data) {
+        //data.loginChecker['keep_login'] = bridge.data.ls.get('keepLogin');
+        var session = data.loginChecker;
+        if (session[bridge.idName]) {
+
+          if (session._auth && session._auth.trtr && session._auth.trtr._write == '10') {
+            if (success) success(session);
+          } else {
+            commonConn.reqExecMethod('reqExecLogout', 'logout').request(function (data) {
+              localStorage.removeItem('loginChecker');
+              alert('ログイン権限ガありません。');
+              location.reload();
+            });
+          }
+
+          //commonModel.loginCheckerAfter(data.loginChecker);
+        } else {
+          if (fail) fail(session);
+          //commonModel.loginCheckerFail(data.loginChecker);
+        }
+      });
+    };
+
+    var messageAreaReset = function (data) {
+      data = data || {};
+      var msg = data.msg || data.error || data.warm;
+      if (msg) {
+        alert(msg);
+      }
+      //Bridge.tmplTool.render('message', {msg : data.msg || data.error || data.warm});
+    }
+
+
+    bridge.form.renderMessage = function (strArray) {
+      this.target.insertAdjacentHTML('afterend', '<span class="ms-fontColor-orange ">' + strArray.join('<br/>') + '</span>')
+    };
+    bridge.form.clearError = function (strArray) {
+      var desc = this.target.parentElement.querySelector('span');
+      if (desc) desc.remove();
+    };
+
+    var backend_setting_stroage = new STROAGE({
+      remotoDataName: 'backend_setting',
+      dbName: 'backend_setting',
+      keyPath: '_id'
+    });
+    backend_setting_stroage.rebuild(null, function () {
+      backendSetting = {
+        trtrUpdatePresetData: backend_setting_stroage.getByKey('trtr_update_preset').preset_list,
+        trtrShortKeyInputData: backend_setting_stroage.getByKey('trtr_short_key_input').list
+      }
+    });
+
+    var loginRender = function () {
+      var loginFormScope = tmpl.mstr.Login({
+        mode: 'login',
+        doLogin: function (e, data) {
+          var form = bridge.form.editor(loginElement, {
+            login_id: { label: 'ID', rule: { isNullAble: false } },
+            password: { label: 'パスワード', rule: { isNullAble: false } }
+          });
+
+          if (form.validate()) commonConn.reqExecMethod('reqExecLogin', 'login', form.values).request(function (data) {
+            var _id = data['reqExecLogin'][bridge.idName];
+            if (_id) {
+              //console.log(data['reqExecLogin']);
+              loginChecker(function (session) {
+                loginElement.remove();
+                wst.push('loginChecker', session);
+                var loginAfterUrl = wst.get('loginAfterUrl');
+                if (loginAfterUrl) {
+                  wst.remove('loginAfterUrl');
+                  location.href = loginAfterUrl;
+                  return;
+                }
+                backendRender();
+              }, function () {
+
+              });
+            } else {
+              messageAreaReset(data['reqExecLogin']);
+            }
+          });
+        },
+        signupInsert: {
+          click: function (e, data, tmplElem) {
+            var loginElem = document.getElementById('login');
+            var formObjobj = bridge.form.editor(loginElem, {
+              login_id: { rule: { label: 'ID', isNullAble: false } },
+              name: { rule: { label: '名前', isNullAble: false } },
+              password: { rule: { label: 'パスワード', isNullAble: false } },
+              password2: { rule: { label: 'パスワード確認', isNullAble: false } },
+              //email : {rule : {label: 'E-mail', patterns : 'email'}},
+              //renderMessage : function(strArray) {
+              //Bridge.tmplTool.render('message', {msg : strArray.join('<br/>')});
+              //    alert(strArray.join('\n'));
+              //},
+              //clearError : function(strArray) {
+
+              //}
+            });
+
+            if (formObjobj.validate()) {
+              commonConn.reqExecMethod('reqExecSignup', 'signup', formObjobj.values).request(function (data) {
+                if (data.error) {
+                  alert(data.erro);
+                  return;
+                }
+                var result = data['reqExecSignup'];
+                if (result.ok == 1) {
+                  loginFormScope.render({ mode: 'login' });
+                  alert('ユーザーを登録しました。');
+                } else {
+                  alert(result.msg);
+                }
+              });
+            }
+          }
+        }
+      }, document.getElementById('base'));
+      return loginFormScope.element;
+    }
+
+    var appDock = null;
+    var backendRender = function () {
+      trtr_setting_stroage.rebuild(null, function () {
+        loadStruts();
+        navbarRender();
+      });
+    }
+    var navbarRender = function (contentKey) {
+      loadStruts();
+      navbar_menu.selected = contentKey || null;
+      var loginChecker = JSON.parse(sessionStorage.getItem('loginChecker'));
+      //navbar_menu.items[navbar_menu.loginNameIndex].label = loginChecker ? loginChecker.name : null;
+      tmpl.ms.NavBar(navbar_menu, $header);
+      appDock = tmpl.mstr.AppDock({}, $footer);
+    }
+
+    var zipcodeConn = new bridge.Connector({ dataName: 'zipcode' });
+    // 郵便番号から住所検索（から住所取得）
+    var zipToAddress = function (zipcode, cityward, updateFunc) {
+      zipcodeConn.reqList('addressData', { zip: zipcode, city_name: cityward }).request(function (cdata) {
+        if (cdata.addressData) {
+          updateFunc('zipcode', 'phonetic_town', cdata.addressData[0].town_furi);
+        }
+      });
+    }
+
+    var addressParser = function (address, updateFunc) {
+      var locality = new Array();
+      var sublocality = new Array();
+
+      ['prefecture', 'cityward', 'town', 'phonetic_town', 'chome', 'banchi', 'gou', 'address2'].forEach(function (fieldKey) {
+        //if (inputField[fieldKey]) inputField[fieldKey].input.value = '';
+        updateFunc('clear', fieldKey, '');
+      });
+
+      var findValue = function (address_component_key, isArray) {
+        var target = address.address_components[isArray ? 'filter' : 'find'](function (addr) {
+          return addr.types.includes(address_component_key);
+        });
+        return isArray ? target : target ? target.long_name : '';
+      }
+
+      updateFunc('update', 'zipcode', findValue('postal_code'));
+      updateFunc('update', 'prefecture', findValue('administrative_area_level_1'));
+      updateFunc('update', 'cityward', findValue('locality') + findValue('sublocality_level_1'));
+      updateFunc('update', 'town', findValue('sublocality_level_2'));
+      updateFunc('update', 'chome', toHan(findValue('sublocality_level_3')));
+      updateFunc('update', 'banchi', toHan(findValue('sublocality_level_4')));
+
+      var premise = findValue('premise', true);
+      var point_of_interest = findValue('point_of_interest').long_name;
+      if (point_of_interest) {
+        updateFunc('update', 'gou', toHan(premise[0].long_name));
+        updateFunc('update', 'address2', point_of_interest);
+      } else if (premise.length > 1) {
+        updateFunc('update', 'gou', toHan(premise[1].long_name));
+        updateFunc('update', 'address2', premise[0].long_name);
+      } else if (premise.length == 1) {
+        var value = premise[0].long_name;
+        var hanValue = toHan(value);
+        if (hanValue) {
+          updateFunc('update', 'gou', hanValue);
+        } else {
+          updateFunc('update', 'address2', value);
+        }
+      }
+    }
+
+    var toHan = function (str) {
+      if (str && str.match(/[^0-9a-zA-Z]/)) {
+        str = str.replace(/[^０-９−]/g, '').replace(/[−]/g, '-').replace(/[０-９]/g, function (s) {
+          return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
+        });
+        return str;
+      }
+      return str;
+    }
+
+    var iconColors = ['F44336', '9C27B0', '8BC34A', '673AB7', '4CAF50', '3F51B5', '009688', '2196F3', '00BCD4', '03A9F4', 'CDDC39', 'FFEB3B', '795548', 'FFC107', '9E9E9E', 'FF9800', '607D8B', 'FF5722',
+      '800080', 'FF00FF', '0000FF', '008080', '00FFFF', '008000', '00FF00', '808000', '800000'];
+    var setIcon = function (text, color, textcolor) {
+      //    return 'http://chart.apis.google.com/chart?chst=d_map_pin_letter&chld=' + text + '|' + color + '|' + textcolor;
+      //return 'http://chart.apis.google.com/chart?chst=d_map_spin&chld=2||' + color + '|45|_|' + text;
+      return 'https://chart.googleapis.com/chart?chst=d_map_spin&chld=0.5%7C0%7C' + color + '%7C10%7C_%7C' + text;
+    }
+
+    var colorCode = {
+      '貸出': '#FFB900', // Yellow
+      '返却完了': '#D83B01', // Orange
+      '使用完了': '#FF8C00', // Dark Magenta
+      'データ入力完了': '#5C005C', // Dark Magenta
+      '印刷待ち': '#0078d7', // Teal
+      '印刷完了': '#004B1C', // Dark Green
+      '空の状態': '#c8c8c8', // Dark Gray
+    };
+
+    var japan_week = ["日", "月", "火", "水", "木", "金", "土"];
+
+      var loadStruts = function() {
+        window.searchColumnsArray = [
+          {value: '_id', label: '_id', checked: true},
+          {value: 'uid', label: 'uid', checked: true},
+          {value: 'notice', label: 'notice'},
+          {value: 'class', label: 'class'},
+          {value: 'congregation', label: '地元会衆'},
+          {value: 'tel', label: '電話番号'},
+          
+          {value: 'zipcode', label: '郵便番号'},
+          {value: 'prefecture', label: '都道府県', checked: true},
+          {value: 'cityward', label: '市区', checked: true},
+          {value: 'town', label: '町', checked: true},
+          {value: 'address2', label: '詳細住所', checked: true},
+          {value: 'name', label: '名前', checked: true},
+          {value: 'description', label: '備考'}
+        ];
+        
+        window.trtr_table_header = [
+          {name: 'uid', label: 'uid'},
+          {name: 'fileno', label: 'fileno'},
+          {name: 'serial', label: 'serial'},
+          {name: 'class', label: 'class'},
+          {name: 'address', label: '住所', value: function(column, data) {
+            return data.prefecture + data.cityward + data.town
+                  + [data.chome, data.banchi, data.gou].filter(Boolean).join('-') + ' ' + data.address2
+                  //+ [data.chome, data.banchi, data.gou].filter(Number).join('-') + ' ' + data.address2
+          }},
+          {name: 'name', label: '名前'},
+          {name: 'tel', label: '電話番号'},
+          {name: 'zipcode', label: '郵便番号'},
+          {name: 'congregation', label: '地元会衆'},
+          {name: "notice", label:"■備考（強調表示項目）"},
+          {name: "description", label:"備考"},
+          {name: "lastvisit", label:"最終訪問日"},
+          {name: "lastmet", label:"最終在宅日"},
+        ]
+
+      var trtrUpdatePanel = function (trtrData, withMap) {
+        var trtrPresetUpdatePanel = tmpl.mstr.trtrPresetUpdatePanel({ trtrData: trtrData, withMap: withMap });
+        var title = trtrData.fileno ? trtrData.fileno + ' - ' + trtrData.serial + ' ( ' + trtrData.uid + ' )　' : 'NEW';
+        var filenoSearchButton = tmpl.mstr.FilenoSearchButton({
+          label: "fileno 検索",
+          typeClass: 'small',
+          style: 'float: left;',
+          keyword: function () {
+            return trtrPresetUpdatePanel.getTown();
+          }, selectCallback: function (fileno) {
+            trtrPresetUpdatePanel.setFileno(fileno);
+          }
+        });
+        var copyButton = trtrData.fileno ? tmpl.ms.Button({
+          label: 'コピー', typeClass: 'small', style: 'float: left;', event: function () {
+            updateDialog.remove();
+            var newData = {};
+            ['class', 'fileno', 'zipcode', 'prefecture', 'cityward', 'town', 'phonetic_town', 'chome', 'banchi', 'gou', 'address2', 'lat', 'lng'].forEach(function (key) {
+              newData[key] = trtrData[key];
+            });
+            trtrPresetUpdatePanel = trtrUpdatePanel({}, true);
+            trtrPresetUpdatePanel.copy(newData);
+          }
+        }) : null;
+        var updateDialog = bridge.tmpl('dialog')({
+          title: [title, copyButton],
+          content: trtrPresetUpdatePanel,
+          style: 'min-width: 80% !important',
+          actions: [filenoSearchButton, copyButton],
+          okLabel: 'Update',
+          okEvent: function (e, edata, tmplElem) {
+            trtrPresetUpdatePanel.update(function () {
+              updateDialog.remove();
+            });
+          }
+        });
+        document.body.appendChild(updateDialog.element);
+        return trtrPresetUpdatePanel;
+      }
+
+      window.trtr_data_fields = [
+        {
+          name: 'button', label: '操作', value: function (column, data, target, mode) {
+            return data.rowCheck != undefined && !data.rowCheck ? null : bridge.tmpl('button')({
+              label: '操作',
+              prop: { tabindex: -1 },
+              typeClass: 'primary',
+              event: function (e, edata, tmplElem, tmplScope) {
+                trtrUpdatePanel(data);
+              }
+            });
+          }, field: function (column, data, target, mode) {
+            return mode == 'viewMode' ? null : (data.dataType || bridge.tmpl('button')({
+              label: '反映', event: function (e, edata) {
+                var chekcbox = data.checkbox;
+                var formObj = data.formObj;
+                if (formObj.validate()) {
+                  var value = formObj.values;
+                  var diff = formObj.diffValues();
+                  if (diff.keys.length == 0) return;
+                  var reqDiff = JSON.parse(JSON.stringify(diff.after));
+                  reqDiff._id = data._id;
+                  var sendData = {
+                    trtr_id: value._id,
+                    changed: diff,
+                    finished: true,
+                    deleted: false
+                  };
+                  //console.log('__', reqDiff);
+                  trtrConn.reset()
+                    .reqSave('reqSave', reqDiff)
+                    .request(function (result, textStatus, jqXHR) {
+                      if (result.reqSave) {
+                        Object.keys(diff.after).forEach(function (key) {
+                          data[key] = diff.after[key];
+                        });
+
+                        data._update = { last_update_date: result.reqSave['_update.last_update_date'] };
+                        chekcbox.click();
+                        if (data.trtrUpdateCallback) data.trtrUpdateCallback(result.reqSave);
+                      }
+                      //e.target.parentElement.parentElement.querySelector('.ms-Table-rowCheck').click();
+                    });
+
+                  trtrRequestConn.reset().reqSave('reqSave', sendData).request(function (rdata) {
+                    if (rdata.error) {
+                      alert(rdata.error);
+                    } else {
+                      //alert('更新内容を登録しました。');
+                      if (data.trtrRequestUpdateCallback) data.trtrRequestUpdateCallback(rdata.reqSave);
+                    }
+                  });
+                }
+              }
+            }));
+          }
+        },
+        {
+          label: "最終更新日", value: function (column, data, target) {
+            return data._update ? data._update.last_update_date : null;
+          }
+        },
+        {
+          name: "uid", label: "#uid", field: function (column, data, target) {
+            return bridge.tmpl('ms-TextField')({ name: column.name, value: data[column.name], class: 'is-disabled' })
+          }
+        },
+        {
+          name: "_id", label: "#id", field: function (column, data, target) {
+            return bridge.tmpl('ms-TextField')({ name: column.name, value: data[column.name], class: 'is-disabled' })
+          }
+        },
+        { name: "class", label: "区域種別", type: 'search', options: JSON.parse(localStorage.getItem('class')).value },
+        { name: "fileno", label: "区域番号" },
+        {
+          name: "serial", label: "#serial", value: function (column, data, target) {
+            if (!data.finished && (data.serial === '' || data.serial === undefined)) {
+              //console.log(target);
+            }
+            return data.serial;
+          }},
+          {name: "name", label:"名前"},
+          {name: "notice", label:"■備考（強調表示項目）"},
+          {name: "supplier", label:"情報元", type: 'search', options: JSON.parse(localStorage.getItem('supplier')).value},
+          {name: "congregation", label:"日本語会衆", type: 'search', options: JSON.parse(localStorage.getItem('congregation')).value},
+          {name: "zipcode", label:"郵便番号"},
+          {name: "prefecture", label:"都道府県"},
+          {name: "cityward", label:"市区名"},
+          {name: "town", label:"町名"},
+          {name: "phonetic_town", label:"町名フリガナ"},
+          {name: "chome", label:"丁目"},
+          {name: "banchi", label:"番地"},
+          {name: "gou", label:"号"},
+          {name: "address2", label:"住所2"},
+          {name: "lat", label:"緯度"},
+          {name: "lng", label:"経度"},
+          {name: "tel", label:"電話番号"},
+          {name: "description", label:"備考"},
+          {name: "lastvisit", label:"最終訪問日"},
+          {name: "lastmet", label:"最終在宅日"},
+          {name: "link", label:"WEBページ"}
+        ];
+  
+        window.trtr_visit_form_fields = [
+          {name: "_id", label:"_id"},
+          {name: "trtr_id", label:"trtr_id"},
+          {name: "visit_date", label:"訪問日", event: {change: function(e, edata, tmplElem) {
+            var target = e.target;
+            target.parentElement.parentElement.querySelector('input[name="visit_week_day"]').value = new Date(target.value).getDay();
+          }}},
+          {name: "visit_week_day", label:"訪問曜日", class: 'is-disabled'},
+          {name: "visit_result", label:"訪問結果"},
+          {name: "visit_visiter", label:"訪問者"},
+          {name: "visit_agesex", label:"年齢性別"},
+          {name: "visit_memo", label:"メモ"}
+        ];
+        trtr_visit_form_fields.visit_week_day = {
+          returnValue: function(val) {
+            return parseInt(val);
+          }
+        }
+    
+        window.trtr_visit_fields = [{
+          label: '操作',
+          value: function(column, data, tmplData) {
+            var visit_id = data._id;
+            var trtr_id = data.trtr_id;
+            var reflash = tmplData.tableData.reflash;
+            if (!visit_id) {
+                return null;
+            }
+            return bridge.tmpl('button')({
+                label: '削除',
+                prop: {tabindex: -1},
+                event: function(e, edata) {
+                  //console.log('__', reqDiff);
+                  if (!confirm(visit_id + 'を削除してもよろしいでしょか。')) {
+                      return;
+                  }
+                  trtrVisitConn.reset()
+                      .reqDelete('reqDelete', visit_id)
+                      .request(function(result, textStatus, jqXHR) {
+                          if (result.error) alert(result.error);
+                          reflash(trtr_id);
+                          //e.target.parentElement.parentElement.querySelector('.ms-Table-rowCheck').click(); 
+                  });
+                }
+            }).element;
+          }}
+        ].concat(trtr_visit_form_fields);
+  
+        trtr_visit_fields[4] = {name: "visit_week_day", label:"訪問曜日", class: 'is-disabled', value: function(column, data, tmplData) {
+          return japan_week[data.visit_week_day];
+        }
+      };
+
+      window.navbar_menu = {
+        //menuIcon: 'upload',
+        loginNameIndex: 12,
+        fixedComponet: bridge.tmpl('brui-Viewport')({}),
+        items: [
+          {
+            label: 'ステータス', contentKey: 'trtr_status', icon: 'calendarPublic', event: function (e, edata) {
+              var filenoStatus = bridge.tmpl('mstr-FilenoStatus')({});
+              var brwin = tmpl.mstr.Window({ title: '区域カード管理', content: [filenoStatus], style: 'min-width: 700px; min-height: 500px', appDock: appDock });
+              $base.appendChild(brwin.element);
+            }
+          },
+          {
+            label: '検索', contentKey: 'trtr_table', icon: 'listNumbered', event: function (e, edata) {
+              var trtrTable = bridge.tmpl('mstr-TrtrTable')({ conn: trtrConn, searchParm: {} });
+              var brwin = tmpl.mstr.Window({ title: '検索', content: trtrTable, style: 'min-width: 770px; min-height: 500px', appDock: appDock });
+              $base.appendChild(brwin.element);
+            }
+          },
+          {
+            label: '管理', contentKey: 'trtr_visit', icon: 'scheduling', event: function (e, edata) {
+              var trtrVisitConn = new bridge.Connector({ dataName: "trtr_visit" });
+              var trtrVisit = bridge.tmpl('mstr-TrtrVisit')({ trtrConn: trtrConn, trtrVisitConn: trtrVisitConn });
+              var brwin = tmpl.mstr.Window({ title: '管理', content: trtrVisit, style: 'min-width: 770px; min-height: 500px', appDock: appDock });
+              $base.appendChild(brwin.element);
+            }
+          },
+          /*
+          {label: 'N管理', contentKey:'trtr_filecard', icon: 'scheduling', event:function(e, edata) {
+            var trtrVisitConn = new bridge.Connector({dataName : "trtr_visit"});
+            var trtrVisit = tmpl.mstr.TrtrFileCard({});
+            var brwin = tmpl.mstr.Window({title: 'N管理', content: trtrVisit, style: 'min-width: 770px; min-height: 500px', appDock: appDock});
+            $base.appendChild(brwin.element);
+          }},
+          */
+          {
+            label: '新規登録', contentKey: 'new_add', icon: 'personAdd', event: function (e, edata) {
+              trtrUpdatePanel({}, true);
+              /*
+              var formScope = bridge.tmpl('msbr-Form')({
+                class: 'overflow-scroll',
+                style: 'height: calc(100% - 82px); padding: 20px; background-color: white;',
+                typeClass: 'underlined',
+                fieldData: trtr_fields,
+                formData: {}
+              });
+              var formObj = bridge.form.editor(formScope.element, trtr_fields);
+              formScope.data.formObj = formObj;
+              //tmplScope.formObj = formObj;
+  
+              var button = tmpl.ms.Button({
+                label: '登録',
+                //style: 'margin-top: 4px; float: right; margin-right: 10px;',
+                style: 'margin: 5px; float: right;',
+                typeClass: 'primary',
+                event: function(e, data) {
+                  formObj.flash();
+                  if (formObj.validate()) {
+                    trtrConn.reset().reqAggregate('uid', [{"$group": {"_id": "", "max_uid": {"$max": "$uid"}}}]).request(function(result) {
+                      var uid = parseInt(result.uid[0].max_uid || 0) + 1;
+                      formObj.values.uid = uid.toString();
+                      trtrConn.reset().reqSave('reqSave', formObj.values).request(function(saveData) {
+                        //--trtrTableScope.render(trtrData);
+                        alert('uid: ' + uid + ' で新規追加しました。');
+                        brwin.remove();
+                      });
+                    });
+                  }
+                }
+              });
+  
+              var filenoSearchButton = tmpl.mstr.FilenoSearchButton({
+                label: "fileno 検索",
+                typeClass: '',
+                style: 'margin: 5px;',
+                keyword: function() {
+                  return formObj.get('town').val();
+                }, selectCallback: function(fileno) {
+                  formObj.get('fileno').target.value = fileno;
+              }});
+                        
+              var brwin = tmpl.mstr.Window({
+                title: '区域新規登録',
+                content: [formScope, button, filenoSearchButton],
+                style: 'min-width: 500px; min-height: 400px;',
+                contentStyle: 'background-color: lightgray;',
+                appDock: appDock});
+              document.getElementById('base').appendChild(brwin.element);
+              */
+            }
+          },
+          {
+            label: '管理ツール', icon: '', items: [
+              {
+                label: 'Backend 設定', contentKey: 'backend_setting', icon: 'search', event: function (e, edata) {
+                  var backend_setting = tmpl.mstr.backendSetting({});
+                  var brwin = tmpl.mstr.Window({ title: 'Backend 設定', content: [backend_setting], style: 'min-width: 770px; min-height: 500px', appDock: appDock });
+                  document.getElementById('base').appendChild(brwin.element);
+                }
+              },
+              {
+                label: 'TRTR 設定', contentKey: 'trtr_setting', icon: 'search', event: function (e, edata) {
+                  var trtr_setting = tmpl.mstr.trtrSetting({});
+                  var brwin = tmpl.mstr.Window({ title: 'TRTR 設定', content: [trtr_setting], style: 'min-width: 770px; min-height: 500px', appDock: appDock });
+                  document.getElementById('base').appendChild(brwin.element);
+                }
+              },
+              {
+                label: 'APP 設定', contentKey: 'app_setting', icon: 'search', event: function (e, edata) {
+                  var app_setting = tmpl.mstr.appSetting({});
+                  var brwin = tmpl.mstr.Window({ title: 'APP 設定', content: [app_setting], style: 'min-width: 770px; min-height: 500px', appDock: appDock });
+                  document.getElementById('base').appendChild(brwin.element);
+                }
+              },
+              {
+                label: 'データ管理(NEW)', contentKey: 'mongodb_search', icon: 'search', event: function (e, edata) {
+                  var free_search = tmpl.brfs.MongoSearch({});
+                  var brwin = tmpl.mstr.Window({
+                    title: 'データ管理(NEW)', content: [free_search], style: 'min-width: 770px; min-height: 500px', appDock: appDock,
+                    windowResize: {
+                      dragCallback: function (e, edata, tmplElem) {
+                        if (free_search && free_search.resize) free_search.resize();
+                    }}
+                });
+                document.getElementById('base').appendChild(brwin.element);
+              }},
+              {label: 'データ管理(OLD)', contentKey:'free_search', icon: 'search', event:function(e, edata) {
+                var free_search = tmpl.mstr.FreeSearch({});
+                var brwin = tmpl.mstr.Window({title: 'データ管理(OLD)', content: [free_search], style: 'min-width: 770px; min-height: 500px', appDock: appDock});
+                document.getElementById('base').appendChild(brwin.element);
+              }},
+              {label: 'バルク登録', contentKey:'bulk_add', icon: 'personAdd', event:function(e, edata) {
+                var bulk_add = bridge.tmpl('mstr-BulkInsert')({});
+                var brwin = tmpl.mstr.Window({title: 'バルク登録', content: [bulk_add], style: 'min-width: 770px; min-height: 500px', appDock: appDock});
+                document.getElementById('base').appendChild(brwin.element);
+              }},
+              {label: '地元会衆', contentKey:'cong', icon: 'mapMarker', event:function(e, edata) {
+                var congLayer = bridge.tmpl('congLayer')({});
+                var brwin = tmpl.mstr.Window({title: '地元会衆', content: [congLayer], style: 'min-width: 770px; min-height: 600px',
+                                        windowResize: {dragCallback: function(e, edata, tmplElem) {
+                                          google.maps.event.trigger(congLayer.map,'resize');
+                                        }}, appDock: appDock});
+                document.getElementById('base').appendChild(brwin.element);
+              }},
+              {label: '区域番号編集', contentKey:'filenoEditro', icon: 'mapMarker', event:function(e, edata) {
+                var filenoEditor = tmpl.mstr.FilenoEditor({});
+                var brwin = tmpl.mstr.Window({title: '区域番号編集', content: [filenoEditor], style: 'min-width: 770px; min-height: 600px',
+                                        windowResize: {dragCallback: function(e, edata, tmplElem) {
+                                          //google.maps.event.trigger(congLayer.map,'resize');
+                                        }}, appDock: appDock});
+                document.getElementById('base').appendChild(brwin.element);
+              }},
+              
+              {label: 'データバックアップ', contentKey:'trtr_backup', icon: 'peopleSync', event:function(e, edata) {
+                var db_backup = tmpl.mstr.DbBackup({});
+                //var brwin = tmpl.mstr.Window({title: 'Backend 設定', content: [db_backup], style: 'min-width: 770px; min-height: 500px', appDock: appDock});
+                
+                var backupDialog = bridge.tmpl('dialog')({
+                  title: ['データバックアップ・リストア'],
+                  content: db_backup,
+                  //style: 'min-width: 80% !important',
+                  actions: []
+                });
+                document.getElementById('base').appendChild(backupDialog.element);
+              }},
+              /*
+              {label: '変更履歴データ', contentKey:'trtr_request', icon: 'peopleSync', event:function(e, edata) {
+                  baseRender('trtr_request');
+              }},
+              */
+            ]},
+            {label: 'Link', icon: '', items: [
+              {label: '区域アプリ', icon: 'mapMarker', event:function(e, edata) {
+                window.open('./', '_trtr');
+              }},
+              {label: '印刷', icon: 'listNumbered', event:function(e, edata) {
+                window.open('./print.html', '_trtr_print');
+              }},
+            ]},
+            {label: 'ログアウト', icon: 'sites', type: 'right', event: {click: function(e, data) {
+              commonConn.reqExecMethod('reqExecLogout', 'logout').request(function(data) {
+                localStorage.removeItem('loginChecker');
+                location.reload();
+              });
+            }}}
+            //{label: null, icon: null, type: 'right'}
+          ]
+        };
+  
+        window.trtr_fields = {
+          uid: {label: 'uid', class: 'is-disabled'},
+          _id: {label: 'id', class: 'is-disabled'},
+          fileno: {label: 'fileno'},
+          serial: {label: 'serial'},
+          notice: {label: 'notice'},
+          class: {label: 'class', type: 'search', options: JSON.parse(localStorage.getItem('class')).value},
+          supplier: {label:"情報元", type: 'search', options: JSON.parse(localStorage.getItem('supplier')).value},
+          congregation: {label: '地元会衆', type: 'search', options: JSON.parse(localStorage.getItem('congregation')).value},
+          //lastvisit: {label: '最近訪問日'}, 
+          
+          zipcode: {label: '郵便番号', address_component_key: 'postal_code', event:{change: function(e, edata, tmplElem, tmplScope) {
+            var formObj = tmplScope.parentScope.data.formObj;
+            var zipcode = e.target.value || '';
+            zipToAddress(zipcode, formObj.get('cityward').target.value, function(type, key, value) {
+              formObj.get('phonetic_town').target.value = value;
+            });
+          }}},
+          prefecture: {label: '都市名', rule: {isNullAble : false}, address_component_key: 'administrative_area_level_1'},
+          cityward: {label: '市区郡', rule: {isNullAble : false}, address_component_key: 'locality'},
+          town: {label: '町村', rule: {isNullAble : false}, address_component_key: 'sublocality_level_2'},
+          phonetic_town: {label: 'カナ'},
+          chome: {label: '丁目'},
+          banchi: {label: '番地', address_component_key: 'sublocality'},
+          gou: {label: '号'},
+          address2: {label: '詳細住所', address_component_key: 'premise'},
+          name: {label: '名前'},
+          tel: {label: '電話番号'},
+          description: {label: '備考'},
+          lastvisit: {label: '最終訪問日'},
+          lastmet: {label: '最終在宅日'},
+          lat: {label: 'lat', class: 'is-disabled'},
+          lng: {label: 'lng', class: 'is-disabled'},
+          map: {tmpl: function(tmplData, values, data, tmplScope) {
+            var fieldKeys = Array.prototype.filter.call(Object.keys(trtr_fields), function(key) {
+                return trtr_fields[key].address_component_key;
+            });
+            var addressParser = function (address, formObj) {
+              var locality = new Array();
+              var sublocality = new Array();
+              address.address_components.forEach(function (addr) {
+                if (addr.types.includes('locality')) {
+                  if (addr.types.includes('ward')) {
+                    locality[1] = addr.long_name;
+                  } else {
+                    locality[0] = addr.long_name;
+                  }
+                } else if (addr.types.includes('sublocality_level_3') || addr.types.includes('sublocality_level_4') || addr.types.includes('sublocality_level_5')) {
+                  sublocality.push(toHan(addr.long_name));
+                } else if (addr.types.includes('sublocality_level_2')) {
+                  formObj.get('chome').target.value = toHan(addr.long_name) || '';
+                }
+              });
+              fieldKeys.forEach(function (fieldKey) {
+                formObj.get(fieldKey).target.value = null;
+                address.address_components.forEach(function (addr) {
+                  if (addr.types.includes(trtr_fields[fieldKey].address_component_key)) {
+                    formObj.get(fieldKey).target.value = addr.long_name || '';
+                  }
+                });
+              });
+              formObj.get('cityward').target.value = locality.join('');
+              sublocality.reverse();
+              formObj.get('banchi').target.value = sublocality[0] || '';
+              formObj.get('gou').target.value = (sublocality[1] || '') + (sublocality[2] ? "-" + sublocality[2] : "");
+            }
+            var mapScope = null;
+            return mapScope = tmplScope.mapScope = bridge.tmpl('google-map-basic')({
+              style: ' ',
+              height: '300px',
+              marker: {
+                lat: parseFloat(values.lat), lng: parseFloat(values.lng), draggable: true, event: {
+                  dragend: function (e) {
+                    data.formObj.get('lat').target.value = e.latLng.lat();
+                    data.formObj.get('lng').target.value = e.latLng.lng();
+                  }
+                }
+              },
+              header: [
+                bridge.tmpl('google-map-geocoding-button')({
+                  label: 'Geocoding', icon: 'mapMarker', typeClass: 'command',
+                  map: function (eData) {
+                    return mapScope.map;
+                  },
+                  address: function (eData) {
+                    data.formObj.flash();
+                    var address = data.formObj.values;
+                    return address.prefecture + address.cityward + address.town
+                      + [address.chome, address.banchi, address.gou].filter(Boolean).join('-') + ' ' + address.address2
+                  },
+                  marker: function (eData) {
+                    return mapScope.marker;
+                  },
+                  callback: function (latLang, marker) {
+                    data.formObj.get('lat').target.value = latLang.lat();
+                    data.formObj.get('lng').target.value = latLang.lng();
+                    //this.tmplScope.parentScope.marker = marker;
+                  }
+                }),
+                bridge.tmpl('google-map-reverse-geocoding-button')({
+                  label: 'reverse', icon: 'fieldText', typeClass: 'command', selectButton: { typeClass: 'compound' },
+                  latLng: function (eData) {
+                    return mapScope.marker.getPosition();
+                  },
+                  addressSelectEvent: function (e, eData, address, dialog) {
+                    addressParser(address, data.formObj);
+                    zipToAddress(data.formObj.get('zipcode').target.value, data.formObj.get('cityward').target.value, function (type, key, value) {
+                      data.formObj.get('phonetic_town').target.value = value;
+                    });
+                    //this.tmplScope.parentScope.this.remove();
+                    dialog.remove();
+                  }
+                })
+              ]
+            });
+          }
+        },
+      }
+    }
+
+
+    function JSON2CSV(objArray, withHeader, quote, newline) {
+      var withHeader = withHeader || true;
+      var quote = quote || true;
+      var newline = newline || '\n';
+      var array = typeof objArray != 'object' ? JSON.parse(objArray) : objArray;
+
+      var str = '';
+      var line = '';
+
+      var headArry = [];
+      if (withHeader) {
+        if (Array.isArray(withHeader)) {
+          headArry = withHeader;
+        } else {
+          var head = array[0];
+          for (var key in head) {
+
+            headArry.push(key);
+          }
+        }
+
+        if (quote) {
+          line = '"' + headArry.join('","') + '"';
+        } else {
+          line = headArry.join(',');
+        }
+        str += line + newline;
+      }
+
+      var obj = null;
+      for (var i = 0; i < array.length; i++) {
+        obj = array[i];
+        var line = '';
+
+        if (quote) {
+          for (var index in headArry) {
+            var value = (obj[headArry[index]] || '') + "";
+            line += '"' + value.replace(/"/g, '""') + '",';
+          }
+        } else {
+          for (var index in headArry) {
+            line += (obj[headArry[index]] || '') + ',';
+          }
+        }
+
+        line = line.slice(0, -1);
+        str += line + newline;
+      }
+      return str;
+    }
+
+    function hexToRGB(hex, alpha) {
+      var r = parseInt(hex.slice(1, 3), 16),
+        g = parseInt(hex.slice(3, 5), 16),
+        b = parseInt(hex.slice(5, 7), 16);
+      if (alpha) {
+        return "rgba(" + r + ", " + g + ", " + b + ", " + alpha + ")";
+      } else {
+        return "rgb(" + r + ", " + g + ", " + b + ")";
+      }
+    }
+  </script>
+</body>
+
+</html>

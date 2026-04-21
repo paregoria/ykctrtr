@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>TEST1</title>
+</head>
+<body>
+  <script type="text/javascript">
+    
+    var count = 0;
+    var button = null;
+    var newButton = function() {
+      button = document.createElement('button');
+      button.textContent = 'reflash ' + count;
+      button.addEventListener('click', function(event) {
+        count++;
+        document.body.replaceChild(newButton(), document.body.firstChild);
+        //event.target.firstChild.nodeValue = 'reflash ' + count;
+        //event.target.firstChild.textContent = 'reflash ' + count;
+        //event.target.textContent = 'reflash ' + count;
+        //var fragment = document.createDocumentFragment();
+        //var dumy = document.createElement('template');
+      });
+      return button;
+    }
+    
+    
+
+    document.body.appendChild(newButton());
+    
+    for (var i=0; i < 10000; i++) {
+      button.click();
+    } 
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>TEST1</title>
+</head>
+<body>
+  <script type="text/javascript">
+    
+    var count = 0;
+    var button = null;
+    var newButton = function() {
+      button = document.createElement('button');
+      button.textContent = 'reflash ' + count;
+      button.addEventListener('click', function(event) {
+        count++;
+        document.body.replaceChild(newButton(), document.body.firstChild);
+        //event.target.firstChild.nodeValue = 'reflash ' + count;
+        //event.target.firstChild.textContent = 'reflash ' + count;
+        //event.target.textContent = 'reflash ' + count;
+        //var fragment = document.createDocumentFragment();
+        //var dumy = document.createElement('template');
+      });
+      return button;
+    }
+    
+    
+
+    document.body.appendChild(newButton());
+    
+    for (var i=0; i < 10000; i++) {
+      button.click();
+    } 
+  </script>
+</body>
+</html>
+
